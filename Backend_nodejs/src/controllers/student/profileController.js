@@ -49,6 +49,19 @@ const profileController = {
         });
       }
 
+      // Đối soát chống trùng lặp khuôn mặt với toàn bộ người dùng khác trong hệ thống
+      const dup = await faceAiService.findDuplicateFace(aiResult.embedding, Number(studentId), null);
+      if (dup.isDuplicate) {
+        return res.status(409).json({
+          success: false,
+          code: 'FACE_ALREADY_EXISTS',
+          matchedUser: dup.matchedUser,
+          similarity: dup.similarity,
+          threshold: dup.threshold,
+          message: `Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Khuôn mặt này trùng khớp với ${dup.matchedUser.roleLabel}: ${dup.matchedUser.ho_ten} (${dup.matchedUser.user_code}) với độ tương đồng ${dup.similarity}%. Mỗi khuôn mặt chỉ được liên kết với một tài khoản duy nhất!`
+        });
+      }
+
       // 2. Lưu face_embedding (JSON) vào bảng sinh_vien (Không ghi đè avatar_url)
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(

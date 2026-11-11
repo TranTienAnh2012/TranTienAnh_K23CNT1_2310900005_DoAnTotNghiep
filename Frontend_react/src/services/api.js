@@ -29,7 +29,10 @@ api.interceptors.response.use(
       }
     }
     const message = error.response?.data?.message || error.message || 'Lỗi mạng hoặc server không phản hồi.';
-    return Promise.reject(new Error(message));
+    const customError = new Error(message);
+    customError.response = error.response;
+    customError.data = error.response?.data;
+    return Promise.reject(customError);
   }
 );
 

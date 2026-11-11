@@ -401,7 +401,7 @@ export default function TeacherFaceRegistration() {
     } else if (currentStepIndex === 2) {
       isTargetMet = (pose === 'TURN_RIGHT' || yawDeg <= -12) && yawDeg < -4;
     } else if (currentStepIndex === 3) {
-      isTargetMet = (pose === 'LOOK_UP' || pitchDeg >= 4.5) && pitchDeg > 2.0;
+      isTargetMet = pose === 'LOOK_UP' || pitchDeg >= 2.0;
     } else if (currentStepIndex === 4) {
       isTargetMet = (pose === 'LOOK_DOWN' || pitchDeg <= -6.0) && pitchDeg < -2.0;
     }
@@ -637,7 +637,7 @@ export default function TeacherFaceRegistration() {
     } else if (currentStepIndex === 2) {
       isTargetMet = (pose === 'TURN_RIGHT' || yawDeg <= -12) && yawDeg < -4;
     } else if (currentStepIndex === 3) {
-      isTargetMet = (pose === 'LOOK_UP' || pitchDeg >= 4.5) && pitchDeg > 2.0;
+      isTargetMet = pose === 'LOOK_UP' || pitchDeg >= 2.0;
     } else if (currentStepIndex === 4) {
       isTargetMet = (pose === 'LOOK_DOWN' || pitchDeg <= -6.0) && pitchDeg < -2.0;
     }
@@ -675,10 +675,53 @@ export default function TeacherFaceRegistration() {
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    canvas.toBlob((blob) => {
+    canvas.toBlob(async (blob) => {
       if (!blob) return;
       const angleKey = ANGLES_CONFIG[currentStepIndex].key;
       const previewUrl = URL.createObjectURL(blob);
+
+      // Nếu là góc đầu tiên (Chính diện - straight, step 0): Thực hiện đối soát chống trùng lặp khuôn mặt ngay lập tức!
+      if (currentStepIndex === 0) {
+        setNotice({
+          type: 'info',
+          message: '🔍 Đang đối soát vector khuôn mặt trong toàn bộ cơ sở dữ liệu hệ thống...',
+        });
+        try {
+          const fd = new FormData();
+          fd.append('avatar', blob, 'check_face.jpg');
+          fd.append('target_type', 'teacher');
+          if (teacherProfile?.id) {
+            fd.append('target_id', teacherProfile.id);
+          }
+
+          const checkRes = await teacherService.checkDuplicateFace(fd);
+          if (checkRes.isDuplicate || !checkRes.success) {
+            setNotice({
+              type: 'error',
+              message: checkRes.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Không thể đăng ký trùng lặp.',
+            });
+            // Reset ảnh chụp, giữ nguyên ở bước 0 không cho chuyển tiếp
+            setCapturedImages({});
+            activeStepRef.current = 0;
+            setActiveStep(0);
+            return;
+          }
+          setNotice({
+            type: 'success',
+            message: '✓ Khuôn mặt hợp lệ, chưa từng đăng ký. Đang chuyển sang góc tiếp theo...',
+          });
+        } catch (err) {
+          const errMsg = err.response?.data?.message || err.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống!';
+          setNotice({
+            type: 'error',
+            message: `❌ ${errMsg}`,
+          });
+          setCapturedImages({});
+          activeStepRef.current = 0;
+          setActiveStep(0);
+          return;
+        }
+      }
 
       setCapturedImages((prev) => ({
         ...prev,
@@ -695,9 +738,45 @@ export default function TeacherFaceRegistration() {
   };
 
   // --- MANUAL IMAGE UPLOAD ---
-  const handleManualUpload = (key, file) => {
+  const handleManualUpload = async (key, file) => {
     if (!file) return;
     const previewUrl = URL.createObjectURL(file);
+
+    if (key === 'straight') {
+      setNotice({
+        type: 'info',
+        message: '🔍 Đang đối soát vector khuôn mặt trong toàn bộ cơ sở dữ liệu hệ thống...',
+      });
+      try {
+        const fd = new FormData();
+        fd.append('avatar', file, file.name);
+        fd.append('target_type', 'teacher');
+        if (teacherProfile?.id) {
+          fd.append('target_id', teacherProfile.id);
+        }
+
+        const checkRes = await teacherService.checkDuplicateFace(fd);
+        if (checkRes.isDuplicate || !checkRes.success) {
+          setNotice({
+            type: 'error',
+            message: checkRes.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Không thể đăng ký trùng lặp.',
+          });
+          return;
+        }
+        setNotice({
+          type: 'success',
+          message: '✓ Khuôn mặt hợp lệ, chưa từng đăng ký.',
+        });
+      } catch (err) {
+        const errMsg = err.response?.data?.message || err.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống!';
+        setNotice({
+          type: 'error',
+          message: `❌ ${errMsg}`,
+        });
+        return;
+      }
+    }
+
     setCapturedImages((prev) => ({
       ...prev,
       [key]: { blob: file, previewUrl },

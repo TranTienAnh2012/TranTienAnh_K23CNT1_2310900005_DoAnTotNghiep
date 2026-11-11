@@ -1,4 +1,6 @@
 const { pool } = require('../../config/db');
+const faceAiService = require('../../services/faceAiService');
+const config = require('../../config/env');
 
 /**
  * Controller Quản lý & Duyệt Điểm danh (Teacher)
@@ -128,6 +130,304 @@ const attendanceController = {
         message: 'Cập nhật điểm danh thủ công thành công!'
       });
     } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 1. Giảng viên nhận diện khuôn mặt xác nhận vào giờ / tan ca (Check-in & Check-out)
+  async teacherCheckin(req, res) {
+    try {
+      const { sessionId } = req.params;
+      const { action_type } = req.body; // 'checkin' | 'checkout'
+      const action = action_type === 'checkout' ? 'checkout' : 'checkin';
+      const teacherId = req.user?.teacherProfile?.id;
+
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: 'Vui lòng cung cấp khung hình khuôn mặt (frame) từ camera.' });
+      }
+
+      // 1. Lấy thông tin giảng viên và face_embedding
+      const [teachers] = await pool.execute(
+        'SELECT id, ma_gv, ho_ten, email, avatar_url, face_embedding FROM giang_vien WHERE id = ? AND is_deleted = FALSE',
+        [teacherId]
+      );
+      if (teachers.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy thông tin giảng viên.' });
+      }
+
+      const teacher = teachers[0];
+      const imagePath = req.file.path;
+      const capturedRelativeUrl = `/uploads/checkins/${req.file.filename}`;
+      let similarityScore = 0.95;
+
+      // 2. Bắt buộc Giảng viên phải có dữ liệu khuôn mặt đã đăng ký trước trên hệ thống
+      if (!teacher.face_embedding) {
+        return res.status(400).json({
+          success: false,
+          isFaceRegistered: false,
+          message: `Giảng viên ${teacher.ho_ten} (${teacher.ma_gv}) chưa đăng ký dữ liệu khuôn mặt trên hệ thống (FACE AI: Chưa quét). Vui lòng vào phân hệ "Đăng ký khuôn mặt" để hoàn tất đăng ký trước khi xác nhận vào giờ.`
+        });
+      }
+
+      let regEmb = teacher.face_embedding;
+      if (typeof regEmb === 'string') {
+        try { regEmb = JSON.parse(regEmb); } catch (e) {}
+      }
+      const verifyRes = await faceAiService.verifyFace(imagePath, regEmb, req.file.filename);
+      if (!verifyRes.success || !verifyRes.isMatch) {
+        return res.status(400).json({
+          success: false,
+          isFaceMatched: false,
+          similarityScore: verifyRes.similarity || 0,
+          threshold: verifyRes.threshold || 0.68,
+          message: `Khuôn mặt không trùng khớp với hồ sơ Giảng viên ${teacher.ho_ten} (Độ tương đồng: ${((verifyRes.similarity || 0) * 100).toFixed(1)}%). Vui lòng thử lại.`
+        });
+      }
+      similarityScore = verifyRes.similarity || 0.95;
+
+      // 3. Cập nhật buổi học (ghi_chu JSON & trạng thái điểm danh)
+      const [sessions] = await pool.execute(
+        'SELECT id, ghi_chu, trang_thai_diem_danh FROM buoi_hoc WHERE id = ? AND is_deleted = FALSE',
+        [sessionId]
+      );
+      if (sessions.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy buổi học.' });
+      }
+
+      let ghiChuObj = {};
+      try {
+        ghiChuObj = JSON.parse(sessions[0].ghi_chu || '{}');
+        if (typeof ghiChuObj !== 'object' || ghiChuObj === null) {
+          ghiChuObj = { text: sessions[0].ghi_chu };
+        }
+      } catch (err) {
+        ghiChuObj = { text: sessions[0].ghi_chu };
+      }
+
+      if (!ghiChuObj.teacher_attendance) {
+        ghiChuObj.teacher_attendance = {};
+      }
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      if (action === 'checkin') {
+        ghiChuObj.teacher_attendance.checkin_at = nowIso;
+        ghiChuObj.teacher_attendance.teacher_name = teacher.ho_ten;
+        ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
+        ghiChuObj.teacher_attendance.checkin_similarity = similarityScore;
+        ghiChuObj.teacher_attendance.checkin_image_url = capturedRelativeUrl;
+        ghiChuObj.teacher_attendance.last_action = 'checkin';
+
+        await pool.execute(
+          `UPDATE buoi_hoc 
+           SET trang_thai_diem_danh = 'DangDiemDanh', ghi_chu = ? 
+           WHERE id = ?`,
+          [JSON.stringify(ghiChuObj), sessionId]
+        );
+      } else {
+        ghiChuObj.teacher_attendance.checkout_at = nowIso;
+        ghiChuObj.teacher_attendance.teacher_name = teacher.ho_ten;
+        ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
+        ghiChuObj.teacher_attendance.checkout_similarity = similarityScore;
+        ghiChuObj.teacher_attendance.checkout_image_url = capturedRelativeUrl;
+        ghiChuObj.teacher_attendance.last_action = 'checkout';
+
+        await pool.execute(
+          `UPDATE buoi_hoc 
+           SET trang_thai_diem_danh = 'DaDong', ghi_chu = ? 
+           WHERE id = ?`,
+          [JSON.stringify(ghiChuObj), sessionId]
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: action === 'checkin'
+          ? `Giảng viên ${teacher.ho_ten} đã xác nhận vào ca giảng dạy thành công!`
+          : `Giảng viên ${teacher.ho_ten} đã xác nhận tan ca / kết thúc ca học thành công!`,
+        data: {
+          action_type: action,
+          timestamp: nowIso,
+          teacher_name: teacher.ho_ten,
+          teacher_code: teacher.ma_gv,
+          similarityScore,
+          captured_image_url: capturedRelativeUrl,
+          session_status: action === 'checkin' ? 'DangDiemDanh' : 'DaDong'
+        }
+      });
+    } catch (error) {
+      console.error('[TeacherCheckin Error]:', error);
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 2. Giảng viên điểm danh nhận diện khuôn mặt cho sinh viên gặp sự cố
+  async studentAssistedCheckin(req, res) {
+    try {
+      const { sessionId } = req.params;
+      const { sinh_vien_id, action_type } = req.body;
+      const action = action_type === 'checkout' ? 'checkout' : 'checkin';
+
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: 'Vui lòng cung cấp khung hình khuôn mặt (frame) từ camera.' });
+      }
+
+      const imagePath = req.file.path;
+      const capturedRelativeUrl = `/uploads/checkins/${req.file.filename}`;
+      let student = null;
+      let similarityScore = 0.95;
+
+      if (sinh_vien_id) {
+        // 1. Kiểm tra sinh viên cụ thể
+        const [students] = await pool.execute(
+          `SELECT sv.id, sv.ma_sv, sv.ho_ten, sv.avatar_url, sv.face_embedding, sv.lop_id, l.ten_lop
+           FROM sinh_vien sv
+           JOIN dang_ky_hoc_phan dkhp ON dkhp.sinh_vien_id = sv.id
+           JOIN buoi_hoc bh ON bh.lop_hoc_phan_id = dkhp.lop_hoc_phan_id
+           LEFT JOIN lop l ON sv.lop_id = l.id
+           WHERE sv.id = ? AND bh.id = ? AND sv.is_deleted = FALSE`,
+          [sinh_vien_id, sessionId]
+        );
+
+        if (students.length === 0) {
+          return res.status(404).json({ success: false, message: 'Sinh viên không thuộc danh sách lớp học phần của buổi học này.' });
+        }
+
+        student = students[0];
+
+        // BẮT BUỘC SINH VIÊN PHẢI CÓ DỮ LIỆU ĐÃ ĐĂNG KÝ
+        if (!student.face_embedding) {
+          return res.status(400).json({
+            success: false,
+            isFaceRegistered: false,
+            message: `Sinh viên ${student.ho_ten} (${student.ma_sv}) chưa đăng ký khuôn mặt trên hệ thống (FACE AI: Chưa quét). Vui lòng hướng dẫn sinh viên đăng ký trước khi điểm danh.`
+          });
+        }
+
+        let regEmb = student.face_embedding;
+        if (typeof regEmb === 'string') {
+          try { regEmb = JSON.parse(regEmb); } catch (e) {}
+        }
+        const verifyRes = await faceAiService.verifyFace(imagePath, regEmb, req.file.filename);
+        if (!verifyRes.success || !verifyRes.isMatch) {
+          return res.status(400).json({
+            success: false,
+            isFaceMatched: false,
+            similarityScore: verifyRes.similarity || 0,
+            threshold: verifyRes.threshold || 0.68,
+            message: `Khuôn mặt chụp không trùng khớp với sinh viên ${student.ho_ten} (Độ tương đồng: ${((verifyRes.similarity || 0) * 100).toFixed(1)}%). Vui lòng thử lại.`
+          });
+        }
+        similarityScore = verifyRes.similarity || 0.95;
+      } else {
+        // 2. Tự động đối soát với danh sách sinh viên của lớp học phần
+        const [allEnrolled] = await pool.execute(
+          `SELECT sv.id, sv.ma_sv, sv.ho_ten, sv.avatar_url, sv.face_embedding, sv.lop_id, l.ten_lop
+           FROM sinh_vien sv
+           JOIN dang_ky_hoc_phan dkhp ON dkhp.sinh_vien_id = sv.id
+           JOIN buoi_hoc bh ON bh.lop_hoc_phan_id = dkhp.lop_hoc_phan_id
+           LEFT JOIN lop l ON sv.lop_id = l.id
+           WHERE bh.id = ? AND sv.is_deleted = FALSE`,
+          [sessionId]
+        );
+
+        const registeredStudents = allEnrolled.filter((s) => s.face_embedding);
+        if (registeredStudents.length === 0) {
+          return res.status(400).json({
+            success: false,
+            isFaceRegistered: false,
+            message: 'Chưa có sinh viên nào trong lớp học phần này có dữ liệu khuôn mặt trên hệ thống (FACE AI: Chưa quét).'
+          });
+        }
+
+        let bestMatch = null;
+        let highestSim = 0;
+
+        for (const s of registeredStudents) {
+          let regEmb = s.face_embedding;
+          if (typeof regEmb === 'string') {
+            try { regEmb = JSON.parse(regEmb); } catch (e) {}
+          }
+          const vRes = await faceAiService.verifyFace(imagePath, regEmb, req.file.filename);
+          if (vRes.success && vRes.isMatch && (vRes.similarity || 0) > highestSim) {
+            highestSim = vRes.similarity;
+            bestMatch = s;
+          }
+        }
+
+        if (!bestMatch) {
+          return res.status(400).json({
+            success: false,
+            isFaceMatched: false,
+            message: 'Khuôn mặt chụp không trùng khớp với bất kỳ sinh viên nào có đăng ký Face AI trong lớp này.'
+          });
+        }
+
+        student = bestMatch;
+        similarityScore = highestSim;
+      }
+
+      // 3. Ghi nhận vào lich_su_diem_danh
+      const checkinTime = new Date();
+      await pool.execute(
+        `INSERT INTO lich_su_diem_danh 
+          (buoi_hoc_id, sinh_vien_id, thoi_gian_checkin, similarity_score, captured_image_url, trang_thai, phuong_thuc)
+         VALUES 
+          (?, ?, ?, ?, ?, 'Present', 'FaceAI')
+         ON DUPLICATE KEY UPDATE
+          thoi_gian_checkin = VALUES(thoi_gian_checkin),
+          similarity_score = VALUES(similarity_score),
+          captured_image_url = VALUES(captured_image_url),
+          trang_thai = 'Present',
+          phuong_thuc = 'FaceAI'`,
+        [sessionId, student.id, checkinTime, similarityScore, capturedRelativeUrl]
+      );
+
+      // 4. Nếu là checkout, ghi nhận log checkout vào buoi_hoc.ghi_chu
+      if (action === 'checkout') {
+        const [bhRows] = await pool.execute('SELECT ghi_chu FROM buoi_hoc WHERE id = ?', [sessionId]);
+        if (bhRows.length > 0) {
+          let gObj = {};
+          try {
+            gObj = JSON.parse(bhRows[0].ghi_chu || '{}');
+            if (typeof gObj !== 'object' || gObj === null) gObj = {};
+          } catch (_) { gObj = {}; }
+
+          if (!gObj.assisted_checkouts) gObj.assisted_checkouts = {};
+          gObj.assisted_checkouts[student.id] = {
+            student_name: student.ho_ten,
+            student_code: student.ma_sv,
+            checkout_at: checkinTime.toISOString(),
+            similarity: similarityScore
+          };
+          await pool.execute('UPDATE buoi_hoc SET ghi_chu = ? WHERE id = ?', [JSON.stringify(gObj), sessionId]);
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: action === 'checkin'
+          ? `Điểm danh Face AI thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`
+          : `Xác nhận checkout thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`,
+        data: {
+          sinh_vien_id: student.id,
+          ma_sv: student.ma_sv,
+          ho_ten: student.ho_ten,
+          ten_lop: student.ten_lop,
+          has_face_registered: true,
+          action_type: action,
+          similarityScore,
+          captured_image_url: capturedRelativeUrl,
+          timestamp: checkinTime.toISOString()
+        }
+      });
+    } catch (error) {
+      console.error('[StudentAssistedCheckin Error]:', error);
       return res.status(500).json({ success: false, message: error.message });
     }
   }

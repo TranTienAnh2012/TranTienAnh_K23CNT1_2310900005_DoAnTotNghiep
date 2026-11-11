@@ -1,6 +1,93 @@
 const bcrypt = require('bcryptjs');
 const { pool } = require('../../config/db');
+const config = require('../../config/env');
 const faceAiService = require('../../services/faceAiService');
+
+/**
+ * Tính Cosine Similarity giữa 2 vector đặc trưng
+ */
+function cosineSimilarity(vecA, vecB) {
+  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
+  let dotProduct = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dotProduct += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+/**
+ * Đối soát vector khuôn mặt đăng ký mới với toàn bộ vector đã tồn tại trong hệ thống (Sinh viên + Giảng viên)
+ * Loại trừ chính ID của đối tượng đang cập nhật (nếu là cập nhật lại khuôn mặt của chính họ)
+ */
+async function findDuplicateFace(cameraVec, excludeStudentId = null, excludeTeacherId = null) {
+  const threshold = config.DUPLICATE_FACE_THRESHOLD || 0.48;
+
+  let studentQuery = 'SELECT id, user_id, ma_sv AS user_code, ho_ten, face_embedding, \'student\' AS role FROM sinh_vien WHERE face_embedding IS NOT NULL AND is_deleted = FALSE';
+  const studentParams = [];
+  if (excludeStudentId) {
+    studentQuery += ' AND id != ?';
+    studentParams.push(excludeStudentId);
+  }
+  const [students] = await pool.execute(studentQuery, studentParams);
+
+  let teacherQuery = 'SELECT id, user_id, ma_gv AS user_code, ho_ten, face_embedding, \'teacher\' AS role FROM giang_vien WHERE face_embedding IS NOT NULL AND is_deleted = FALSE';
+  const teacherParams = [];
+  if (excludeTeacherId) {
+    teacherQuery += ' AND id != ?';
+    teacherParams.push(excludeTeacherId);
+  }
+  const [teachers] = await pool.execute(teacherQuery, teacherParams);
+
+  const candidates = [...students, ...teachers];
+  let highestMatch = null;
+  let highestSimilarity = 0;
+
+  for (const candidate of candidates) {
+    let dbVec = candidate.face_embedding;
+    while (typeof dbVec === 'string') {
+      try {
+        dbVec = JSON.parse(dbVec);
+      } catch (e) {
+        break;
+      }
+    }
+    if (!Array.isArray(dbVec) || dbVec.length === 0) continue;
+
+    const sim = cosineSimilarity(cameraVec, dbVec);
+    if (sim > highestSimilarity) {
+      highestSimilarity = sim;
+      highestMatch = candidate;
+    }
+  }
+
+  const matchPercent = Math.round(highestSimilarity * 1000) / 10;
+  if (highestMatch && highestSimilarity >= threshold) {
+    return {
+      isDuplicate: true,
+      matchedUser: {
+        id: highestMatch.id,
+        user_id: highestMatch.user_id,
+        user_code: highestMatch.user_code,
+        ho_ten: highestMatch.ho_ten,
+        role: highestMatch.role,
+        roleLabel: highestMatch.role === 'student' ? 'Sinh viên' : 'Giảng viên'
+      },
+      similarity: matchPercent,
+      threshold: Math.round(threshold * 100)
+    };
+  }
+
+  return {
+    isDuplicate: false,
+    similarity: matchPercent,
+    threshold: Math.round(threshold * 100)
+  };
+}
 
 /**
  * Controller Quản trị Người dùng (Admin)
@@ -17,6 +104,56 @@ const userController = {
       const [[{ totalClasses }]] = await pool.query('SELECT COUNT(*) AS totalClasses FROM lop_hoc_phan WHERE is_deleted = FALSE');
       const [[{ todayCheckins }]] = await pool.query('SELECT COUNT(*) AS todayCheckins FROM lich_su_diem_danh WHERE DATE(thoi_gian_checkin) = CURDATE()');
 
+      // Thống kê theo Khoa
+      let facultyStats = [];
+      try {
+        const [faculties] = await pool.query(`
+          SELECT 
+            k.id, 
+            k.ten_khoa, 
+            k.ma_khoa,
+            COUNT(DISTINCT sv.id) AS total_students,
+            COUNT(DISTINCT gv.id) AS total_teachers
+          FROM khoa k
+          LEFT JOIN lop l ON l.khoa_id = k.id AND l.is_deleted = FALSE
+          LEFT JOIN sinh_vien sv ON sv.lop_id = l.id AND sv.is_deleted = FALSE
+          LEFT JOIN giang_vien gv ON gv.khoa_id = k.id AND gv.is_deleted = FALSE
+          WHERE k.is_deleted = FALSE
+          GROUP BY k.id, k.ten_khoa, k.ma_khoa
+          ORDER BY total_students DESC
+          LIMIT 6
+        `);
+        facultyStats = faculties;
+      } catch (e) {
+        console.warn('Faculty stats fallback:', e.message);
+      }
+
+      // Hoạt động điểm danh / nhận diện gần đây
+      let recentActivities = [];
+      try {
+        const [activities] = await pool.query(`
+          SELECT 
+            dd.id,
+            dd.thoi_gian_checkin,
+            dd.trang_thai,
+            dd.phuong_thuc,
+            dd.similarity_score,
+            sv.ho_ten AS ten_sinh_vien,
+            sv.ma_sv,
+            lhp.ten_lhp,
+            lhp.ma_lhp
+          FROM lich_su_diem_danh dd
+          JOIN sinh_vien sv ON dd.sinh_vien_id = sv.id
+          LEFT JOIN buoi_hoc bh ON dd.buoi_hoc_id = bh.id
+          LEFT JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id
+          ORDER BY dd.thoi_gian_checkin DESC
+          LIMIT 6
+        `);
+        recentActivities = activities;
+      } catch (e) {
+        console.warn('Recent activities fallback:', e.message);
+      }
+
       return res.status(200).json({
         success: true,
         data: {
@@ -25,7 +162,9 @@ const userController = {
           totalStudents,
           registeredFaces,
           totalClasses,
-          todayCheckins
+          todayCheckins,
+          facultyStats,
+          recentActivities
         }
       });
     } catch (error) {
@@ -762,12 +901,25 @@ const userController = {
         });
       }
 
+      // Đối soát chống trùng lặp khuôn mặt với toàn bộ người dùng khác trong hệ thống
+      const dup = await findDuplicateFace(aiResult.embedding, Number(id), null);
+      if (dup.isDuplicate) {
+        return res.status(409).json({
+          success: false,
+          code: 'FACE_ALREADY_EXISTS',
+          matchedUser: dup.matchedUser,
+          similarity: dup.similarity,
+          threshold: dup.threshold,
+          message: `Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Khuôn mặt này trùng khớp với ${dup.matchedUser.roleLabel}: ${dup.matchedUser.ho_ten} (${dup.matchedUser.user_code}) với độ tương đồng ${dup.similarity}%. Mỗi khuôn mặt chỉ được liên kết với một tài khoản duy nhất!`
+        });
+      }
+
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(
         `UPDATE sinh_vien 
-         SET face_embedding = ?, face_updated_at = NOW() 
+         SET face_embedding = ?, avatar_url = ?, face_updated_at = NOW() 
          WHERE id = ?`,
-        [embeddingJson, id]
+        [embeddingJson, avatarRelativePath, id]
       );
 
       return res.status(200).json({
@@ -823,12 +975,25 @@ const userController = {
         });
       }
 
+      // Đối soát chống trùng lặp khuôn mặt với toàn bộ người dùng khác trong hệ thống
+      const dup = await findDuplicateFace(aiResult.embedding, null, Number(id));
+      if (dup.isDuplicate) {
+        return res.status(409).json({
+          success: false,
+          code: 'FACE_ALREADY_EXISTS',
+          matchedUser: dup.matchedUser,
+          similarity: dup.similarity,
+          threshold: dup.threshold,
+          message: `Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Khuôn mặt này trùng khớp với ${dup.matchedUser.roleLabel}: ${dup.matchedUser.ho_ten} (${dup.matchedUser.user_code}) với độ tương đồng ${dup.similarity}%. Mỗi khuôn mặt chỉ được liên kết với một tài khoản duy nhất!`
+        });
+      }
+
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(
         `UPDATE giang_vien 
-         SET face_embedding = ?, face_updated_at = NOW() 
+         SET face_embedding = ?, avatar_url = ?, face_updated_at = NOW() 
          WHERE id = ?`,
-        [embeddingJson, id]
+        [embeddingJson, avatarRelativePath, id]
       );
 
       return res.status(200).json({
@@ -843,6 +1008,53 @@ const userController = {
     } catch (error) {
       console.error('[userController.registerTeacherFace]', error);
       return res.status(500).json({ success: false, message: 'Lỗi đăng ký khuôn mặt giảng viên: ' + error.message });
+    }
+  },
+
+  // --- KIỂM TRA ĐỐI SOÁT TRÙNG LẶP KHUÔN MẶT KHI ĐĂNG KÝ (BƯỚC 1 / CHÍNH DIỆN) ---
+  async checkDuplicateFace(req, res) {
+    try {
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ success: false, message: 'Vui lòng cung cấp file ảnh chụp khuôn mặt.' });
+      }
+
+      const { target_type, target_id } = req.body;
+      const excludeStudentId = target_type === 'student' && target_id ? Number(target_id) : null;
+      const excludeTeacherId = target_type === 'teacher' && target_id ? Number(target_id) : null;
+
+      // 1. Trích xuất vector đặc trưng bằng Face AI
+      const aiResult = await faceAiService.extractEmbedding(file.path, file.filename);
+      if (!aiResult.success || !aiResult.embedding || !Array.isArray(aiResult.embedding)) {
+        return res.status(400).json({
+          success: false,
+          message: aiResult.message || 'Không thể trích xuất đặc trưng khuôn mặt từ ảnh này. Vui lòng căn chỉnh lại góc máy.'
+        });
+      }
+
+      // 2. Đối soát trùng lặp khuôn mặt
+      const dup = await findDuplicateFace(aiResult.embedding, excludeStudentId, excludeTeacherId);
+      if (dup.isDuplicate) {
+        return res.status(409).json({
+          success: false,
+          isDuplicate: true,
+          code: 'FACE_ALREADY_EXISTS',
+          matchedUser: dup.matchedUser,
+          similarity: dup.similarity,
+          threshold: dup.threshold,
+          message: `Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Khuôn mặt này trùng khớp với ${dup.matchedUser.roleLabel}: ${dup.matchedUser.ho_ten} (${dup.matchedUser.user_code}) với độ tương đồng ${dup.similarity}%. Mỗi khuôn mặt chỉ được liên kết với một tài khoản duy nhất!`
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        isDuplicate: false,
+        similarity: dup.similarity,
+        message: 'Khuôn mặt hợp lệ, chưa từng đăng ký trên hệ thống.'
+      });
+    } catch (error) {
+      console.error('[userController.checkDuplicateFace]', error);
+      return res.status(500).json({ success: false, message: 'Lỗi kiểm tra đối soát khuôn mặt: ' + error.message });
     }
   },
 

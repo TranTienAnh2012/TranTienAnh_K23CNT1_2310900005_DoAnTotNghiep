@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { useGeolocation } from '../../hooks/useGeolocation';
-import confetti from 'canvas-confetti';
+import { checkGpsInRange, DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_ALLOWED_RADIUS } from '../../utils/gpsHelper';
 import {
   Camera,
   ScanFace,
@@ -24,7 +24,10 @@ import {
   BookOpen,
   Calendar,
   Layers,
-  ArrowRight
+  ArrowRight,
+  Navigation,
+  CheckCircle,
+  AlertTriangle
 } from 'lucide-react';
 
 export default function ClassCheckin() {
@@ -37,8 +40,36 @@ export default function ClassCheckin() {
   const [selectedSessionId, setSelectedSessionId] = useState(initialSessionId || '');
   const [sessionsLoading, setSessionsLoading] = useState(true);
 
-  // GPS Coordinates
-  const { coords, error: gpsError, loading: gpsLoading, refreshLocation } = useGeolocation();
+  // GPS Coordinates & Cấu hình giảng đường
+  const { coords, error: gpsError, loading: gpsLoading, simulationMode, switchMode, refreshLocation } = useGeolocation('campus');
+  const [gpsConfig, setGpsConfig] = useState({
+    campusLat: DEFAULT_CAMPUS_LAT,
+    campusLng: DEFAULT_CAMPUS_LNG,
+    allowedRadius: DEFAULT_ALLOWED_RADIUS
+  });
+
+  // Đối soát phạm vi GPS theo thời gian thực
+  const gpsStatus = useMemo(() => {
+    return checkGpsInRange(coords, gpsConfig);
+  }, [coords, gpsConfig]);
+
+  const gpsStatusRef = useRef(gpsStatus);
+  useEffect(() => {
+    gpsStatusRef.current = gpsStatus;
+  }, [gpsStatus]);
+
+  // Nạp cấu hình GPS từ Backend
+  useEffect(() => {
+    studentService.getGpsConfig()
+      .then((res) => {
+        if (res?.data?.success && res.data.data) {
+          setGpsConfig(res.data.data);
+        } else if (res?.success && res.data) {
+          setGpsConfig(res.data);
+        }
+      })
+      .catch((e) => console.warn('Không tải được cấu hình GPS từ server, dùng mặc định:', e.message));
+  }, []);
 
   // Video & Canvases
   const videoRef = useRef(null);
@@ -334,8 +365,21 @@ export default function ClassCheckin() {
     setCurrentPoseInfo(poseObj);
     lastPoseInfoRef.current = poseObj;
 
-    // Tự động kích hoạt điểm danh khi phát hiện khuôn mặt ổn định
+    // ── ĐIỀU KIỆN TIÊN QUYẾT: GPS BẮT BUỘC PHẢI KHỚP TRONG PHẠM VI ──
+    const currentGps = gpsStatusRef.current;
+    if (!currentGps?.isWithinRange) {
+      stableFaceCountRef.current = 0;
+      if (currentGps?.status === 'NO_GPS') {
+        setAutoStatusText('⚠️ Chờ vị trí GPS... Cần xác nhận trong khuôn viên giảng đường.');
+      } else {
+        setAutoStatusText(`🚫 Ngoài phạm vi giảng đường (${currentGps?.distanceMeters}m > ${currentGps?.allowedRadius}m) - Điểm danh bị khóa!`);
+      }
+      return;
+    }
+
+    // Tự động kích hoạt điểm danh khi phát hiện khuôn mặt ổn định VÀ GPS hợp lệ
     stableFaceCountRef.current += 1;
+    setAutoStatusText(`GPS hợp lệ (${currentGps.distanceMeters}m)! Đang xác thực khuôn mặt (${stableFaceCountRef.current}/2)...`);
     if (
       stableFaceCountRef.current >= 2 &&
       Date.now() > cooldownUntilRef.current &&
@@ -373,8 +417,9 @@ export default function ClassCheckin() {
     }
 
     const box = currentBoxRef.current;
-    const mainColor = '#10b981'; // Emerald neon
-    const glowColor = 'rgba(16, 185, 129, 0.45)';
+    const isGpsOk = Boolean(gpsStatusRef.current?.isWithinRange);
+    const mainColor = isGpsOk ? '#10b981' : '#ef4444'; // Emerald khi hợp lệ, Đỏ Neon khi ngoài phạm vi
+    const glowColor = isGpsOk ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.45)';
 
     ctx.save();
 
@@ -468,13 +513,13 @@ export default function ClassCheckin() {
     ctx.stroke();
 
     // 3. FLOATING BADGE TRÊN ĐẦU
-    const badgeH = 32;
-    const badgeW = Math.max(220, box.width * 1.05);
+    const badgeH = 34;
+    const badgeW = Math.max(260, box.width * 1.15);
     const badgeX = box.x + (box.width - badgeW) / 2;
     const badgeY = box.y - badgeH - 12;
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(6, 78, 59, 0.95)';
+    ctx.fillStyle = isGpsOk ? 'rgba(6, 78, 59, 0.95)' : 'rgba(127, 29, 29, 0.95)';
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 6);
@@ -490,10 +535,16 @@ export default function ClassCheckin() {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 12px Inter, sans-serif';
     ctx.textAlign = 'center';
+
+    const currentGpsInfo = gpsStatusRef.current;
+    const badgeText = isGpsOk
+      ? `🎯 GPS HỢP LỆ (${currentGpsInfo?.distanceMeters ?? 0}m) • ${lastPoseInfoRef.current.text}`
+      : `🚫 NGOÀI PHẠM VI GPS (${currentGpsInfo?.distanceMeters != null ? currentGpsInfo.distanceMeters + 'm' : 'Chưa có'}) • ĐÃ KHÓA`;
+
     ctx.fillText(
-      `🎯 ĐIỂM DANH • ${lastPoseInfoRef.current.text}`,
+      badgeText,
       badgeX + badgeW / 2,
-      badgeY + 20
+      badgeY + 21
     );
 
     ctx.restore();
@@ -523,6 +574,15 @@ export default function ClassCheckin() {
       return;
     }
 
+    // ── KIỂM TRA ĐIỀU KIỆN GPS TIÊN QUYẾT ──
+    const currentGpsCheck = checkGpsInRange(coords, gpsConfig);
+    if (!currentGpsCheck.isWithinRange) {
+      setErrorMsg(currentGpsCheck.message);
+      setAutoStatusText(`🚫 Ngoài phạm vi giảng đường (${currentGpsCheck.distanceMeters ?? 'Chưa có'}m > ${currentGpsCheck.allowedRadius}m) - Điểm danh bị chặn.`);
+      isExecutingAutoRef.current = false;
+      return;
+    }
+
     setIsSubmitting(true);
     setAutoStatusText('Đang xác thực khuôn mặt Face AI + Tọa độ GPS...');
     setErrorMsg('');
@@ -533,23 +593,14 @@ export default function ClassCheckin() {
 
       const formData = new FormData();
       formData.append('sessionId', selectedSessionId);
-      formData.append('latitude', coords?.latitude || 21.028511);
-      formData.append('longitude', coords?.longitude || 105.854444);
+      formData.append('latitude', coords.latitude);
+      formData.append('longitude', coords.longitude);
       formData.append('captured_image', blob, 'checkin.jpg');
 
       const res = await studentService.checkinSession(formData);
       const payload = res?.data || (res?.data?.success ? res.data.data : (res?.success ? res.data : null));
 
       if (res?.success || payload) {
-        // Pháo hoa chúc mừng 🎉
-        try {
-          confetti({
-            particleCount: 90,
-            spread: 75,
-            origin: { y: 0.6 }
-          });
-        } catch (_) {}
-
         setCheckinSuccessData(payload || {
           sinh_vien: 'Sinh viên',
           mon_hoc: 'Buổi học',
@@ -650,13 +701,25 @@ export default function ClassCheckin() {
             {/* Badge trạng thái tự động điểm danh */}
             {isCameraActive && (
               <div className="absolute top-3 left-4 right-4 z-10 pointer-events-none flex items-center justify-between">
-                <div className="bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10 flex items-center gap-2">
-                  <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                  <span className="text-xs font-bold text-emerald-200">{autoStatusText}</span>
+                <div className={`backdrop-blur-md px-3.5 py-1.5 rounded-full border flex items-center gap-2 ${
+                  gpsStatus.isWithinRange
+                    ? 'bg-black/60 border-emerald-500/40 text-emerald-200'
+                    : 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                }`}>
+                  {gpsStatus.isWithinRange ? (
+                    <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400 animate-bounce" />
+                  )}
+                  <span className="text-xs font-bold">{autoStatusText}</span>
                 </div>
 
-                <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">
-                  Tự động 100%
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
+                  gpsStatus.isWithinRange
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                }`}>
+                  {gpsStatus.isWithinRange ? 'GPS Khớp • Sẵn sàng' : 'GPS Ngoài Phạm Vi'}
                 </span>
               </div>
             )}
@@ -702,11 +765,24 @@ export default function ClassCheckin() {
               <>
                 <button
                   onClick={executeCheckin}
-                  disabled={isSubmitting}
-                  className="flex-1 py-3.5 px-4 rounded-2xl font-black bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer text-sm"
+                  disabled={isSubmitting || !gpsStatus.isWithinRange}
+                  className={`flex-1 py-3.5 px-4 rounded-2xl font-black text-white flex items-center justify-center gap-2 shadow-lg transition-all text-sm ${
+                    !gpsStatus.isWithinRange
+                      ? 'bg-rose-900/80 hover:bg-rose-900 cursor-not-allowed opacity-80 border border-rose-500/40 shadow-rose-950/30'
+                      : 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30 cursor-pointer'
+                  }`}
+                  title={!gpsStatus.isWithinRange ? gpsStatus.message : 'Bấm để điểm danh ngay'}
                 >
-                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanFace className="w-4 h-4" />}
-                  Điểm Danh Ngay
+                  {isSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : !gpsStatus.isWithinRange ? (
+                    <AlertTriangle className="w-4 h-4 text-rose-300" />
+                  ) : (
+                    <ScanFace className="w-4 h-4" />
+                  )}
+                  {!gpsStatus.isWithinRange
+                    ? `Khóa Điểm Danh (${gpsStatus.distanceMeters != null ? gpsStatus.distanceMeters + 'm' : 'Chờ GPS'})`
+                    : 'Điểm Danh Ngay'}
                 </button>
 
                 <button
@@ -802,35 +878,137 @@ export default function ClassCheckin() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-xs font-black tracking-wider uppercase text-emerald-400 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Giám sát Sinh trắc học Realtime
+                Kiểm soát 2 Lớp (GPS + Face AI)
               </h3>
-              <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
-                  faceDetected
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-slate-800 text-slate-400'
-                }`}
-              >
-                {faceDetected ? 'Face In Frame' : 'No Face'}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                    gpsStatus.isWithinRange
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                  }`}
+                >
+                  {gpsStatus.isWithinRange ? '1. GPS: ĐẠT' : '1. GPS: NGOÀI PHẠM VI'}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                    faceDetected
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {faceDetected ? '2. FACE: PHÁT HIỆN' : '2. FACE: CHỜ'}
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-2.5 text-xs">
+            {/* BANNER ĐỐI SOÁT PHẠM VI GPS */}
+            <div
+              className={`p-3.5 rounded-2xl border text-xs flex flex-col gap-1.5 ${
+                gpsStatus.isWithinRange
+                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                  : 'bg-rose-950/40 border-rose-500/30 text-rose-200'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold">
+                {gpsStatus.isWithinRange ? (
+                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                )}
+                <span>
+                  {gpsStatus.isWithinRange
+                    ? 'ĐỦ ĐIỀU KIỆN ĐỊA ĐIỂM (GPS KHỚP TRONG PHẠM VI)'
+                    : 'KHÔNG ĐỦ ĐIỀU KIỆN (NGOÀI PHẠM VI CHO PHÉP)'}
+                </span>
+              </div>
+              <p className="text-[11px] opacity-90 leading-relaxed">
+                {gpsStatus.message}
+              </p>
+              {!gpsStatus.isWithinRange && (
+                <div className="mt-1 p-2 rounded-xl bg-rose-900/40 text-[10px] font-semibold text-rose-300 border border-rose-700/40">
+                  ⚠️ Nhận diện khuôn mặt Face AI sẽ bị chặn cho đến khi bạn di chuyển vào đúng bán kính giảng đường ({gpsConfig.allowedRadius}m).
+                </div>
+              )}
+            </div>
+
+            {/* CÔNG CỤ MÔ PHỎNG / KIỂM THỬ VỊ TRÍ GPS (DÀNH CHO BẢO VỆ ĐỒ ÁN & TEST) */}
+            <div className="p-3 rounded-2xl bg-black/40 border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span className="font-bold flex items-center gap-1.5 text-slate-300">
+                  <Navigation className="w-3 h-3 text-sky-400" /> Vị trí kiểm thử GPS:
+                </span>
+                <span className="font-mono text-[10px] text-sky-300">
+                  {coords?.label || (simulationMode === 'real' ? 'GPS Trình duyệt' : simulationMode)}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => switchMode('real')}
+                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
+                    simulationMode === 'real'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
+                  }`}
+                  title="Lấy tọa độ GPS thực tế từ trình duyệt"
+                >
+                  📍 GPS Thật
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('campus')}
+                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
+                    simulationMode === 'campus'
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
+                  }`}
+                  title="Giả lập tọa độ tại cổng trường (Cách 0m - Hợp lệ)"
+                >
+                  🏫 Tại Trường (0m)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('remote')}
+                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
+                    simulationMode === 'remote'
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
+                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
+                  }`}
+                  title="Giả lập tọa độ tại nhà (Cách ~8.2km - Bị chặn)"
+                >
+                  🏠 Tại Nhà (8.2km)
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs">
               {/* Định vị GPS */}
               <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-slate-300">
                   <MapPin className="w-4 h-4 text-sky-400" />
-                  <span>Vị trí GPS:</span>
+                  <span>Tọa độ thiết bị:</span>
                 </div>
                 <div className="text-right">
                   {coords ? (
                     <span className="font-mono text-emerald-400 font-bold">
-                      {coords.latitude.toFixed(4)}, {coords.longitude.toFixed(4)}
+                      {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}
                     </span>
                   ) : (
                     <span className="text-amber-400">Đang lấy tọa độ...</span>
                   )}
                 </div>
+              </div>
+
+              {/* Khoảng cách đến giảng đường */}
+              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
+                <span className="text-slate-400">Khoảng cách tới trường:</span>
+                <span className={`font-mono font-bold ${gpsStatus.isWithinRange ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {gpsStatus.distanceMeters != null ? `${gpsStatus.distanceMeters} m` : 'Chưa xác định'}
+                  <span className="text-[10px] text-slate-400 font-normal ml-1">
+                    (Tối đa: {gpsConfig.allowedRadius}m)
+                  </span>
+                </span>
               </div>
 
               {/* Trạng thái bắt góc mặt */}
@@ -842,14 +1020,6 @@ export default function ClassCheckin() {
                 </span>
               </div>
 
-              {/* BoundingBox Engine */}
-              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
-                <span className="text-slate-400">Định vị mục tiêu:</span>
-                <span className="font-mono text-cyan-300 font-bold">
-                  {faceDetected ? 'OpenCV YuNet ONNX' : 'Đang tìm'}
-                </span>
-              </div>
-
               {/* Trích xuất ArcFace */}
               <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
                 <span className="text-slate-400">So khớp đặc trưng:</span>
@@ -857,10 +1027,10 @@ export default function ClassCheckin() {
               </div>
             </div>
 
-            {/* Cơ chế rảnh tay */}
+            {/* Cơ chế bảo mật 2 lớp */}
             <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-200/90 space-y-1">
-              <strong className="text-white block font-black">💡 Chế độ điểm danh tự động 100%:</strong>
-              <p>Chỉ cần hướng khuôn mặt về phía camera, hệ thống sẽ tự động quét, khớp mẫu và lưu kết quả mà không cần thao tác bấm nút.</p>
+              <strong className="text-white block font-black">💡 Nguyên tắc điểm danh 2 lớp (GPS + Face AI):</strong>
+              <p>Chỉ khi GPS xác nhận bạn đang ở trong bán kính cho phép của giảng đường ({gpsConfig.allowedRadius}m), hệ thống Face AI mới mở khóa quét khuôn mặt và tự động ghi nhận điểm danh.</p>
             </div>
           </div>
         </div>

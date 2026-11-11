@@ -1,7 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { studentService } from '../../services/studentService';
-import { Camera, CheckCircle2, FileCheck2, Calendar, Clock, MapPin, AlertCircle, ShieldCheck } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  FileCheck2,
+  Calendar,
+  Clock,
+  MapPin,
+  AlertCircle,
+  ShieldCheck,
+  GraduationCap,
+  Sparkles,
+  ArrowRight,
+  BookOpen,
+  CreditCard,
+  User,
+  ChevronRight,
+  TrendingUp
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function StudentDashboard() {
@@ -20,8 +37,8 @@ export default function StudentDashboard() {
           studentService.getMyExams()
         ]);
         if (pRes.success) setProfile(pRes.data);
-        if (sRes.success) setTodaySessions(sRes.data);
-        if (eRes.success) setExams(eRes.data);
+        if (sRes.success) setTodaySessions(sRes.data || []);
+        if (eRes.success) setExams(eRes.data || []);
       } catch (err) {
         console.warn('Lỗi nạp dữ liệu sinh viên:', err.message);
       } finally {
@@ -34,203 +51,327 @@ export default function StudentDashboard() {
   const hasFace = !!profile.face_embedding || !!profile.has_face_registered;
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Chào mừng, {profile.ho_ten || user?.username}!</h1>
-          {(profile.ma_sv || profile.ten_lop || profile.ten_khoa) && (
-            <p className="page-subtitle">
-              {profile.ma_sv && <>Mã SV: <b>{profile.ma_sv}</b></>}
-              {profile.ma_sv && profile.ten_lop && ' | '}
-              {profile.ten_lop && <>Lớp: <b>{profile.ten_lop}</b></>}
-              {(profile.ma_sv || profile.ten_lop) && profile.ten_khoa && ' | '}
-              {profile.ten_khoa && <>Khoa: <b>{profile.ten_khoa}</b></>}
-            </p>
-          )}
-        </div>
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-300">
+      {/* 1. WELCOME HERO BANNER */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 p-6 md:p-8 text-white shadow-xl border border-slate-800">
+        <div className="absolute -right-16 -top-16 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
-        {/* Trạng thái khuôn mặt */}
-        <div>
-          {hasFace ? (
-            <span
-              className="badge badge-present"
-              style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <ShieldCheck size={18} /> Đã đăng ký Khuôn mặt AI
-            </span>
-          ) : (
-            <Link
-              to="/student/face-registration"
-              className="btn btn-danger"
-              style={{ padding: '8px 16px', fontSize: '13px' }}
-            >
-              <Camera size={16} /> Chưa đăng ký khuôn mặt - Đăng ký ngay!
-            </Link>
-          )}
-        </div>
-      </div>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white font-black text-2xl flex items-center justify-center shadow-lg border-2 border-white/20 shrink-0">
+              {profile.ho_ten ? profile.ho_ten.charAt(0).toUpperCase() : user?.username?.charAt(0).toUpperCase() || 'S'}
+            </div>
 
-      {/* Cảnh báo nếu chưa đăng ký mặt */}
-      {!hasFace && (
-        <div
-          style={{
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
-            padding: '16px 20px',
-            borderRadius: '12px',
-            color: '#92400e',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '24px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <AlertCircle size={22} color="#f59e0b" />
-            <div>
-              <div style={{ fontWeight: '700', fontSize: '14px' }}>Bạn chưa có dữ liệu vector khuôn mặt trên hệ thống!</div>
-              <div style={{ fontSize: '13px', marginTop: '2px' }}>
-                Vui lòng chụp ảnh khuôn mặt mẫu để hệ thống trích xuất 512 đặc trưng nhận diện trước khi thực hiện điểm danh buổi học hoặc vào phòng thi.
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-sky-300 backdrop-blur-md border border-white/10">
+                  <GraduationCap size={12} /> Cổng Sinh Viên
+                </span>
+                {profile.ma_sv && (
+                  <span className="font-mono text-xs font-bold text-sky-200 bg-sky-500/20 px-2 py-0.5 rounded-md border border-sky-400/30">
+                    {profile.ma_sv}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight">
+                Xin chào, {profile.ho_ten || user?.username}!
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300">
+                {profile.ten_lop && (
+                  <span>Lớp: <strong className="text-white">{profile.ten_lop}</strong></span>
+                )}
+                {profile.ten_khoa && (
+                  <>
+                    <span className="opacity-40">•</span>
+                    <span>Khoa: <strong className="text-white">{profile.ten_khoa}</strong></span>
+                  </>
+                )}
               </div>
             </div>
           </div>
-          <Link to="/student/face-registration" className="btn btn-primary" style={{ padding: '8px 16px' }}>
-            Đăng ký ngay
+
+          {/* Biometric Status Indicator */}
+          <div className="shrink-0">
+            {hasFace ? (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 backdrop-blur-md shadow-sm">
+                <ShieldCheck size={20} className="text-emerald-400" />
+                <div>
+                  <div className="text-xs font-bold">Face ID AI: Đã Kích Hoạt</div>
+                  <div className="text-[10px] text-emerald-200/80">Sẵn sàng điểm danh lớp & phòng thi</div>
+                </div>
+              </div>
+            ) : (
+              <Link
+                to="/student/face-registration"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs shadow-lg shadow-amber-500/20 transition cursor-pointer"
+              >
+                <Camera size={18} />
+                <span>Chụp mẫu khuôn mặt ngay</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. URGENT FACE REGISTRATION WARNING (If not registered) */}
+      {!hasFace && (
+        <div className="rounded-2xl p-4 md:p-5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircle size={20} />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wide">
+                Chưa có dữ liệu vector sinh trắc học Face AI!
+              </h4>
+              <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                Vui lòng chụp ảnh khuôn mặt để hệ thống trích xuất 512 đặc trưng nhận diện ArcFace trước khi thực hiện điểm danh buổi học hoặc vào phòng thi.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/student/face-registration"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition shrink-0 cursor-pointer"
+          >
+            <Camera size={14} />
+            <span>Đăng ký ngay</span>
           </Link>
         </div>
       )}
 
-      {/* 2 Nút hành động nhanh */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '28px' }}>
-        <div
-          className="card"
-          style={{
-            background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
-            border: '1px solid #bfdbfe',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
+      {/* 3. FOUR QUICK-ACTION HUB CARDS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Điểm danh Buổi học */}
+        <Link
+          to="/student/checkin"
+          className="group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[140px]"
         >
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform pointer-events-none"></div>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#1e3a8a' }}>Điểm danh Buổi học</h3>
-            <p style={{ fontSize: '13px', color: '#1e40af', marginTop: '4px' }}>
-              Xác thực vị trí GPS tại giảng đường + Quét khuôn mặt Face AI
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-3">
+              <CheckCircle2 size={22} className="text-white" />
+            </div>
+            <h3 className="text-sm font-bold text-white">Điểm danh Buổi học</h3>
+            <p className="text-[11px] text-blue-100 mt-1 line-clamp-1">
+              Nhận diện Face AI + GPS Giảng đường
             </p>
-            <Link to="/student/checkin" className="btn btn-primary" style={{ marginTop: '14px' }}>
-              <CheckCircle2 size={16} /> Vào màn hình Điểm danh
-            </Link>
           </div>
-          <div style={{ opacity: 0.8, color: '#2563eb' }}>
-            <CheckCircle2 size={56} />
+          <div className="inline-flex items-center gap-1 text-xs font-bold text-white pt-3">
+            <span>Vào điểm danh</span>
+            <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </Link>
 
-        <div
-          className="card"
-          style={{
-            background: 'linear-gradient(135deg, #faf5ff, #f3e8ff)',
-            border: '1px solid #e9d5ff',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
+        {/* Check-in Phòng thi */}
+        <Link
+          to="/student/exam-checkin"
+          className="group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-purple-600 to-indigo-700 text-white shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[140px]"
         >
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform pointer-events-none"></div>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#581c87' }}>Check-in Phòng thi</h3>
-            <p style={{ fontSize: '13px', color: '#6b21a8', marginTop: '4px' }}>
-              Đối soát danh tính thí sinh bước vào phòng thi học phần
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-3">
+              <FileCheck2 size={22} className="text-white" />
+            </div>
+            <h3 className="text-sm font-bold text-white">Check-in Phòng thi</h3>
+            <p className="text-[11px] text-purple-100 mt-1 line-clamp-1">
+              Đối soát SBD & Giám thị Face AI
             </p>
-            <Link
-              to="/student/exam-checkin"
-              className="btn btn-primary"
-              style={{ marginTop: '14px', background: '#7c3aed' }}
-            >
-              <FileCheck2 size={16} /> Vào màn hình Check-in Thi
-            </Link>
           </div>
-          <div style={{ opacity: 0.8, color: '#7c3aed' }}>
-            <FileCheck2 size={56} />
+          <div className="inline-flex items-center gap-1 text-xs font-bold text-white pt-3">
+            <span>Vào phòng thi</span>
+            <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </Link>
+
+        {/* Kết quả học tập & Điểm số */}
+        <Link
+          to="/student/grades"
+          className="group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[140px]"
+        >
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform pointer-events-none"></div>
+          <div>
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-3">
+              <BookOpen size={22} className="text-white" />
+            </div>
+            <h3 className="text-sm font-bold text-white">Kết Quả Học Tập</h3>
+            <p className="text-[11px] text-emerald-100 mt-1 line-clamp-1">
+              Bảng điểm Hệ 10, Hệ 4, Điểm chữ
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 text-xs font-bold text-white pt-3">
+            <span>Xem phiếu điểm</span>
+            <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
+
+        {/* Tra cứu Học phí & Công nợ */}
+        <Link
+          to="/student/tuition"
+          className="group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[140px]"
+        >
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform pointer-events-none"></div>
+          <div>
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-3">
+              <CreditCard size={22} className="text-white" />
+            </div>
+            <h3 className="text-sm font-bold text-white">Học Phí Sinh Viên</h3>
+            <p className="text-[11px] text-amber-100 mt-1 line-clamp-1">
+              Khoản nộp, miễn giảm & đối soát
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 text-xs font-bold text-white pt-3">
+            <span>Tra cứu học phí</span>
+            <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
       </div>
 
-      {/* Danh sách các buổi học hôm nay */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0 }}>
-            Lịch học & Điểm danh Hôm nay
-          </h3>
+      {/* 4. TODAY'S SESSIONS SCHEDULE */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <Calendar size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Lịch Học & Điểm Danh Hôm Nay
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Các ca học cần điểm danh Face AI theo khung giờ
+              </p>
+            </div>
+          </div>
+
           <Link
             to="/student/schedule"
-            style={{
-              fontSize: '13px',
-              fontWeight: '700',
-              color: '#0284c7',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
+            className="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1"
           >
-            <Calendar size={15} /> Xem toàn bộ Thời khóa biểu →
+            <span>Thời khóa biểu tuần</span>
+            <ChevronRight size={14} />
           </Link>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {todaySessions.map((s) => (
-            <div
-              key={s.buoi_hoc_id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '16px 20px',
-                background: '#f8fafc',
-                borderRadius: '12px',
-                border: '1px solid #e2e8f0'
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: '800', fontSize: '16px', color: '#0f172a' }}>
-                  {s.ten_mon} ({s.ma_lhp})
-                </div>
-                <div style={{ display: 'flex', gap: '18px', fontSize: '13px', color: '#64748b', marginTop: '6px' }}>
-                  <span><Clock size={14} style={{ verticalAlign: 'middle' }} /> {s.ca_hoc}</span>
-                  <span><MapPin size={14} style={{ verticalAlign: 'middle' }} /> {s.phong_hoc}</span>
-                  <span>Giảng viên: <b>{s.ten_giang_vien || 'Chưa phân công'}</b></span>
-                </div>
-              </div>
-
-              <div>
-                {s.trang_thai === 'Present' ? (
-                  <span className="badge badge-present" style={{ padding: '8px 14px', fontSize: '13px' }}>
-                    <CheckCircle2 size={14} /> Đã có mặt ({s.thoi_gian_checkin})
-                  </span>
-                ) : s.trang_thai === 'Late' ? (
-                  <span className="badge badge-late" style={{ padding: '8px 14px', fontSize: '13px' }}>
-                    <Clock size={14} /> Đi muộn ({s.thoi_gian_checkin})
-                  </span>
-                ) : (
-                  <Link
-                    to={`/student/checkin?sessionId=${s.buoi_hoc_id}`}
-                    className="btn btn-primary"
-                    style={{ padding: '8px 18px', fontSize: '13px' }}
-                  >
-                    Điểm danh ngay
-                  </Link>
-                )}
-              </div>
+        <div className="p-5">
+          {loading ? (
+            <div className="py-12 text-center text-slate-400 text-xs">
+              Đang tải danh sách ca học hôm nay...
             </div>
-          ))}
+          ) : todaySessions.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 space-y-2">
+              <Calendar size={36} className="mx-auto opacity-30 text-slate-400" />
+              <p className="text-xs font-semibold text-slate-600">
+                Hôm nay bạn không có ca học nào trong thời khóa biểu.
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Nghỉ ngơi hoặc ôn tập bài vở cho các buổi học tiếp theo.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {todaySessions.map((s) => (
+                <div
+                  key={s.buoi_hoc_id}
+                  className="p-4 rounded-xl border border-slate-200/70 bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                        {s.ma_lhp}
+                      </span>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        {s.ten_mon}
+                      </h4>
+                    </div>
 
-          {todaySessions.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '36px', color: '#94a3b8' }}>
-              Hôm nay bạn không có buổi học nào cần điểm danh.
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <Clock size={13} className="text-slate-400" />
+                        <span>Ca: <strong>{s.ca_hoc}</strong></span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin size={13} className="text-slate-400" />
+                        <span>Phòng: <strong>{s.phong_hoc}</strong></span>
+                      </span>
+                      {s.ten_giang_vien && (
+                        <span>GV: <strong>{s.ten_giang_vien}</strong></span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Trạng thái điểm danh */}
+                  <div className="shrink-0">
+                    {s.trang_thai === 'Present' ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
+                        <CheckCircle2 size={15} />
+                        <span>Đã có mặt ({s.thoi_gian_checkin || 'Face AI'})</span>
+                      </span>
+                    ) : s.trang_thai === 'Late' ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-xs">
+                        <Clock size={15} />
+                        <span>Đi muộn ({s.thoi_gian_checkin || '---'})</span>
+                      </span>
+                    ) : (
+                      <Link
+                        to={`/student/checkin?sessionId=${s.buoi_hoc_id}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm shadow-sky-600/20 transition cursor-pointer"
+                      >
+                        <Camera size={14} />
+                        <span>Điểm danh ngay</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
       </div>
+
+      {/* 5. UPCOMING EXAMS SECTION */}
+      {exams && exams.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <FileCheck2 size={16} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Lịch Thi Học Phần Sắp Tới</h3>
+                <p className="text-[11px] text-slate-400">Danh sách các môn thi và số báo danh được phân công</p>
+              </div>
+            </div>
+            <Link to="/student/exam-checkin" className="text-xs font-semibold text-purple-600 hover:text-purple-700">
+              Phòng thi →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {exams.slice(0, 2).map((ex) => (
+              <div key={ex.id} className="p-3.5 rounded-xl border border-purple-100 bg-purple-50/40 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">{ex.ten_mon || ex.ten_ca_thi}</span>
+                  <div className="text-[11px] text-slate-500 mt-1 space-x-2">
+                    <span>Phòng: <strong>{ex.phong_thi || '---'}</strong></span>
+                    <span>•</span>
+                    <span>SBD: <strong className="font-mono text-purple-700">{ex.so_bao_danh || 'Chưa cấp'}</strong></span>
+                  </div>
+                </div>
+                <Link
+                  to="/student/exam-checkin"
+                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs"
+                >
+                  Check-in thi
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

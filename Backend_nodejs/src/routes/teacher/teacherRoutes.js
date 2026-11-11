@@ -17,9 +17,11 @@ router.get('/schedule', scheduleController.getMySchedule);
 router.get('/students', scheduleController.getFacultyStudents);
 router.get('/faculty-students', scheduleController.getFacultyStudents);
 
-// 3. Điểm danh buổi học & Manual Override
+// 3. Điểm danh buổi học, Face AI Check-in / Check-out & Manual Override
 router.get('/sessions/:sessionId/attendance', attendanceController.getSessionAttendance);
 router.post('/sessions/:sessionId/attendance/override', attendanceController.manualOverride);
+router.post('/sessions/:sessionId/teacher-checkin', upload.single('frame'), attendanceController.teacherCheckin);
+router.post('/sessions/:sessionId/student-face-checkin', upload.single('frame'), attendanceController.studentAssistedCheckin);
 
 // 4. Giám sát ca thi
 router.get('/exams', examController.getExamList);

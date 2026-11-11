@@ -245,31 +245,50 @@ export default function DataView({
         /* MODE 1: TABLE VIEW */
         <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-xs sm:text-sm border-collapse">
+            <table className="w-full text-left text-xs border-collapse table-auto">
               <thead>
                 <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                  {columns.map((col, idx) => (
-                    <th
-                      key={idx}
-                      className="px-4 py-3 whitespace-nowrap"
-                      style={{ width: col.width || 'auto' }}
-                    >
-                      {col.header}
-                    </th>
-                  ))}
+                  {columns.map((col, idx) => {
+                    const isAction = col.header === 'Thao tác' || col.header === 'Thao Tác' || col.isAction || idx === columns.length - 1;
+                    return (
+                      <th
+                        key={idx}
+                        className={`px-3 py-2.5 text-[11px] font-bold ${
+                          isAction
+                            ? 'sticky right-0 bg-slate-50/95 backdrop-blur-xs shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap z-10'
+                            : 'whitespace-nowrap'
+                        } ${col.headerClassName || ''}`}
+                        style={{ width: col.width || 'auto' }}
+                      >
+                        {col.header}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {displayData.map((row, rIdx) => (
                   <tr
                     key={row[keyField] || rIdx}
-                    className="hover:bg-slate-50/80 transition-colors duration-150"
+                    className="hover:bg-slate-50/80 transition-colors duration-150 group"
                   >
-                    {columns.map((col, cIdx) => (
-                      <td key={cIdx} className="px-4 py-3.5 align-middle text-slate-700 whitespace-nowrap">
-                        {col.render ? col.render(row) : row[col.accessor]}
-                      </td>
-                    ))}
+                    {columns.map((col, cIdx) => {
+                      const isAction = col.header === 'Thao tác' || col.header === 'Thao Tác' || col.isAction || cIdx === columns.length - 1;
+                      return (
+                        <td
+                          key={cIdx}
+                          className={`px-3 py-2 align-middle text-slate-700 text-xs ${
+                            isAction
+                              ? 'sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap z-10'
+                              : col.nowrap !== false
+                              ? 'whitespace-nowrap'
+                              : ''
+                          } ${col.cellClassName || ''}`}
+                        >
+                          {col.render ? col.render(row) : row[col.accessor]}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>

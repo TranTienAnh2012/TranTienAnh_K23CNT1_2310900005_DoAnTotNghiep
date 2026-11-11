@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 980" width="1480" height="980" style="background-color: #ffffff; font-family: Arial, sans-serif;">
+  <defs>
+    <!-- Arrow marker for include -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5" fill="none" stroke="#000000" stroke-width="1.2" />
+    </marker>
+    <!-- Shadow filter for crisp UML looks -->
+    <filter id="subtle-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="1" dy="1" stdDeviation="1" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <!-- OUTER FRAME (EA / Visual Paradigm Style) -->
+  <rect x="15" y="15" width="1450" height="950" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+  
+  <!-- Frame Header Tab -->
+  <path d="M 15 15 L 210 15 L 225 35 L 225 45 L 15 45 Z" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+  <text x="25" y="32" font-size="12" font-weight="bold" fill="#000000">uc [Use Case Tong quat]</text>
+  
+  <!-- Main Diagram Title -->
+  <text x="245" y="33" font-size="13" font-weight="bold" fill="#1e293b">Use case tổng quát: "Xây dựng hệ thống quản lý đào tạo tích hợp nhận diện khuôn mặt sử dụng DeepFace"</text>
+
+  <!-- SYSTEM BOUNDARY -->
+  <rect x="150" y="55" width="1140" height="895" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+  <text x="170" y="80" font-size="14" font-weight="bold" fill="#334155">Hệ thống Quản lý Đào tạo &amp; Điểm danh Face AI (SmartEdu)</text>
+
+  <!-- HELPER FUNCTIONS -->
+
+    <!-- Actor: Admin -->
+    <g id="actor-admin" transform="translate(75, 230)">
+      <!-- Head -->
+      <circle cx="0" cy="-35" r="14" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+      <!-- Body -->
+      <line x1="0" y1="-21" x2="0" y2="10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Arms -->
+      <line x1="-22" y1="-10" x2="22" y2="-10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Legs -->
+      <line x1="0" y1="10" x2="-18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <line x1="0" y1="10" x2="18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <!-- Label -->
+      <text x="0" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#000000">Admin</text>
+    </g>
+    <!-- Actor: Giáo Viên -->
+    <g id="actor-teacher" transform="translate(75, 620)">
+      <!-- Head -->
+      <circle cx="0" cy="-35" r="14" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+      <!-- Body -->
+      <line x1="0" y1="-21" x2="0" y2="10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Arms -->
+      <line x1="-22" y1="-10" x2="22" y2="-10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Legs -->
+      <line x1="0" y1="10" x2="-18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <line x1="0" y1="10" x2="18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <!-- Label -->
+      <text x="0" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#000000">Giáo Viên</text>
+    </g>
+    <!-- Actor: Sinh Viên -->
+    <g id="actor-student" transform="translate(1375, 230)">
+      <!-- Head -->
+      <circle cx="0" cy="-35" r="14" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+      <!-- Body -->
+      <line x1="0" y1="-21" x2="0" y2="10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Arms -->
+      <line x1="-22" y1="-10" x2="22" y2="-10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Legs -->
+      <line x1="0" y1="10" x2="-18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <line x1="0" y1="10" x2="18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <!-- Label -->
+      <text x="0" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#000000">Sinh Viên</text>
+    </g>
+    <!-- Actor: QL Khoa -->
+    <g id="actor-faculty" transform="translate(1375, 600)">
+      <!-- Head -->
+      <circle cx="0" cy="-35" r="14" fill="#0284c7" stroke="#000000" stroke-width="1.8"/>
+      <!-- Body -->
+      <line x1="0" y1="-21" x2="0" y2="10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Arms -->
+      <line x1="-22" y1="-10" x2="22" y2="-10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Legs -->
+      <line x1="0" y1="10" x2="-18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <line x1="0" y1="10" x2="18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <!-- Label -->
+      <text x="0" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#000000">QL Khoa</text>
+    </g>
+    <!-- Actor: HT_FaceAI -->
+    <g id="actor-faceai" transform="translate(1375, 830)">
+      <!-- Head -->
+      <circle cx="0" cy="-35" r="14" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+      <!-- Body -->
+      <line x1="0" y1="-21" x2="0" y2="10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Arms -->
+      <line x1="-22" y1="-10" x2="22" y2="-10" stroke="#000000" stroke-width="1.8"/>
+      <!-- Legs -->
+      <line x1="0" y1="10" x2="-18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <line x1="0" y1="10" x2="18" y2="38" stroke="#000000" stroke-width="1.8"/>
+      <!-- Label -->
+      <text x="0" y="56" font-size="12" font-weight="bold" text-anchor="middle" fill="#000000">HT_FaceAI</text>
+    </g>
+    <!-- UseCase: uc-login -->
+    <g id="uc-login">
+      <ellipse cx="680" cy="310" rx="85" ry="30" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      <text x="680" y="314" font-size="11.5" font-weight="600" text-anchor="middle" fill="#000000">Đăng nhập</text>
+    </g>
+    <!-- UseCase: uc-admin-users -->
+    <g id="uc-admin-users">
+      <ellipse cx="320" cy="115" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="112" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Người Dùng</text>
+        <text x="320" y="127" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Cấp Tài Khoản</text>
+    </g>
+    <!-- UseCase: uc-admin-academic -->
+    <g id="uc-admin-academic">
+      <ellipse cx="320" cy="180" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="177" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Học Thuật</text>
+        <text x="320" y="192" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Cơ Cấu Đào Tạo</text>
+    </g>
+    <!-- UseCase: uc-admin-courses -->
+    <g id="uc-admin-courses">
+      <ellipse cx="320" cy="245" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="242" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Lớp Học Phần</text>
+        <text x="320" y="257" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Lịch Buổi Học</text>
+    </g>
+    <!-- UseCase: uc-admin-exams -->
+    <g id="uc-admin-exams">
+      <ellipse cx="320" cy="310" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="307" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Ca Thi</text>
+        <text x="320" y="322" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Phòng Thi Khảo Thí</text>
+    </g>
+    <!-- UseCase: uc-admin-tuition -->
+    <g id="uc-admin-tuition">
+      <ellipse cx="320" cy="375" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="372" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Biểu Phí</text>
+        <text x="320" y="387" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Duyệt Học Phí</text>
+    </g>
+    <!-- UseCase: uc-admin-dash -->
+    <g id="uc-admin-dash">
+      <ellipse cx="320" cy="440" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="437" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Thống Kê Báo Cáo</text>
+        <text x="320" y="452" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Dashboard Toàn Viện</text>
+    </g>
+    <!-- UseCase: uc-gv-schedule -->
+    <g id="uc-gv-schedule">
+      <ellipse cx="320" cy="530" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="527" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Lịch Giảng Dạy</text>
+        <text x="320" y="542" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Timeline LHP</text>
+    </g>
+    <!-- UseCase: uc-gv-face -->
+    <g id="uc-gv-face">
+      <ellipse cx="320" cy="595" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="592" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Đăng Ký Khuôn Mặt</text>
+        <text x="320" y="607" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Face AI Giảng Viên</text>
+    </g>
+    <!-- UseCase: uc-gv-attend -->
+    <g id="uc-gv-attend">
+      <ellipse cx="320" cy="665" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="662" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Danh & Duyệt</text>
+        <text x="320" y="677" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Danh (Override)</text>
+    </g>
+    <!-- UseCase: uc-gv-exam -->
+    <g id="uc-gv-exam">
+      <ellipse cx="320" cy="735" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="320" y="732" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Giám Sát Ca Thi /</text>
+        <text x="320" y="747" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Danh Ca Thi</text>
+    </g>
+    <!-- UseCase: uc-sv-resume -->
+    <g id="uc-sv-resume">
+      <ellipse cx="1110" cy="110" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="107" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Cập Nhật Hồ Sơ &</text>
+        <text x="1110" y="122" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Sơ Yếu Lý Lịch</text>
+    </g>
+    <!-- UseCase: uc-sv-face -->
+    <g id="uc-sv-face">
+      <ellipse cx="1110" cy="175" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="172" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Đăng Ký Khuôn Mặt</text>
+        <text x="1110" y="187" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Face AI Sinh Viên</text>
+    </g>
+    <!-- UseCase: uc-sv-schedule -->
+    <g id="uc-sv-schedule">
+      <ellipse cx="1110" cy="240" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="237" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Thời Khóa Biểu</text>
+        <text x="1110" y="252" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Lịch Học</text>
+    </g>
+    <!-- UseCase: uc-sv-curriculum -->
+    <g id="uc-sv-curriculum">
+      <ellipse cx="1110" cy="305" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="302" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Tra Cứu Khung</text>
+        <text x="1110" y="317" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Chương Trình Đào Tạo</text>
+    </g>
+    <!-- UseCase: uc-sv-grades -->
+    <g id="uc-sv-grades">
+      <ellipse cx="1110" cy="370" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="367" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Tra Cứu Điểm Số &</text>
+        <text x="1110" y="382" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Cảnh Báo Học Vụ</text>
+    </g>
+    <!-- UseCase: uc-sv-tuition -->
+    <g id="uc-sv-tuition">
+      <ellipse cx="1110" cy="435" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="432" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Tra Cứu Học Phí</text>
+        <text x="1110" y="447" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Công Nợ</text>
+    </g>
+    <!-- UseCase: uc-sv-conduct -->
+    <g id="uc-sv-conduct">
+      <ellipse cx="1110" cy="500" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="497" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Tự Đánh Giá</text>
+        <text x="1110" y="512" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Rèn Luyện</text>
+    </g>
+    <!-- UseCase: uc-sv-attend -->
+    <g id="uc-sv-attend">
+      <ellipse cx="870" cy="480" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="870" y="477" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Danh Buổi Học</text>
+        <text x="870" y="492" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Face AI + GPS</text>
+    </g>
+    <!-- UseCase: uc-sv-exam-checkin -->
+    <g id="uc-sv-exam-checkin">
+      <ellipse cx="870" cy="555" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="870" y="552" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Check-in Phòng Thi</text>
+        <text x="870" y="567" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Bằng Face AI</text>
+    </g>
+    <!-- UseCase: uc-qlk-students -->
+    <g id="uc-qlk-students">
+      <ellipse cx="1110" cy="590" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="587" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Sinh Viên &</text>
+        <text x="1110" y="602" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Hồ Sơ Toàn Khoa</text>
+    </g>
+    <!-- UseCase: uc-qlk-curriculum -->
+    <g id="uc-qlk-curriculum">
+      <ellipse cx="1110" cy="655" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="652" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Khung CTĐT</text>
+        <text x="1110" y="667" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">& Học Phần Khoa</text>
+    </g>
+    <!-- UseCase: uc-qlk-tuition -->
+    <g id="uc-qlk-tuition">
+      <ellipse cx="1110" cy="720" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="717" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Học Phí &</text>
+        <text x="1110" y="732" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Công Nợ Khoa</text>
+    </g>
+    <!-- UseCase: uc-qlk-warnings -->
+    <g id="uc-qlk-warnings">
+      <ellipse cx="1110" cy="785" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="782" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Quản Lý Cảnh Báo</text>
+        <text x="1110" y="797" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Học Vụ Khoa</text>
+    </g>
+    <!-- UseCase: uc-qlk-conduct -->
+    <g id="uc-qlk-conduct">
+      <ellipse cx="1110" cy="850" rx="105" ry="28" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="1110" y="847" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Phê Duyệt</text>
+        <text x="1110" y="862" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Điểm Rèn Luyện</text>
+    </g>
+    <!-- UseCase: uc-core-face -->
+    <g id="uc-core-face">
+      <ellipse cx="580" cy="830" rx="140" ry="34" fill="#72c5f8" stroke="#000000" stroke-width="1.4" filter="url(#subtle-shadow)"/>
+      
+        <text x="580" y="827" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Nhận Diện & So Khớp</text>
+        <text x="580" y="842" font-size="11" font-weight="600" text-anchor="middle" fill="#000000">Khuôn Mặt (DeepFace AI)</text>
+    </g><line x1="95" y1="220" x2="595" y2="310" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="600" x2="595" y2="315" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="220" x2="765" y2="310" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="600" x2="765" y2="315" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="200" x2="215" y2="115" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="210" x2="215" y2="180" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="220" x2="215" y2="245" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="230" x2="215" y2="310" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="240" x2="215" y2="375" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="250" x2="215" y2="440" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="590" x2="215" y2="530" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="600" x2="215" y2="595" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="615" x2="215" y2="665" stroke="#000000" stroke-width="1.2"/><line x1="95" y1="630" x2="215" y2="735" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="190" x2="1215" y2="110" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="200" x2="1215" y2="175" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="210" x2="1215" y2="240" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="220" x2="1215" y2="305" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="230" x2="1215" y2="370" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="240" x2="1215" y2="435" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="250" x2="1215" y2="500" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="260" x2="975" y2="480" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="270" x2="975" y2="555" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="580" x2="1215" y2="590" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="590" x2="1215" y2="655" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="600" x2="1215" y2="720" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="610" x2="1215" y2="785" stroke="#000000" stroke-width="1.2"/><line x1="1355" y1="620" x2="1215" y2="850" stroke="#000000" stroke-width="1.2"/><line x1="720" y1="830" x2="1355" y2="830" stroke="#000000" stroke-width="1.2"/>
+    <line x1="830" y1="508" x2="620" y2="796" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+    <text x="740" y="650" font-size="9.5" font-style="italic" fill="#000000" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+    <line x1="810" y1="580" x2="600" y2="796" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+    <text x="715" y="700" font-size="9.5" font-style="italic" fill="#000000" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+    <line x1="425" y1="605" x2="540" y2="796" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+    <text x="465" y="700" font-size="9.5" font-style="italic" fill="#000000" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+    <line x1="425" y1="735" x2="520" y2="800" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+    <text x="455" y="775" font-size="9.5" font-style="italic" fill="#000000" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+    <line x1="1030" y1="195" x2="630" y2="805" stroke="#000000" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+    <text x="880" y="390" font-size="9.5" font-style="italic" fill="#000000" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+</svg>

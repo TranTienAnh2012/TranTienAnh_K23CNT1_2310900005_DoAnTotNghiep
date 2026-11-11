@@ -202,8 +202,10 @@ class FaceDetector:
                 nose_mouth_dy = mid_mouth_y - nt["y"]
                 pitch_deg = 0.0
                 if (eye_nose_dy + nose_mouth_dy) > 0:
-                    pitch_ratio = (nose_mouth_dy - eye_nose_dy) / (eye_nose_dy + nose_mouth_dy)
-                    pitch_deg = float(np.clip(pitch_ratio * 40.0, -40.0, 40.0))
+                    # Bù trừ độ lệch giải phẫu tự nhiên (khoảng cách mắt-mũi thường dài hơn mũi-miệng ~0.11)
+                    # Giúp thế nhìn thẳng về gần 0 độ; chỉ cần hơi ngửa nhẹ cằm lên là góc pitch tăng dương rõ rệt
+                    pitch_ratio = ((nose_mouth_dy - eye_nose_dy) / (eye_nose_dy + nose_mouth_dy)) + 0.11
+                    pitch_deg = float(np.clip(pitch_ratio * 45.0, -45.0, 45.0))
 
                 # Ước lượng Roll (Góc nghiêng đầu)
                 dx = le["x"] - re["x"]
@@ -216,10 +218,32 @@ class FaceDetector:
                     pose_label = "TURN_LEFT"
                 elif yaw_deg <= -12:
                     pose_label = "TURN_RIGHT"
-                elif pitch_deg >= 5.0:
+                elif pitch_deg >= 2.0:  # Chỉ cần hơi ngửa mặt nhẹ (>= 2.0 độ) là nhận diện LOOK_UP
                     pose_label = "LOOK_UP"
-                elif pitch_deg <= -7.0:
+                elif pitch_deg <= -6.0:
                     pose_label = "LOOK_DOWN"
+
+                # Tính nhanh chất lượng ảnh (độ sáng & độ nét)
+                pad_x = int(fw * 0.1)
+                pad_y = int(fh * 0.1)
+                x1 = max(0, x - pad_x)
+                y1 = max(0, y - pad_y)
+                x2 = min(w, x + fw + pad_x)
+                y2 = min(h, y + fh + pad_y)
+                crop = img_bgr[y1:y2, x1:x2]
+                blur_score = 50.0
+                brightness = 120.0
+                if crop.size > 0:
+                    norm_crop = cv2.resize(crop, (160, 160))
+                    gray_norm = cv2.cvtColor(norm_crop, cv2.COLOR_BGR2GRAY)
+                    blur_score = float(cv2.Laplacian(gray_norm, cv2.CV_64F).var())
+                    brightness = float(np.mean(gray_norm))
+
+                quality = {
+                    "valid": blur_score >= settings.MIN_BLUR_SCORE and settings.MIN_BRIGHTNESS <= brightness <= settings.MAX_BRIGHTNESS,
+                    "blur_score": round(blur_score, 2),
+                    "brightness": round(brightness, 2)
+                }
 
                 return {
                     "face_detected": True,
@@ -236,7 +260,8 @@ class FaceDetector:
                         "nose_tip": nt,
                         "mouth_right": mr,
                         "mouth_left": ml
-                    }
+                    },
+                    "quality": quality
                 }
 
         # Fallback khi không có mặt

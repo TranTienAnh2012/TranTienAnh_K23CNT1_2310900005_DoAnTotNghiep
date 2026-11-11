@@ -221,32 +221,32 @@ export default function StudentGrades() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4 text-center w-12">STT</th>
-                <th className="py-3.5 px-4 w-28">MÃ MÔN</th>
-                <th className="py-3.5 px-4">TÊN MÔN HỌC</th>
-                <th className="py-3.5 px-4 text-center w-16">SỐ TC</th>
-                <th className="py-3.5 px-4 text-center w-32 bg-sky-50/50 text-sky-700">
-                  <div className="flex items-center justify-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-sky-600" />
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th className="py-2.5 px-2 text-center w-10">STT</th>
+                <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">MÃ MÔN</th>
+                <th className="py-2.5 px-2.5">TÊN MÔN HỌC</th>
+                <th className="py-2.5 px-2 text-center w-14 whitespace-nowrap">SỐ TC</th>
+                <th className="py-2.5 px-2 text-center w-28 bg-sky-50/50 text-sky-700 whitespace-nowrap">
+                  <div className="flex items-center justify-center gap-1">
+                    <Camera className="w-3 h-3 text-sky-600" />
                     <span>CHUYÊN CẦN</span>
                   </div>
                 </th>
-                <th className="py-3.5 px-4 text-center w-20">GIỮA KỲ</th>
-                <th className="py-3.5 px-4 text-center w-20">CUỐI KỲ</th>
-                <th className="py-3.5 px-4 text-center w-20 font-bold text-slate-900">HỆ 10</th>
-                <th className="py-3.5 px-4 text-center w-20 font-bold text-sky-600">HỆ 4</th>
-                <th className="py-3.5 px-4 text-center w-20 font-bold text-slate-800">ĐIỂM CHỮ</th>
-                <th className="py-3.5 px-4 text-center w-24">KẾT QUẢ</th>
-                <th className="py-3.5 px-4 text-center w-20">CHI TIẾT</th>
+                <th className="py-2.5 px-2 text-center w-16 whitespace-nowrap">GIỮA KỲ</th>
+                <th className="py-2.5 px-2 text-center w-16 whitespace-nowrap">CUỐI KỲ</th>
+                <th className="py-2.5 px-2 text-center w-16 font-bold text-slate-900 whitespace-nowrap">HỆ 10</th>
+                <th className="py-2.5 px-2 text-center w-16 font-bold text-sky-600 whitespace-nowrap">HỆ 4</th>
+                <th className="py-2.5 px-2 text-center w-16 font-bold text-slate-800 whitespace-nowrap">CHỮ</th>
+                <th className="py-2.5 px-2 text-center w-20 whitespace-nowrap">KẾT QUẢ</th>
+                <th className="py-2.5 px-2 text-center w-14 sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 whitespace-nowrap">CHI TIẾT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {grades.length === 0 ? (
                 <tr>
-                  <td colSpan="12" className="text-center py-12 text-slate-400 font-medium">
+                  <td colSpan="12" className="text-center py-8 text-slate-400 font-medium">
                     Chưa có dữ liệu điểm học phần trong học kỳ này.
                   </td>
                 </tr>
@@ -257,75 +257,75 @@ export default function StudentGrades() {
                     onClick={() => setSelectedCourse(g)}
                     className="hover:bg-sky-50/40 transition-colors cursor-pointer group"
                   >
-                    <td className="py-3.5 px-4 text-center text-xs text-slate-400 font-medium">
+                    <td className="py-2 px-2 text-center text-xs text-slate-400 font-medium">
                       {idx + 1}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-xs text-sky-600">
+                    <td className="py-2 px-2.5 font-mono font-bold text-xs text-sky-600 whitespace-nowrap">
                       {g.ma_mon}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900 group-hover:text-sky-600 transition-colors">
+                    <td className="py-2 px-2.5">
+                      <div className="font-semibold text-slate-900 group-hover:text-sky-600 transition-colors truncate max-w-[200px]">
                         {g.ten_mon}
                       </div>
-                      <span className="block text-xs font-normal text-slate-400 font-mono mt-0.5">
+                      <span className="block text-[11px] font-normal text-slate-400 font-mono">
                         {g.ma_lhp}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-center font-bold text-slate-800">
+                    <td className="py-2 px-2 text-center font-bold text-slate-800">
                       {g.so_tin_chi}
                     </td>
-                    <td className="py-3.5 px-4 text-center bg-sky-50/30">
-                      <span className="font-bold text-sky-700 text-base">
+                    <td className="py-2 px-2 text-center bg-sky-50/30 whitespace-nowrap">
+                      <span className="font-bold text-sky-700 text-sm">
                         {g.diem_chuyen_can !== null ? g.diem_chuyen_can : '10'}
                       </span>
                       {g.tong_so_buoi_da_hoc > 0 && (
-                        <span className="block text-[11px] text-slate-500 font-medium">
+                        <span className="block text-[10px] text-slate-500 font-medium">
                           ({g.so_buoi_co_mat}/{g.tong_so_buoi_da_hoc} buổi)
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-medium">
+                    <td className="py-2 px-2 text-center font-medium">
                       {g.diem_giua_ky !== null ? g.diem_giua_ky : '-'}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-medium">
+                    <td className="py-2 px-2 text-center font-medium">
                       {g.diem_cuoi_ky !== null ? g.diem_cuoi_ky : '-'}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-black text-slate-900 text-base">
+                    <td className="py-2 px-2 text-center font-black text-slate-900 text-sm">
                       {g.diem_tong_ket_he10 !== null ? g.diem_tong_ket_he10 : '-'}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-black text-sky-600 text-base">
+                    <td className="py-2 px-2 text-center font-black text-sky-600 text-sm">
                       {g.diem_tong_ket_he4 !== null ? g.diem_tong_ket_he4 : '-'}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="px-2.5 py-0.5 rounded font-black text-xs bg-slate-100 text-slate-800 border border-slate-200">
+                    <td className="py-2 px-2 text-center">
+                      <span className="px-1.5 py-0.5 rounded font-black text-xs bg-slate-100 text-slate-800 border border-slate-200">
                         {g.diem_chu || '-'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-center">
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
                       {g.ket_qua === 'Dat' ? (
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                          <CheckCircle2 className="w-3 h-3" />
                           <span>Đạt</span>
                         </span>
                       ) : g.ket_qua === 'KhongDat' ? (
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
-                          <AlertCircle className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
+                          <AlertCircle className="w-3 h-3" />
                           <span>Chưa đạt</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-                          <span>Chờ điểm</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                          <span>Chờ</span>
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
+                    <td className="py-2 px-2 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedCourse(g);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-100/60 rounded-lg transition-colors"
+                        className="p-1 text-slate-400 hover:text-sky-600 hover:bg-sky-100/60 rounded-lg transition-colors cursor-pointer"
                         title="Xem chi tiết điểm"
                       >
                         <Eye className="w-4 h-4" />

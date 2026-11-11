@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { LogOut, User, Bell, Shield, GraduationCap, BookOpen, Building2 } from 'lucide-react';
+import { LogOut, User, Bell, Shield, GraduationCap, BookOpen, Building2, KeyRound } from 'lucide-react';
+import ChangePasswordModal from '../auth/ChangePasswordModal';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const [showChangePassModal, setShowChangePassModal] = useState(false);
 
   const getRoleBadge = (role) => {
     switch (role) {
@@ -71,6 +73,15 @@ export default function Navbar() {
         </div>
 
         <button
+          onClick={() => setShowChangePassModal(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#144893] hover:bg-blue-50 hover:border-blue-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+          title="Đổi mật khẩu tài khoản qua OTP"
+        >
+          <KeyRound size={14} className="text-[#144893]" />
+          <span className="hidden sm:inline">Đổi mật khẩu</span>
+        </button>
+
+        <button
           onClick={logout}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition-all shadow-sm"
           title="Đăng xuất"
@@ -79,6 +90,12 @@ export default function Navbar() {
           <span className="hidden sm:inline">Thoát</span>
         </button>
       </div>
+
+      {/* Modal Đổi mật khẩu xác thực OTP qua Email */}
+      <ChangePasswordModal
+        isOpen={showChangePassModal}
+        onClose={() => setShowChangePassModal(false)}
+      />
     </header>
   );
 }

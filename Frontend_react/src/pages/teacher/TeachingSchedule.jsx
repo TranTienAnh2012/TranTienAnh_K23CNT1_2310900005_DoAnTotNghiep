@@ -24,9 +24,11 @@ import {
   Download,
   GraduationCap,
   ShieldCheck,
-  Check
+  Check,
+  ScanFace
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import TeacherFaceAttendanceModal from './TeacherFaceAttendanceModal';
 
 export default function TeachingSchedule() {
   const navigate = useNavigate();
@@ -53,6 +55,9 @@ export default function TeachingSchedule() {
 
   // Modal kích hoạt nhanh Camera Điểm Danh AI
   const [showQuickAttendanceModal, setShowQuickAttendanceModal] = useState(false);
+
+  // Modal Xác nhận vào giờ & Điểm danh Face AI (Giảng viên & Sinh viên)
+  const [faceModalSession, setFaceModalSession] = useState(null);
 
   // Realtime Clock State
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -431,16 +436,16 @@ export default function TeachingSchedule() {
     });
   }, [schedule, selectedSubjectFilter]);
 
-  // Xử lý mở nhanh Camera Điểm Danh Ngay
+  // Xử lý mở nhanh Camera Điểm Danh Ngay / Xác nhận vào giờ Face AI
   const handleOpenAttendanceCamera = () => {
     // 1. Tìm xem có ca học LIVE nào không
     const liveSession = schedule.find(s => {
       const st = getSessionStatus(s.ngay_hoc, s.ca_hoc);
-      return st.status === 'LIVE';
+      return st.status === 'LIVE' || s.trang_thai_diem_danh === 'DangDiemDanh';
     });
 
     if (liveSession) {
-      navigate(`/teacher/attendance?sessionId=${liveSession.id}`);
+      setFaceModalSession(liveSession);
       return;
     }
 
@@ -452,7 +457,7 @@ export default function TeachingSchedule() {
     });
 
     if (todaySessions.length === 1) {
-      navigate(`/teacher/attendance?sessionId=${todaySessions[0].id}`);
+      setFaceModalSession(todaySessions[0]);
       return;
     }
 
@@ -808,15 +813,40 @@ export default function TeachingSchedule() {
                     </div>
                   </div>
 
-                  {/* Nút Chi tiết ở dưới cùng thẻ bo góc nhẹ nhàng như ảnh 1 */}
+                  {/* Nút Hành Động: Hiển thị thêm nút Xác nhận vào giờ cho môn Đang diễn ra & Sắp diễn ra */}
                   <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDetailModal(item)}
-                      className="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-slate-200/80 text-center cursor-pointer shadow-2xs"
-                    >
-                      Chi tiết
-                    </button>
+                    {rt.label === 'Sắp diễn ra' || rt.label === 'Đang diễn ra' || rt.status !== 'PAST' || item.trang_thai_diem_danh === 'DangDiemDanh' ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFaceModalSession(item)}
+                          className={`flex-1 py-2.5 px-3 rounded-xl text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer ${
+                            rt.status === 'LIVE' || item.trang_thai_diem_danh === 'DangDiemDanh'
+                              ? 'bg-gradient-to-r from-rose-600 via-pink-600 to-rose-700 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/30 animate-pulse'
+                              : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 shadow-emerald-600/25 active:scale-95'
+                          }`}
+                          title="Xác nhận vào giờ & Điểm danh Face AI"
+                        >
+                          <ScanFace size={15} />
+                          <span>Xác nhận vào giờ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetailModal(item)}
+                          className="py-2.5 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-slate-200/80 text-center cursor-pointer shadow-2xs"
+                        >
+                          Chi tiết
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDetailModal(item)}
+                        className="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-slate-200/80 text-center cursor-pointer shadow-2xs"
+                      >
+                        Chi tiết
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -869,13 +899,22 @@ export default function TeachingSchedule() {
                     </span>
                   </div>
 
-                  {/* Nút Xuất Excel trên Header & Nút Đóng X */}
+                  {/* Nút Điểm danh AI, Xuất Excel trên Header & Nút Đóng X */}
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFaceModalSession(sessionInfo)}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer animate-pulse"
+                      title="Xác nhận vào giờ & Điểm danh Face AI"
+                    >
+                      <ScanFace size={14} />
+                      <span>Xác nhận vào giờ</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleExportExcel}
                       disabled={loadingDetail || attendees.length === 0}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Download size={14} />
                       <span>Xuất Excel</span>
@@ -1488,13 +1527,13 @@ export default function TeachingSchedule() {
                       key={s.id}
                       onClick={() => {
                         setShowQuickAttendanceModal(false);
-                        navigate(`/teacher/attendance?sessionId=${s.id}`);
+                        setFaceModalSession(s);
                       }}
-                      className="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                      className="p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all cursor-pointer flex items-center justify-between gap-3 group"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-slate-900 group-hover:text-blue-700">
+                          <span className="font-bold text-xs text-slate-900 group-hover:text-emerald-700">
                             {s.ma_mon ? `${s.ma_mon} - ${s.ten_mon}` : s.ten_mon}
                           </span>
                           <span className={`text-[10px] px-2 py-0.2 rounded-full font-semibold ${rt.badgeClass}`}>
@@ -1508,7 +1547,7 @@ export default function TeachingSchedule() {
                         </div>
                       </div>
 
-                      <ArrowRight size={16} className="text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all shrink-0" />
+                      <ArrowRight size={16} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all shrink-0" />
                     </div>
                   );
                 })
@@ -1526,6 +1565,20 @@ export default function TeachingSchedule() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* 6. MODAL XÁC NHẬN VÀO GIỜ & ĐIỂM DANH FACE AI (GIẢNG VIÊN & SINH VIÊN GẶP SỰ CỐ) */}
+      {faceModalSession && (
+        <TeacherFaceAttendanceModal
+          session={faceModalSession}
+          onClose={() => setFaceModalSession(null)}
+          onRefresh={() => {
+            loadSchedule();
+            if (selectedSession) {
+              handleOpenDetailModal(selectedSession, true);
+            }
+          }}
+        />
       )}
     </div>
   );

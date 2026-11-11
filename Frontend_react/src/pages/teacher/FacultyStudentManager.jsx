@@ -257,17 +257,17 @@ export default function FacultyStudentManager() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[11px] tracking-wider whitespace-nowrap">
-                <th className="py-3 px-4">STT</th>
-                <th className="py-3 px-4">Mã Sinh Viên</th>
-                <th className="py-3 px-4">Họ và Tên</th>
-                <th className="py-3 px-4">Lớp Chuyên Ngành</th>
-                <th className="py-3 px-4">Khóa Học</th>
-                <th className="py-3 px-4">Dữ liệu Face AI</th>
-                <th className="py-3 px-4">Số Môn Đang Học</th>
-                <th className="py-3 px-4">Trạng Thái</th>
+                <th className="py-2.5 px-2.5 text-center w-10">STT</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Mã SV</th>
+                <th className="py-2.5 px-3">Họ và Tên</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Lớp</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Khóa</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Face AI</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Môn học</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Trạng Thái</th>
               </tr>
             </thead>
 
@@ -294,19 +294,19 @@ export default function FacultyStudentManager() {
               ) : (
                 filteredStudents.map((sv, idx) => (
                   <tr key={sv.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-4 text-slate-400 text-xs font-mono">
+                    <td className="py-2 px-2.5 text-slate-400 text-xs font-mono text-center">
                       {idx + 1}
                     </td>
 
                     {/* Mã SV */}
-                    <td className="py-3 px-4 whitespace-nowrap font-bold text-blue-700 font-mono">
+                    <td className="py-2 px-2.5 whitespace-nowrap font-bold text-blue-700 font-mono">
                       {sv.ma_sv}
                     </td>
 
                     {/* Họ tên & Avatar */}
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
                           {sv.avatar_url ? (
                             <img
                               src={sv.avatar_url.startsWith('http') ? sv.avatar_url : `http://localhost:5000${sv.avatar_url}`}
@@ -315,57 +315,57 @@ export default function FacultyStudentManager() {
                               onError={(e) => { e.target.style.display = 'none'; }}
                             />
                           ) : (
-                            <span className="text-xs font-bold text-slate-600 uppercase">
+                            <span className="text-[11px] font-bold text-slate-600 uppercase">
                               {sv.ho_ten?.charAt(0) || 'S'}
                             </span>
                           )}
                         </div>
-                        <div>
-                          <div className="font-bold text-slate-900">{sv.ho_ten}</div>
-                          <div className="text-[11px] text-slate-400 flex items-center gap-1">
-                            <Mail size={10} /> {sv.email || `${sv.ma_sv.toLowerCase()}@smartedu.edu.vn`}
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 truncate max-w-[150px]">{sv.ho_ten}</div>
+                          <div className="text-[10px] text-slate-400 flex items-center gap-1 truncate max-w-[150px]">
+                            <Mail size={10} className="shrink-0" /> {sv.email || `${sv.ma_sv.toLowerCase()}@smartedu.edu.vn`}
                           </div>
                         </div>
                       </div>
                     </td>
 
                     {/* Lớp chuyên ngành */}
-                    <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-800">
+                    <td className="py-2 px-2.5 whitespace-nowrap font-semibold text-slate-800">
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-xs">
                         {sv.ten_lop}
                       </span>
                     </td>
 
                     {/* Khóa */}
-                    <td className="py-3 px-4 whitespace-nowrap text-slate-600 text-xs">
+                    <td className="py-2 px-2.5 whitespace-nowrap text-slate-600 text-xs">
                       {sv.khoa_hoc || '---'}
                     </td>
 
                     {/* Face AI */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2 px-2.5 whitespace-nowrap">
                       {sv.has_face_registered ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 size={12} />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 size={11} />
                           <span>Đã có Face ID</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          <XCircle size={12} />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          <XCircle size={11} />
                           <span>Chưa đăng ký</span>
                         </span>
                       )}
                     </td>
 
                     {/* Môn đăng ký */}
-                    <td className="py-3 px-4 whitespace-nowrap text-slate-700 font-medium text-xs">
+                    <td className="py-2 px-2.5 whitespace-nowrap text-slate-700 font-medium text-xs">
                       <span className="inline-flex items-center gap-1">
-                        <BookOpen size={12} className="text-slate-400" />
+                        <BookOpen size={11} className="text-slate-400" />
                         <strong>{sv.total_courses || 0}</strong> môn
                       </span>
                     </td>
 
                     {/* Trạng thái */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2 px-2.5 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           sv.is_active
@@ -373,7 +373,7 @@ export default function FacultyStudentManager() {
                             : 'bg-slate-100 text-slate-500 border border-slate-200'
                         }`}
                       >
-                        {sv.is_active ? 'Đang học' : 'Nghỉ học/Bảo lưu'}
+                        {sv.is_active ? 'Đang học' : 'Nghỉ học'}
                       </span>
                     </td>
                   </tr>

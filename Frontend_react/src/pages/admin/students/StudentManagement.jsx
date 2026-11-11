@@ -137,8 +137,9 @@ export default function StudentManagement() {
     {
       header: 'Mã SV',
       accessor: 'ma_sv',
+      width: '95px',
       render: (row) => (
-        <span className="font-mono font-bold text-slate-900 tracking-tight text-xs sm:text-sm">
+        <span className="font-mono font-bold text-slate-900 tracking-tight text-xs">
           {row.ma_sv}
         </span>
       )
@@ -147,13 +148,13 @@ export default function StudentManagement() {
       header: 'Họ và Tên',
       accessor: 'ho_ten',
       render: (row) => (
-        <div className="flex items-center gap-2.5 min-w-[170px]">
-          <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 flex-shrink-0">
+        <div className="flex items-center gap-2 max-w-[155px]">
+          <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
             {row.ho_ten ? row.ho_ten.charAt(0) : 'S'}
           </div>
-          <div>
-            <div className="font-bold text-slate-900 whitespace-nowrap">{row.ho_ten}</div>
-            <div className="text-[11px] text-slate-500 whitespace-nowrap">
+          <div className="min-w-0">
+            <div className="font-bold text-slate-900 text-xs truncate" title={row.ho_ten}>{row.ho_ten}</div>
+            <div className="text-[10px] text-slate-500 truncate">
               {row.gioi_tinh === 'Nam' ? 'Nam' : row.gioi_tinh === 'Nu' ? 'Nữ' : 'Khác'} •{' '}
               {row.ngay_sinh ? new Date(row.ngay_sinh).toLocaleDateString('vi-VN') : ''}
             </div>
@@ -165,17 +166,18 @@ export default function StudentManagement() {
       header: 'Khoa',
       accessor: 'ten_khoa',
       render: (row) => (
-        <span className="inline-flex items-center gap-1.5 text-xs text-teal-800 bg-teal-50 border border-teal-200/80 px-2.5 py-1 rounded-md font-medium whitespace-nowrap">
-          <Building2 size={13} className="text-teal-600 shrink-0" />
-          {row.ten_khoa || 'Chưa gán khoa'}
+        <span className="inline-flex items-center gap-1 text-[11px] text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-md font-medium max-w-[135px] truncate" title={row.ten_khoa || 'Chưa gán khoa'}>
+          <Building2 size={12} className="text-teal-600 shrink-0" />
+          <span className="truncate">{row.ten_khoa || 'Chưa gán khoa'}</span>
         </span>
       )
     },
     {
       header: 'Lớp',
       accessor: 'ten_lop',
+      width: '80px',
       render: (row) => (
-        <span className="text-slate-700 text-xs sm:text-sm font-semibold whitespace-nowrap">
+        <span className="text-slate-800 text-xs font-semibold">
           {row.ten_lop || 'Chưa phân lớp'}
         </span>
       )
@@ -184,24 +186,25 @@ export default function StudentManagement() {
       header: 'Email & Tài khoản',
       accessor: 'email',
       render: (row) => (
-        <div className="min-w-[150px]">
-          <div className="text-xs text-slate-700 whitespace-nowrap">{row.email}</div>
-          <div className="text-[11px] text-slate-400 font-mono whitespace-nowrap">@{row.username || row.ma_sv}</div>
+        <div className="max-w-[145px]">
+          <div className="text-xs text-slate-700 truncate" title={row.email}>{row.email}</div>
+          <div className="text-[10px] text-slate-400 font-mono truncate">@{row.username || row.ma_sv}</div>
         </div>
       )
     },
     {
       header: 'Khuôn mặt-FaceAI',
+      width: '115px',
       render: (row) => {
         const hasFace = row.has_face_registered || row.face_embedding;
         return (
           <span
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${hasFace
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${hasFace
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : 'bg-amber-50 text-amber-700 border-amber-200'
               }`}
           >
-            {hasFace ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+            {hasFace ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
             {hasFace ? 'Đã kích hoạt' : 'Chưa đăng ký'}
           </span>
         );
@@ -209,9 +212,10 @@ export default function StudentManagement() {
     },
     {
       header: 'Trạng thái',
+      width: '85px',
       render: (row) => (
         <span
-          className={`inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${row.is_active !== false
+          className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${row.is_active !== false
             ? 'bg-blue-50 text-blue-700 border-blue-200'
             : 'bg-rose-50 text-rose-700 border-rose-200'
             }`}
@@ -222,28 +226,29 @@ export default function StudentManagement() {
     },
     {
       header: 'Thao tác',
+      width: '90px',
       render: (row) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-center gap-1">
           <button
             onClick={() => setDetailStudent(row)}
             title="Xem chi tiết"
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+            className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
           >
-            <Eye size={14} />
+            <Eye size={13} />
           </button>
           <button
             onClick={() => setEditStudent(row)}
             title="Chỉnh sửa"
-            className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors"
+            className="p-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors"
           >
-            <Edit2 size={14} />
+            <Edit2 size={13} />
           </button>
           <button
             onClick={() => setDeleteStudent(row)}
             title="Xóa hồ sơ"
-            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
+            className="p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
           >
-            <Trash2 size={14} />
+            <Trash2 size={13} />
           </button>
         </div>
       )

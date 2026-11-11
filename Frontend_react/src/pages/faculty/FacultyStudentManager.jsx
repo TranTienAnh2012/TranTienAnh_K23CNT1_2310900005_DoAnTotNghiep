@@ -103,83 +103,84 @@ export default function FacultyStudentManager() {
       {/* Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4 text-center w-12">STT</th>
-                <th className="py-3.5 px-4">Sinh viên</th>
-                <th className="py-3.5 px-4">Lớp</th>
-                <th className="py-3.5 px-4">Liên hệ</th>
-                <th className="py-3.5 px-4">CCCD / CMND</th>
-                <th className="py-3.5 px-4 text-center">Face AI</th>
-                <th className="py-3.5 px-4 text-center w-28">Thao tác</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th className="py-2.5 px-2.5 text-center w-10">STT</th>
+                <th className="py-2.5 px-3">Sinh viên</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Lớp</th>
+                <th className="py-2.5 px-3">Liên hệ</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">CCCD / CMND</th>
+                <th className="py-2.5 px-2.5 text-center whitespace-nowrap">Face AI</th>
+                <th className="py-2.5 px-3 text-center sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 w-28">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="text-center py-10 text-slate-400">
+                  <td colSpan="7" className="text-center py-8 text-slate-400">
                     Đang tải danh sách sinh viên...
                   </td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="text-center py-10 text-slate-400">
+                  <td colSpan="7" className="text-center py-8 text-slate-400">
                     Không tìm thấy sinh viên nào phù hợp.
                   </td>
                 </tr>
               ) : (
                 students.map((sv, idx) => (
-                  <tr key={sv.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3.5 px-4 text-center text-xs text-slate-400 font-medium">
+                  <tr key={sv.id} className="hover:bg-slate-50/80 transition-colors group">
+                    <td className="py-2 px-2.5 text-center text-xs text-slate-400 font-medium">
                       {idx + 1}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-2.5">
                         {sv.avatar_url ? (
                           <img
                             src={sv.avatar_url}
                             alt={sv.ho_ten}
-                            className="w-9 h-9 rounded-xl object-cover border"
+                            className="w-8 h-8 rounded-lg object-cover border flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs">
+                          <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
                             {sv.ho_ten?.charAt(0)}
                           </div>
                         )}
-                        <div>
-                          <p className="font-semibold text-slate-900">{sv.ho_ten}</p>
-                          <p className="text-xs text-slate-400 font-mono">{sv.ma_sv}</p>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 truncate max-w-[160px]">{sv.ho_ten}</p>
+                          <p className="text-[11px] text-slate-400 font-mono">{sv.ma_sv}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-xs">
+                    <td className="py-2 px-3 text-xs whitespace-nowrap">
                       <span className="font-bold text-slate-800">{sv.ma_lop}</span>
-                      <span className="block text-slate-400">{sv.khoa_hoc}</span>
+                      <span className="block text-slate-400 text-[11px]">{sv.khoa_hoc}</span>
                     </td>
-                    <td className="py-3.5 px-4 text-xs space-y-0.5">
-                      <p className="text-slate-700">{sv.email}</p>
-                      <p className="text-slate-400">{sv.so_dien_thoai_ca_nhan || 'Chưa có SĐT'}</p>
+                    <td className="py-2 px-3 text-xs space-y-0.5">
+                      <p className="text-slate-700 truncate max-w-[150px]">{sv.email}</p>
+                      <p className="text-slate-400 text-[11px]">{sv.so_dien_thoai_ca_nhan || 'Chưa có SĐT'}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-mono text-slate-600">
+                    <td className="py-2 px-3 text-xs font-mono text-slate-600 whitespace-nowrap">
                       {sv.so_cmnd_cccd || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
+                    <td className="py-2 px-2.5 text-center whitespace-nowrap">
                       {sv.has_face ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">
+                          <CheckCircle2 className="w-3 h-3" />
                           <span>Đã có mẫu</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-400">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-400">
                           <span>Chưa chụp</span>
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
+                    <td className="py-2 px-3 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 whitespace-nowrap">
                       <button
                         onClick={() => handleViewResume(sv.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs transition-colors cursor-pointer"
+                        title="Xem hồ sơ sinh viên"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Xem hồ sơ</span>

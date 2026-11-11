@@ -31,6 +31,10 @@ export const adminService = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
   deleteStudentFace: (id) => api.delete(`/admin/students/${id}/face`),
+  checkDuplicateFace: (formData) =>
+    api.post('/admin/face/check-duplicate', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
 
   // Academic
   getFaculties: () => api.get('/admin/faculties'),
@@ -99,6 +103,10 @@ export const adminService = {
   createTuition: (data) => api.post('/admin/tuition', data),
   updateTuition: (id, data) => api.put(`/admin/tuition/${id}`, data),
   confirmTuition: (id, data) => api.put(`/admin/tuition/${id}/confirm`, data),
-  deleteTuition: (id) => api.delete(`/admin/tuition/${id}`)
+  deleteTuition: (id) => api.delete(`/admin/tuition/${id}`),
+
+  // Cấu hình Vị trí GPS & Điểm danh
+  getLocationSettings: () => api.get('/admin/location-settings'),
+  updateLocationSettings: (data) => api.put('/admin/location-settings', data)
 };
 

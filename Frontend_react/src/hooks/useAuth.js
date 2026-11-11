@@ -36,6 +36,14 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const loginFace = async (formDataOrPayload) => {
+    const res = await authService.loginFace(formDataOrPayload);
+    if (res.success && res.data?.user) {
+      setUser(res.data.user);
+    }
+    return res;
+  };
+
   const logout = () => {
     authService.logout();
     setUser(null);
@@ -44,7 +52,7 @@ export function AuthProvider({ children }) {
 
   return React.createElement(
     AuthContext.Provider,
-    { value: { user, loading, login, logout, isAuthenticated: !!user } },
+    { value: { user, loading, login, loginFace, checkFaceAccount: authService.checkFaceAccount, logout, isAuthenticated: !!user } },
     children
   );
 }

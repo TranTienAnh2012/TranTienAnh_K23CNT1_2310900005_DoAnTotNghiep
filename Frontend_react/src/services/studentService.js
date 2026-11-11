@@ -38,6 +38,7 @@ export const studentService = {
   submitFeedback: (data) => api.post('/student/feedback', data),
 
   // 8. Điểm danh buổi học (Face AI + GPS)
+  getGpsConfig: () => api.get('/student/attendance/gps-config'),
   getTodaySessions: () => api.get('/student/attendance/today'),
   getAttendanceHistory: () => api.get('/student/attendance/history'),
 

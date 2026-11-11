@@ -869,8 +869,8 @@ const facultyController = {
       const query = `
         SELECT 
           cn.*,
-          sv.ma_sv, sv.ho_ten, sv.email, sv.sdt,
-          l.ma_lop, l.ten_lop,
+          sv.ma_sv, sv.ho_ten, sv.email, sv.so_dien_thoai AS sdt, sv.so_dien_thoai,
+          l.id AS lop_id, l.ma_lop, l.ten_lop, l.ten_nganh, l.ma_nganh,
           k.id AS khoa_id, k.ten_khoa,
           hk.ten_hoc_ky, hk.nam_hoc,
           u.username AS nguoi_xac_nhan_ten

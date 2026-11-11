@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { useGeolocation } from '../../hooks/useGeolocation';
-import confetti from 'canvas-confetti';
+import { checkGpsInRange, DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_ALLOWED_RADIUS } from '../../utils/gpsHelper';
 import {
   Camera,
   ScanFace,
@@ -25,7 +25,10 @@ import {
   Layers,
   ArrowRight,
   ShieldAlert,
-  FileCheck2
+  FileCheck2,
+  Navigation,
+  CheckCircle,
+  AlertTriangle
 } from 'lucide-react';
 
 export default function ExamCheckin() {
@@ -38,8 +41,34 @@ export default function ExamCheckin() {
   const [selectedExamId, setSelectedExamId] = useState(initialExamId || '');
   const [examsLoading, setExamsLoading] = useState(true);
 
-  // GPS Coordinates
-  const { coords, error: gpsError, loading: gpsLoading, refreshLocation } = useGeolocation();
+  // GPS Coordinates & Cấu hình giảng đường
+  const { coords, error: gpsError, loading: gpsLoading, simulationMode, switchMode, refreshLocation } = useGeolocation('campus');
+  const [gpsConfig, setGpsConfig] = useState({
+    campusLat: DEFAULT_CAMPUS_LAT,
+    campusLng: DEFAULT_CAMPUS_LNG,
+    allowedRadius: DEFAULT_ALLOWED_RADIUS
+  });
+
+  const gpsStatus = useMemo(() => {
+    return checkGpsInRange(coords, gpsConfig);
+  }, [coords, gpsConfig]);
+
+  const gpsStatusRef = useRef(gpsStatus);
+  useEffect(() => {
+    gpsStatusRef.current = gpsStatus;
+  }, [gpsStatus]);
+
+  useEffect(() => {
+    studentService.getGpsConfig()
+      .then((res) => {
+        if (res?.data?.success && res.data.data) {
+          setGpsConfig(res.data.data);
+        } else if (res?.success && res.data) {
+          setGpsConfig(res.data);
+        }
+      })
+      .catch((e) => console.warn('Không tải được cấu hình GPS từ server:', e.message));
+  }, []);
 
   // Video & Canvases
   const videoRef = useRef(null);
@@ -486,11 +515,23 @@ export default function ExamCheckin() {
               setCurrentPoseInfo(pose);
               setFaceDetected(true);
 
+              // ── ĐIỀU KIỆN TIÊN QUYẾT: GPS BẮT BUỘC PHẢI KHỚP TRONG PHẠM VI ──
+              const currentGps = gpsStatusRef.current;
+              if (!currentGps?.isWithinRange) {
+                stableFaceCountRef.current = 0;
+                if (currentGps?.status === 'NO_GPS') {
+                  setAutoStatusText('⚠️ Chờ vị trí GPS... Cần xác nhận trong khuôn viên phòng thi.');
+                } else {
+                  setAutoStatusText(`🚫 Ngoài phạm vi phòng thi (${currentGps?.distanceMeters}m > ${currentGps?.allowedRadius}m) - Check-in bị khóa!`);
+                }
+                return;
+              }
+
               // Auto Check-in logic when face is steady and straight
               const isStraight = pose.text.includes('Thẳng') || pose.text.includes('Chuẩn');
               if (isStraight && Date.now() > cooldownUntilRef.current) {
                 stableFaceCountRef.current += 1;
-                setAutoStatusText(`Khuôn mặt hợp lệ! Đang xác thực (${stableFaceCountRef.current}/2)...`);
+                setAutoStatusText(`GPS hợp lệ (${currentGps.distanceMeters}m)! Đang xác thực (${stableFaceCountRef.current}/2)...`);
 
                 if (stableFaceCountRef.current >= 2 && !isExecutingAutoRef.current) {
                   isExecutingAutoRef.current = true;
@@ -558,6 +599,15 @@ export default function ExamCheckin() {
       return;
     }
 
+    // ── KIỂM TRA ĐIỀU KIỆN GPS TIÊN QUYẾT ──
+    const currentGpsCheck = checkGpsInRange(coords, gpsConfig);
+    if (!currentGpsCheck.isWithinRange) {
+      setErrorMsg(currentGpsCheck.message);
+      setAutoStatusText(`🚫 Ngoài phạm vi phòng thi (${currentGpsCheck.distanceMeters ?? 'Chưa có'}m > ${currentGpsCheck.allowedRadius}m) - Check-in bị chặn.`);
+      isExecutingAutoRef.current = false;
+      return;
+    }
+
     const video = videoRef.current;
     if (!video || video.readyState < 2) {
       setErrorMsg('Camera chưa sẵn sàng, vui lòng thử lại.');
@@ -582,21 +632,13 @@ export default function ExamCheckin() {
 
       const formData = new FormData();
       formData.append('examId', selectedExamId);
-      formData.append('latitude', coords?.latitude || 21.028511);
-      formData.append('longitude', coords?.longitude || 105.854444);
+      formData.append('latitude', coords.latitude);
+      formData.append('longitude', coords.longitude);
       formData.append('captured_image', imageBlob, 'exam_checkin.jpg');
 
       const res = await studentService.checkinExam(formData);
 
       if (res?.success) {
-        // Kích hoạt pháo hoa chúc mừng
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#a855f7', '#6366f1', '#ec4899', '#3b82f6', '#10b981']
-        });
-
         setCheckinSuccessData(res.data);
         stopCamera();
       } else {
@@ -971,14 +1013,14 @@ export default function ExamCheckin() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <button
                 onClick={handleExecuteExamCheckin}
-                disabled={!isCameraActive || isSubmitting || !selectedExamId}
+                disabled={!isCameraActive || isSubmitting || !selectedExamId || !gpsStatus.isWithinRange}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   padding: '10px 22px',
                   background:
-                    isCameraActive && !isSubmitting && selectedExamId
+                    isCameraActive && !isSubmitting && selectedExamId && gpsStatus.isWithinRange
                       ? 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)'
                       : '#475569',
                   border: 'none',
@@ -986,9 +1028,9 @@ export default function ExamCheckin() {
                   color: '#ffffff',
                   fontWeight: '700',
                   fontSize: '13px',
-                  cursor: isCameraActive && !isSubmitting && selectedExamId ? 'pointer' : 'not-allowed',
+                  cursor: isCameraActive && !isSubmitting && selectedExamId && gpsStatus.isWithinRange ? 'pointer' : 'not-allowed',
                   boxShadow:
-                    isCameraActive && !isSubmitting
+                    isCameraActive && !isSubmitting && gpsStatus.isWithinRange
                       ? '0 6px 15px -3px rgba(124, 58, 237, 0.4)'
                       : 'none'
                 }}
@@ -996,6 +1038,10 @@ export default function ExamCheckin() {
                 {isSubmitting ? (
                   <>
                     <Loader2 size={16} className="animate-spin" /> Đang đối soát ArcFace...
+                  </>
+                ) : !gpsStatus.isWithinRange ? (
+                  <>
+                    <AlertTriangle size={16} color="#fca5a5" /> Khóa Check-in ({gpsStatus.distanceMeters != null ? gpsStatus.distanceMeters + 'm' : 'Chờ GPS'})
                   </>
                 ) : (
                   <>
@@ -1142,20 +1188,109 @@ export default function ExamCheckin() {
               borderRadius: '16px',
               border: '1px solid #e2e8f0',
               padding: '20px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyBetween: 'space-between', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <MapPin size={18} color="#059669" />
                 <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#0f172a', margin: 0 }}>
-                  ĐỊNH VỊ GPS PHÒNG THI
+                  KIỂM TRA GPS PHÒNG THI
                 </h3>
               </div>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: '800',
+                  padding: '4px 8px',
+                  borderRadius: '6px',
+                  textTransform: 'uppercase',
+                  background: gpsStatus.isWithinRange ? '#dcfce7' : '#fee2e2',
+                  color: gpsStatus.isWithinRange ? '#15803d' : '#b91c1c',
+                  border: `1px solid ${gpsStatus.isWithinRange ? '#bbf7d0' : '#fecaca'}`
+                }}
+              >
+                {gpsStatus.isWithinRange ? 'HỢP LỆ' : 'NGOÀI PHẠM VI'}
+              </span>
             </div>
 
-            <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px', lineHeight: '1.5' }}>
-              Thí sinh phải có mặt trong phạm vi trường học (bán kính hợp lệ) để được cấp quyền vào phòng thi.
+            {/* Banner trạng thái định vị */}
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '10px',
+                fontSize: '12px',
+                lineHeight: '1.5',
+                background: gpsStatus.isWithinRange ? '#f0fdf4' : '#fef2f2',
+                border: `1px solid ${gpsStatus.isWithinRange ? '#bbf7d0' : '#fecaca'}`,
+                color: gpsStatus.isWithinRange ? '#166534' : '#991b1b',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              {gpsStatus.isWithinRange ? <CheckCircle size={16} /> : <AlertTriangle size={16} />}
+              <span>{gpsStatus.message}</span>
+            </div>
+
+            {/* Công cụ giả lập GPS để kiểm thử */}
+            <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Navigation size={13} color="#0284c7" /> Mô phỏng vị trí GPS kiểm thử:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => switchMode('real')}
+                  style={{
+                    padding: '6px 4px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    background: simulationMode === 'real' ? '#e0f2fe' : '#ffffff',
+                    color: simulationMode === 'real' ? '#0369a1' : '#64748b'
+                  }}
+                >
+                  📍 GPS Thật
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('campus')}
+                  style={{
+                    padding: '6px 4px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    background: simulationMode === 'campus' ? '#dcfce7' : '#ffffff',
+                    color: simulationMode === 'campus' ? '#15803d' : '#64748b'
+                  }}
+                >
+                  🏫 Tại Trường
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('remote')}
+                  style={{
+                    padding: '6px 4px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    background: simulationMode === 'remote' ? '#fee2e2' : '#ffffff',
+                    color: simulationMode === 'remote' ? '#b91c1c' : '#64748b'
+                  }}
+                >
+                  🏠 Tại Nhà
+                </button>
+              </div>
             </div>
 
             <div
@@ -1177,14 +1312,20 @@ export default function ExamCheckin() {
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>Trạng thái GPS:</span>
+                <span style={{ color: '#64748b' }}>Khoảng cách:</span>
+                <span style={{ fontWeight: '700', color: gpsStatus.isWithinRange ? '#15803d' : '#b91c1c' }}>
+                  {gpsStatus.distanceMeters != null ? `${gpsStatus.distanceMeters} mét` : 'Chưa xác định'} (Tối đa {gpsConfig.allowedRadius}m)
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#64748b' }}>Điều kiện Face AI:</span>
                 <span
                   style={{
                     fontWeight: '700',
-                    color: coords ? '#16a34a' : gpsError ? '#dc2626' : '#d97706'
+                    color: gpsStatus.isWithinRange ? '#16a34a' : '#dc2626'
                   }}
                 >
-                  {coords ? 'Sẵn sàng' : gpsError ? 'Lỗi định vị' : 'Đang xác định...'}
+                  {gpsStatus.isWithinRange ? '🟢 Mở khóa nhận diện' : '🔒 Khóa nhận diện'}
                 </span>
               </div>
             </div>

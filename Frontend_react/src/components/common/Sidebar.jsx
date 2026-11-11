@@ -24,7 +24,8 @@ import {
   AlertTriangle,
   Award,
   Layers,
-  ShieldCheck
+  ShieldCheck,
+  MapPin
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -94,37 +95,107 @@ export default function Sidebar() {
         { to: '/admin/schedules', label: 'Lịch học & Buổi học', icon: CalendarDays },
         { to: '/admin/exams', label: 'Quản lý Ca thi', icon: CalendarCheck }
       ]
+    },
+    {
+      title: 'Hệ Thống & Điểm Danh',
+      items: [
+        { to: '/admin/location-settings', label: 'Cấu hình Vị trí GPS', icon: MapPin }
+      ]
     }
   ];
 
-  const facultyMenu = [
-    { to: '/faculty', label: 'Dashboard Khoa', icon: LayoutDashboard },
-    { to: '/faculty/curriculums', label: 'Chương trình Đào tạo', icon: BookOpenCheck },
-    { to: '/faculty/students', label: 'Sinh viên & Hồ sơ Khoa', icon: Users },
-    { to: '/faculty/tuition', label: 'Học phí & Công nợ Khoa', icon: CreditCard },
-    { to: '/faculty/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle }
+  // Cấu trúc Menu Phân Hệ được phân chia theo nhóm chức năng rõ ràng cho từng vai trò
+  const facultySections = [
+    {
+      title: 'Tổng Quan & Điều Hành',
+      items: [
+        { to: '/faculty', label: 'Dashboard Khoa', icon: LayoutDashboard }
+      ]
+    },
+    {
+      title: 'Đào Tạo & Học Vụ',
+      items: [
+        { to: '/faculty/curriculums', label: 'Chương trình Đào tạo', icon: BookOpenCheck },
+        { to: '/faculty/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle }
+      ]
+    },
+    {
+      title: 'Sinh Viên & Hồ Sơ',
+      items: [
+        { to: '/faculty/students', label: 'Sinh viên & Hồ sơ Khoa', icon: Users }
+      ]
+    },
+    {
+      title: 'Tài Chính & Học Phí',
+      items: [
+        { to: '/faculty/tuition', label: 'Học phí & Công nợ Khoa', icon: CreditCard }
+      ]
+    }
   ];
 
-  const teacherMenu = [
-    { to: '/teacher', label: 'Bàn làm việc GV', icon: LayoutDashboard },
-    { to: '/teacher/schedule', label: 'Lịch giảng dạy & Timeline', icon: CalendarCheck },
-    { to: '/teacher/students', label: 'Quản lý Sinh viên Khoa', icon: Users },
-    { to: '/teacher/attendance', label: 'Duyệt điểm danh', icon: CheckCircle2 },
-    { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 }
+  const teacherSections = [
+    {
+      title: 'Tổng Quan',
+      items: [
+        { to: '/teacher', label: 'Dashboard Giảng viên', icon: LayoutDashboard }
+      ]
+    },
+    {
+      title: 'Giảng Dạy & Lớp Học',
+      items: [
+        { to: '/teacher/schedule', label: 'Lịch giảng dạy & Timeline', icon: CalendarCheck },
+        { to: '/teacher/students', label: 'Quản lý Sinh viên Khoa', icon: Users }
+      ]
+    },
+    {
+      title: 'Điểm Danh & Khảo Thí',
+      items: [
+        { to: '/teacher/attendance', label: 'Duyệt điểm danh', icon: CheckCircle2 },
+        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 }
+      ]
+    }
   ];
 
-  const studentMenu = [
-    { to: '/student', label: 'Bàn học tập', icon: LayoutDashboard },
-    { to: '/student/resume', label: 'Sơ yếu lý lịch', icon: FileText },
-    { to: '/student/schedule', label: 'Thời khóa biểu & Lịch học', icon: CalendarDays },
-    { to: '/student/curriculum', label: 'Chương trình đào tạo', icon: BookOpen },
-    { to: '/student/grades', label: 'Xem điểm học tập', icon: Award },
-    { to: '/student/tuition', label: 'Xem học phí', icon: CreditCard },
-    { to: '/student/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle },
-    { to: '/student/checkin', label: 'Điểm danh FaceAI + GPS', icon: CheckCircle2 },
-    // { to: '/student/face-registration', label: 'Đăng ký khuôn mặt 3D', icon: Camera },
-    { to: '/student/exam-checkin', label: 'Check-in phòng thi', icon: FileCheck2 }
+  const studentSections = [
+    {
+      title: 'Tổng Quan & Cá Nhân',
+      items: [
+        { to: '/student', label: 'Dashboard Sinh viên', icon: LayoutDashboard },
+        { to: '/student/resume', label: 'Sơ yếu lý lịch', icon: FileText }
+      ]
+    },
+    {
+      title: 'Học Tập & Tiến Độ',
+      items: [
+        { to: '/student/schedule', label: 'Thời khóa biểu & Lịch học', icon: CalendarDays },
+        { to: '/student/curriculum', label: 'Chương trình đào tạo', icon: BookOpen },
+        { to: '/student/grades', label: 'Xem điểm học tập', icon: Award },
+        { to: '/student/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle }
+      ]
+    },
+    {
+      title: 'Điểm Danh & Khảo Thí',
+      items: [
+        { to: '/student/checkin', label: 'Điểm danh FaceAI + GPS', icon: CheckCircle2 },
+        { to: '/student/exam-checkin', label: 'Check-in phòng thi', icon: FileCheck2 }
+      ]
+    },
+    {
+      title: 'Tài Chính & Học Phí',
+      items: [
+        { to: '/student/tuition', label: 'Xem học phí & công nợ', icon: CreditCard }
+      ]
+    }
   ];
+
+  const currentSections =
+    role === 'admin'
+      ? adminSections
+      : role === 'faculty_manager'
+        ? facultySections
+        : role === 'teacher'
+          ? teacherSections
+          : studentSections;
 
   return (
     <aside
@@ -172,76 +243,32 @@ export default function Sidebar() {
 
       {/* Navigation Links */}
       <nav className={`p-3 flex-1 overflow-y-auto space-y-4 ${isCollapsed ? 'px-2' : ''}`}>
-        {role === 'admin' ? (
-          adminSections.map((sec, sIdx) => (
-            <div key={sIdx} className="space-y-1">
-              {!isCollapsed ? (
-                <div className="text-[10px] font-extrabold uppercase text-slate-500 px-3 py-1 tracking-wider truncate">
-                  {sec.title}
-                </div>
-              ) : (
-                sIdx > 0 && <div className="my-2 border-t border-slate-800/60" />
-              )}
-
-              {sec.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/admin'}
-                    className={({ isActive }) =>
-                      `group relative flex items-center ${isCollapsed ? 'justify-center py-3 px-2' : 'gap-2.5 px-3 py-2'
-                      } rounded-xl text-xs font-semibold transition-all duration-150 ${isActive
-                        ? 'bg-blue-600/20 text-blue-400 border-l-4 border-blue-500 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border-l-4 border-transparent'
-                      }`
-                    }
-                  >
-                    <Icon size={isCollapsed ? 20 : 16} className="shrink-0" />
-                    {!isCollapsed && <span className="truncate">{item.label}</span>}
-
-                    {/* Tooltip nổi khi thu nhỏ */}
-                    {isCollapsed && (
-                      <div className="pointer-events-none absolute left-full ml-3 hidden group-hover:flex items-center z-50 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150">
-                        <div className="bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow-xl border border-slate-700">
-                          {item.label}
-                        </div>
-                      </div>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </div>
-          ))
-        ) : (
-          <div className="space-y-1">
-            {!isCollapsed && (
+        {currentSections.map((sec, sIdx) => (
+          <div key={sIdx} className="space-y-1">
+            {!isCollapsed ? (
               <div className="text-[10px] font-extrabold uppercase text-slate-500 px-3 py-1 tracking-wider truncate">
-                Menu Phân Hệ
+                {sec.title}
               </div>
+            ) : (
+              sIdx > 0 && <div className="my-2 border-t border-slate-800/60" />
             )}
-            {(role === 'faculty_manager'
-              ? facultyMenu
-              : role === 'teacher'
-                ? teacherMenu
-                : studentMenu
-            ).map((item) => {
+
+            {sec.items.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.to === '/faculty' || item.to === '/teacher' || item.to === '/student'}
+                  end={item.to === '/admin' || item.to === '/faculty' || item.to === '/teacher' || item.to === '/student'}
                   className={({ isActive }) =>
-                    `group relative flex items-center ${isCollapsed ? 'justify-center py-3 px-2' : 'gap-2.5 px-3 py-2.5'
+                    `group relative flex items-center ${isCollapsed ? 'justify-center py-3 px-2' : 'gap-2.5 px-3 py-2'
                     } rounded-xl text-xs font-semibold transition-all duration-150 ${isActive
                       ? 'bg-blue-600/20 text-blue-400 border-l-4 border-blue-500 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border-l-4 border-transparent'
                     }`
                   }
                 >
-                  <Icon size={isCollapsed ? 20 : 17} className="shrink-0" />
+                  <Icon size={isCollapsed ? 20 : 16} className="shrink-0" />
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
 
                   {/* Tooltip nổi khi thu nhỏ */}
@@ -256,7 +283,7 @@ export default function Sidebar() {
               );
             })}
           </div>
-        )}
+        ))}
       </nav>
 
       {/* Bottom Profile & Logout (Chuẩn Hình Ảnh: Avatar Tròn Xanh Ngọc T + Nút Logout) */}

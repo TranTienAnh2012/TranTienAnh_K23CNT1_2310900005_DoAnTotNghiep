@@ -90,55 +90,55 @@ export default function FacultyWarningsManager() {
       {/* Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4 text-center w-12">STT</th>
-                <th className="py-3.5 px-4">Sinh viên</th>
-                <th className="py-3.5 px-4">Lớp</th>
-                <th className="py-3.5 px-4">Học kỳ</th>
-                <th className="py-3.5 px-4">Mức cảnh báo</th>
-                <th className="py-3.5 px-4">Lý do xử lý</th>
-                <th className="py-3.5 px-4">Số Quyết định</th>
-                <th className="py-3.5 px-4 text-center">Trạng thái</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th className="py-2.5 px-2.5 text-center w-10">STT</th>
+                <th className="py-2.5 px-3">Sinh viên</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Lớp</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Học kỳ</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Mức cảnh báo</th>
+                <th className="py-2.5 px-3">Lý do xử lý</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Số QĐ</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {warnings.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-10 text-slate-400">
+                  <td colSpan="8" className="text-center py-8 text-slate-400">
                     Khoa hiện không có sinh viên nào bị cảnh báo học vụ.
                   </td>
                 </tr>
               ) : (
                 warnings.map((w, idx) => (
                   <tr key={w.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3.5 px-4 text-center text-xs text-slate-400 font-medium">
+                    <td className="py-2 px-2.5 text-center text-xs text-slate-400 font-medium">
                       {idx + 1}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <p className="font-semibold text-slate-900">{w.ho_ten}</p>
-                      <p className="text-xs text-slate-400 font-mono">{w.ma_sv}</p>
+                    <td className="py-2 px-3">
+                      <p className="font-semibold text-slate-900 truncate max-w-[150px]">{w.ho_ten}</p>
+                      <p className="text-[11px] text-slate-400 font-mono">{w.ma_sv}</p>
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-bold text-slate-700">
+                    <td className="py-2 px-3 text-xs font-bold text-slate-700 whitespace-nowrap">
                       {w.ma_lop}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-600">
+                    <td className="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">
                       {w.ten_hoc_ky}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
+                    <td className="py-2 px-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
                         {w.muc_canh_bao}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-600 max-w-xs truncate">
+                    <td className="py-2 px-3 text-xs text-slate-600 max-w-xs truncate">
                       {w.ly_do}
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-mono text-slate-500">
+                    <td className="py-2 px-3 text-xs font-mono text-slate-500 whitespace-nowrap">
                       {w.so_quyet_dinh || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                    <td className="py-2 px-3 text-center whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
                         {w.trang_thai_khac_phuc}
                       </span>
                     </td>

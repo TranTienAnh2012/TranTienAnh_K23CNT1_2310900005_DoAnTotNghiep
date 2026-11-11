@@ -1,117 +1,161 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import {
   ArrowRight,
   ArrowUpRight,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
-  CheckCircle2,
-  Sparkles,
-  HelpCircle,
-  GraduationCap,
-  Building2,
-  BookOpen,
-  Users,
-  Compass,
-  Cpu,
-  Palette,
-  Briefcase,
   ChevronDown,
   ChevronUp,
-  Award,
-  ShieldCheck,
-  Send,
-  MessageSquare,
-  Globe2,
-  ExternalLink,
+  ChevronRight,
   Menu,
   X,
+  LogIn,
   Repeat,
-  FileText,
-  Clock
+  Check,
+  CheckCircle2,
+  Sparkles,
+  Search,
+  GraduationCap,
+  BookOpen,
+  PhoneCall,
+  UserCheck,
+  Calendar,
+  Award
 } from 'lucide-react';
 
 export default function AdmissionsLandingLayout() {
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
+  const [schoolsDropdownOpen, setSchoolsDropdownOpen] = useState(false);
+  const [moreNavDropdownOpen, setMoreNavDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [faqOpen, setFaqOpen] = useState(0); // Accordion mở câu đầu tiên
+
+  // FAQ Accordion State (Mặc định mở câu 0)
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+
+  // Form State
+  const [formRole, setFormRole] = useState('student');
+  const [formData, setFormData] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    major: '',
+    province: '',
+    question: '',
+    agreement: true
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const studentDropdownRef = useRef(null);
+  const schoolsDropdownRef = useRef(null);
+  const moreNavDropdownRef = useRef(null);
+
+  // Close dropdowns on click outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (studentDropdownRef.current && !studentDropdownRef.current.contains(event.target)) {
+        setStudentDropdownOpen(false);
+      }
+      if (schoolsDropdownRef.current && !schoolsDropdownRef.current.contains(event.target)) {
+        setSchoolsDropdownOpen(false);
+      }
+      if (moreNavDropdownRef.current && !moreNavDropdownRef.current.contains(event.target)) {
+        setMoreNavDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const dashboardLink = user
     ? user.role === 'admin'
       ? '/admin'
       : user.role === 'faculty_manager'
-      ? '/faculty'
-      : user.role === 'teacher'
-      ? '/teacher'
-      : '/student'
+        ? '/faculty'
+        : user.role === 'teacher'
+          ? '/teacher'
+          : '/student'
     : '/login';
 
   const dashboardLabel = user
     ? user.role === 'admin'
-      ? 'Vào Quản trị'
+      ? 'Quản trị'
       : user.role === 'faculty_manager'
-      ? 'Cổng Quản lý Khoa'
-      : user.role === 'teacher'
-      ? 'Bàn Giảng viên'
-      : 'Bàn Sinh viên'
-    : 'Đăng nhập Cổng Đào Tạo';
-  const [formData, setFormData] = useState({
-    fullName: '',
-    phone: '',
-    email: '',
-    major: 'cntt',
-    province: 'Hà Nội',
-    note: ''
-  });
-  const [isSubmitted, setIsSubmitted] = useState(false);
+        ? 'Cổng Khoa'
+        : user.role === 'teacher'
+          ? 'Bàn Giảng viên'
+          : 'Bàn Sinh viên'
+    : 'Đăng nhập';
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
   };
 
-  const handleSubmit = (e) => {
+  const handleFormSubmit = (e) => {
     e.preventDefault();
-    setIsSubmitted(true);
+    if (!formData.fullName || !formData.phone || !formData.agreement) {
+      alert('Vui lòng điền đầy đủ họ tên, số điện thoại và đồng ý điều khoản.');
+      return;
+    }
+    setIsSubmitting(true);
     setTimeout(() => {
-      alert('Cảm ơn bạn! Ban tuyển sinh Trường Đại học Nguyễn Trãi đã nhận được thông tin và sẽ liên hệ sớm nhất.');
-      setIsSubmitted(false);
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      setTimeout(() => {
+        setIsSuccess(false);
+        setFormData({
+          fullName: '',
+          phone: '',
+          email: '',
+          major: '',
+          province: '',
+          question: '',
+          agreement: true
+        });
+      }, 5000);
     }, 800);
   };
 
   const faqList = [
     {
-      q: 'Điều kiện xét tuyển học bạ THPT năm 2026 vào Trường Đại học Nguyễn Trãi như thế nào?',
-      a: 'Thí sinh có tổng điểm trung bình 3 môn xét tuyển của cả năm lớp 12 hoặc điểm trung bình 3 học kỳ (học kỳ 1, 2 lớp 11 và học kỳ 1 lớp 12) đạt từ 18.0 điểm trở lên (đã bao gồm điểm ưu tiên đối tượng và khu vực) là đủ điều kiện nộp hồ sơ xét tuyển sớm.'
+      q: 'Đại học Nguyễn Trãi có những phương thức xét tuyển nào?',
+      a: 'Năm 2026, Trường Đại học Nguyễn Trãi áp dụng các phương thức xét tuyển linh hoạt: Xét kết quả học bạ THPT (điểm tổng kết cả năm lớp 12 hoặc điểm trung bình 3 học kỳ từ 18.0 điểm trở lên); Xét kết quả thi tốt nghiệp THPT năm 2026; Xét tuyển thẳng và ưu tiên xét tuyển theo quy chế của Bộ GD&ĐT và Đề án riêng của Nhà trường.'
     },
     {
-      q: 'Chính sách học bổng dành cho tân sinh viên năm 2026 có những gói nào?',
-      a: 'Đại học Nguyễn Trãi dành quỹ học bổng trị giá hơn 20 tỷ đồng cho tân sinh viên tài năng: Học bổng 100% học phí toàn khóa cho thủ khoa; Học bổng 50% - 70% cho thí sinh có thành tích xuất sắc trong học tập, nghiên cứu khoa học hoặc đạt giải học sinh giỏi cấp tỉnh/thành phố.'
+      q: 'Làm sao để chọn ngành phù hợp với bản thân?',
+      a: 'Bạn hãy bắt đầu từ sở thích, tính cách và năng khiếu của mình kết hợp với xu hướng phát triển nghề nghiệp trong 4-5 năm tới. Đội ngũ chuyên gia tư vấn hướng nghiệp của NTU luôn sẵn sàng làm bài test trắc nghiệm tính cách (Holland/MBTI) và trao đổi trực tiếp 1-1 để định hướng cho bạn.'
     },
     {
-      q: 'Sinh viên có được cam kết thực tập và cơ hội việc làm sau tốt nghiệp không?',
-      a: '100% sinh viên NTU được tham gia chương trình thực tập hưởng lương tại mạng lưới hơn 200 doanh nghiệp đối tác hàng đầu trong và ngoài nước (Hàn Quốc, Nhật Bản, Đài Loan). Nhà trường cam kết hỗ trợ giới thiệu việc làm đúng chuyên ngành sau khi tốt nghiệp.'
+      q: 'Tôi có thể tìm thông tin học phí ở đâu?',
+      a: 'Thông tin học phí được công khai minh bạch trong Đề án tuyển sinh chính thức tại website tuyensinh.phenikaa-uni.edu.vn / tuyensinh.ntu-hn.edu.vn. Nhà trường cam kết lộ trình học phí ổn định, không phát sinh chi phí ẩn trong suốt khóa đào tạo.'
     },
     {
-      q: 'Mức học phí của trường có tăng qua các năm học không?',
-      a: 'Nhà trường cam kết công khai học phí toàn khóa và duy trì mức ổn định, không tăng đột biến theo đúng lộ trình đã công bố trong đề án tuyển sinh, giúp phụ huynh và sinh viên hoàn toàn chủ động kế hoạch tài chính.'
+      q: 'Học bổng và hỗ trợ tài chính được công bố khi nào?',
+      a: 'Quỹ học bổng "Khát vọng Thủ khoa" và các gói học bổng Tài năng, Doanh nghiệp (từ 50% đến 100% học phí toàn khóa) được công bố cùng đợt xét tuyển sớm và xét tuyển chính thức. Thí sinh có thể nộp hồ sơ xin học bổng ngay khi đăng ký xét tuyển.'
     },
     {
-      q: 'Hồ sơ xét tuyển sớm cần chuẩn bị những giấy tờ gì?',
-      a: 'Hồ sơ gồm: Phiếu đăng ký xét tuyển theo mẫu của NTU, Bản sao công chứng Học bạ THPT (hoặc bảng điểm có xác nhận của trường THPT), Bản sao CCCD và Giấy chứng nhận ưu tiên (nếu có). Bạn có thể nộp trực tuyến qua website tuyển sinh.'
+      q: 'Phụ huynh có thể đồng hành cùng con như thế nào?',
+      a: 'Nhà trường luôn tổ chức các buổi "Open Day - Ngày hội trải nghiệm" dành riêng cho phụ huynh và học sinh tham quan giảng đường, phòng lab, ký túc xá và trực tiếp trò chuyện với Ban Giám hiệu, Trưởng khoa để hiểu rõ môi trường đào tạo.'
+    },
+    {
+      q: 'Tôi muốn tìm hiểu trường trực tiếp thì làm thế nào?',
+      a: 'Bạn và gia đình có thể đến trực tiếp Trung tâm Tuyển sinh & Truyền thông tại Cơ sở đào tạo của Trường Đại học Nguyễn Trãi (từ 8h00 - 17h30 các ngày trong tuần) hoặc đăng ký tour tham quan trường qua form đăng ký tư vấn bên dưới.'
     }
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-[#e45318] selection:text-white">
+    <div className="min-h-screen bg-white text-slate-800 font-sans antialiased selection:bg-[#f05a22] selection:text-white">
       {/* =========================================================================
-          FLOATING QUICK SWITCHER (CHUYỂN NHANH QUA LẠI GIỮA 2 GIAO DIỆN)
+          FLOATING QUICK SWITCHER (Hỗ trợ chuyển đổi nhanh giữa các phân hệ khi demo)
       ========================================================================= */}
-      <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 bg-[#0e2a47] text-white p-2 sm:p-2.5 rounded-full shadow-2xl border-2 border-orange-500/80 backdrop-blur-md">
+      <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 bg-[#0b2046]/95 text-white p-2 sm:p-2.5 rounded-full shadow-2xl border-2 border-[#f05a22] backdrop-blur-md">
         <span className="hidden sm:inline text-xs font-bold pl-2 text-orange-400 flex items-center gap-1.5">
           <Repeat size={13} /> Giao diện:
         </span>
@@ -124,490 +168,618 @@ export default function AdmissionsLandingLayout() {
         </button>
         <button
           type="button"
-          className="px-3 py-1.5 rounded-full bg-[#e45318] text-white text-xs font-bold shadow-sm"
+          className="px-3 py-1.5 rounded-full bg-[#f05a22] text-white text-xs font-bold shadow-sm"
         >
-          2. Cổng Tuyển Sinh 2026
+          2. Cổng Tuyển Sinh (Hiện tại)
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate(dashboardLink)}
+          className="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+        >
+          <LogIn size={12} />
+          <span>{dashboardLabel}</span>
         </button>
       </div>
 
       {/* =========================================================================
-          TOP BANNER THÔNG BÁO XÉT TUYỂN
+          NAVIGATION HEADER
       ========================================================================= */}
-      <div className="bg-[#0b1f33] text-slate-300 text-xs border-b border-slate-700/60 py-1.5 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="bg-[#e45318] text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-              HOT
-            </span>
-            <span>Đang mở cổng nhận hồ sơ xét tuyển sớm Học bạ Đợt 1 năm 2026</span>
-          </div>
-          <div className="flex items-center gap-4 text-slate-400">
-            <span className="flex items-center gap-1.5 hover:text-white transition-colors">
-              <Phone size={12} className="text-[#e45318]" /> Hotline: 098.192.4302 - 024.3562.7777
-            </span>
-            <span className="hidden md:flex items-center gap-1.5 hover:text-white transition-colors">
-              <Mail size={12} className="text-[#e45318]" /> tuyensinh@ntu-hn.edu.vn
-            </span>
-            <Link to="/" className="text-orange-400 hover:text-orange-300 font-semibold flex items-center gap-1">
-              ← Về Cổng thông tin NTU
-            </Link>
-          </div>
-        </div>
-      </div>
+      <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-slate-200/80 transition-all">
+        {/* Tier 1: Top Utility Bar */}
+        <div className="bg-[#1b4389] text-white text-xs border-b border-white/10 select-none">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2 flex items-center justify-between min-h-[40px] gap-4">
+            
+            {/* Left: Schools list */}
+            <div className="flex items-center space-x-2 sm:space-x-3 text-[11px] sm:text-xs font-semibold text-white/90 overflow-x-auto whitespace-nowrap py-1 scrollbar-none [scrollbar-width:none]">
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0">Trường Kỹ thuật</a>
+              <span className="text-white/40 shrink-0">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0">Trường CNTT</a>
+              <span className="text-white/40 shrink-0">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0">Trường Kinh tế</a>
+              <span className="text-white/40 shrink-0 hidden md:inline">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0 hidden md:inline">Trường NN-KHXH</a>
+              <span className="text-white/40 shrink-0 hidden md:inline">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0 hidden md:inline">Trường Y-Dược</a>
+              <span className="text-white/40 shrink-0 hidden lg:inline">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0 hidden lg:inline">Trường CNSLN</a>
+              <span className="text-white/40 shrink-0 hidden lg:inline">|</span>
+              <a href="#nganh-hoc" className="hover:text-amber-300 transition-colors shrink-0 hidden lg:inline">Trường Du lịch</a>
+              <span className="text-white/40 shrink-0">|</span>
 
-      {/* =========================================================================
-          HEADER TUYỂN SINH NTU (ĐỒNG BỘ CÂN ĐỐI VỚI TRANG CHỦ)
-      ========================================================================= */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4">
-          {/* Logo NTU & SmartEdu đồng bộ kích cỡ với trang chủ */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-            <img
-              src="/logo-smartedu2.png"
-              alt="SmartEdu Logo"
-              className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
-            />
-            <div className="border-l border-slate-300 pl-2.5">
-              <div className="font-black text-sm tracking-tight text-[#0e2a47] uppercase leading-none">
-                SmartEdu
-              </div>
-              <div className="text-[9px] font-bold text-[#e45318] tracking-widest uppercase mt-0.5">
-                CỔNG TUYỂN SINH 2026
+              {/* Dropdown xem thêm */}
+              <div className="relative inline-flex items-center shrink-0" ref={schoolsDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setSchoolsDropdownOpen(!schoolsDropdownOpen)}
+                  className="hover:text-amber-300 transition-colors shrink-0 font-medium inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Xem thêm</span>
+                  <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${schoolsDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {schoolsDropdownOpen && (
+                  <div className="absolute left-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-100 py-2 px-3 z-50 text-slate-800 text-xs font-normal normal-case animate-in fade-in zoom-in-95 duration-150">
+                    <a href="#nganh-hoc" onClick={() => setSchoolsDropdownOpen(false)} className="block py-2 text-slate-700 hover:text-[#f05a22] transition-colors border-b border-dashed border-slate-100">
+                      Trường Du lịch & Khách sạn
+                    </a>
+                    <a href="#nganh-hoc" onClick={() => setSchoolsDropdownOpen(false)} className="block py-2 text-slate-700 hover:text-[#f05a22] transition-colors border-b border-dashed border-slate-100">
+                      Trường Công nghệ Sinh học
+                    </a>
+                    <a href="#trai-nghiem" onClick={() => setSchoolsDropdownOpen(false)} className="block py-2 text-slate-700 hover:text-[#f05a22] transition-colors">
+                      Viện Nghiên cứu Đổi mới sáng tạo
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
-          </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-7 text-xs sm:text-[13px] font-semibold text-slate-700">
-            <Link to="/" className="hover:text-[#e45318] transition-colors">
-              Trang chủ trường
-            </Link>
-            <a href="#nganh-dao-tao" className="hover:text-[#e45318] transition-colors">
-              Ngành đào tạo
-            </a>
-            <a href="#quy-trinh" className="hover:text-[#e45318] transition-colors">
-              Phương thức xét tuyển
-            </a>
-            <a href="#doi-song" className="hover:text-[#e45318] transition-colors">
-              Đời sống sinh viên
-            </a>
-            <a href="#faq" className="hover:text-[#e45318] transition-colors">
-              Hỏi đáp FAQ
-            </a>
-          </nav>
+            {/* Right: Tools & Student Portal */}
+            <div className="shrink-0 flex items-center space-x-2 sm:space-x-3 text-[11px] sm:text-xs font-semibold text-white/90">
+              {/* Sinh viên dropdown */}
+              <div className="relative py-0.5 inline-block text-left" ref={studentDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setStudentDropdownOpen(!studentDropdownOpen)}
+                  className="inline-flex items-center gap-1 hover:text-amber-300 transition-colors cursor-pointer text-[11px] sm:text-xs font-semibold text-white/90 focus:outline-none"
+                >
+                  <span>Sinh viên</span>
+                  <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${studentDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-          {/* Actions */}
-          <div className="hidden sm:flex items-center gap-2.5">
-            <Link
-              to={dashboardLink}
-              className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-colors ${
-                user
-                  ? 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'
-                  : 'text-slate-700 hover:text-[#0e2a47] bg-slate-100 hover:bg-slate-200'
-              }`}
-            >
-              {user ? dashboardLabel : 'Tra cứu hồ sơ / Đăng nhập'}
-            </Link>
-            <a
-              href="#form-dang-ky"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e45318] hover:bg-[#cf4711] text-white text-xs font-bold shadow-md shadow-orange-600/20 active:scale-95 transition-all"
-            >
-              <span>Đăng ký tư vấn</span>
-              <ArrowUpRight size={14} />
-            </a>
+                {studentDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-64 bg-white rounded-xl shadow-2xl border border-slate-100 py-2 px-3 z-50 text-slate-800 text-xs font-normal normal-case animate-in fade-in zoom-in-95 duration-150">
+                    <Link
+                      to="/login"
+                      onClick={() => setStudentDropdownOpen(false)}
+                      className="block py-2.5 px-1 text-slate-800 hover:text-[#f05a22] font-semibold transition-colors border-b border-dashed border-slate-200"
+                    >
+                      Cổng thông tin đào tạo SmartEdu
+                    </Link>
+                    <a
+                      href="#campus-life"
+                      onClick={() => setStudentDropdownOpen(false)}
+                      className="block py-2 px-1 text-slate-700 hover:text-[#f05a22] transition-colors border-b border-dashed border-slate-100"
+                    >
+                      Hoạt động sinh viên
+                    </a>
+                    <a
+                      href="#xet-tuyen"
+                      onClick={() => setStudentDropdownOpen(false)}
+                      className="block py-2 px-1 text-slate-700 hover:text-[#f05a22] transition-colors border-b border-dashed border-slate-100"
+                    >
+                      Sổ tay sinh viên
+                    </a>
+                    <a
+                      href="#footer"
+                      onClick={() => setStudentDropdownOpen(false)}
+                      className="block py-2 px-1 text-slate-700 hover:text-[#f05a22] transition-colors"
+                    >
+                      Cựu sinh viên
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <span className="text-white/40">|</span>
+              <a href="#campus-life" className="hover:text-amber-300 transition-colors">Thư viện</a>
+              <span className="text-white/40">|</span>
+              <a href="#footer" className="hover:text-amber-300 transition-colors">Liên hệ</a>
+              <span className="text-white/40">|</span>
+
+              {/* Login Shortcut */}
+              <Link
+                to={dashboardLink}
+                className="hover:text-amber-300 transition-colors inline-flex items-center gap-1 font-bold text-orange-200"
+                title="Đăng nhập tài khoản"
+              >
+                <LogIn className="w-3 h-3" />
+                <span className="hidden sm:inline">{dashboardLabel}</span>
+              </Link>
+
+              {/* Language flags */}
+              <span className="text-white/40">|</span>
+              <div className="flex items-center space-x-1.5 pl-1">
+                <button type="button" className="hover:opacity-80 transition-opacity text-sm leading-none" title="Tiếng Việt">🇻🇳</button>
+                <button type="button" className="hover:opacity-80 transition-opacity text-sm leading-none opacity-60 hover:opacity-100" title="English">🇬🇧</button>
+              </div>
+            </div>
+
           </div>
-
-          {/* Mobile Hamburger */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-slate-700 hover:text-slate-900"
-          >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
         </div>
 
-        {/* Mobile menu dropdown */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-3">
-            <Link to="/" className="block py-2 text-sm font-semibold text-slate-800">
-              Trang chủ trường NTU
-            </Link>
-            <a href="#nganh-dao-tao" className="block py-2 text-sm font-semibold text-slate-800">
-              Ngành đào tạo 2026
-            </a>
-            <a href="#quy-trinh" className="block py-2 text-sm font-semibold text-slate-800">
-              Phương thức xét tuyển
-            </a>
-            <a href="#doi-song" className="block py-2 text-sm font-semibold text-slate-800">
-              Đời sống sinh viên
-            </a>
-            <a href="#faq" className="block py-2 text-sm font-semibold text-slate-800">
-              Hỏi đáp tuyển sinh
-            </a>
+        {/* Tier 2: Main Navigation Bar */}
+        <nav className="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-6 relative z-40">
+          {/* Logo Branding */}
+          <Link to="/" className="shrink-0 flex items-center gap-3 group" data-purpose="site-logo">
+            <img
+              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCz9tbTSRXbVMtIyLJYv0nWO18NyI4vuYXkho_ObLwzK6Bbc8zZcpZV0rbVnEsrKVQ2wHqJALX9SJqGEEZnmt7dgeRAaxDI7gVREDob9tgYpgicPhb-wn_1oVkV7QA0dBFTzpy5mozBlHxdWmZaHkZLferfaKMEkGrSkl6ctRMGgzTti85h8nKq5qAws67CojwL8uSitdXOcjhzatWRgBjP6g9D0Wo5UX73Hvw6uM5CksKucWWfKy7Rfg"
+              alt="SmartEdu Edu Platform"
+              className="h-11 w-11 object-contain shrink-0 group-hover:scale-105 transition-transform"
+            />
+            <div className="flex flex-col border-l border-slate-200 pl-3 leading-tight">
+              <span className="text-sm font-extrabold tracking-tight text-[#0b2046] group-hover:text-[#f05a22] transition-colors">
+                SmartEdu
+              </span>
+              <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#f05a22]">
+                EDU PLATFORM
+              </span>
+            </div>
+            <span className="ml-1 pl-2 border-l border-gray-300 text-[10px] font-semibold tracking-wider text-gray-500 uppercase leading-snug hidden sm:inline-block shrink-0">
+              Đại học<br />Nguyễn Trãi
+            </span>
+          </Link>
+
+          {/* Navigation Menu Items (Desktop ≥ 1280px) */}
+          <ul className="hidden xl:flex items-center space-x-6 2xl:space-x-8 text-[14px] 2xl:text-[15px] font-semibold text-[#0b2046] whitespace-nowrap py-2">
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#vi-sao-phenikaa">Giới thiệu</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#trai-nghiem">Tin tức</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#xet-tuyen">Xét tuyển</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#nganh-hoc">Đào tạo</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#trai-nghiem">Khoa học công nghệ</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#campus-life">Hợp tác đối ngoại</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#faq">ĐBCL</a></li>
+            <li className="shrink-0"><a className="hover:text-[#f05a22] transition-colors" href="#campus-life">Tuyển dụng</a></li>
+          </ul>
+
+          {/* Medium Screen Nav (1024px - 1279px) */}
+          <ul className="hidden lg:flex xl:hidden items-center space-x-4 text-xs font-semibold text-[#0b2046] whitespace-nowrap">
+            <li><a className="hover:text-[#f05a22] transition-colors" href="#vi-sao-phenikaa">Giới thiệu</a></li>
+            <li><a className="hover:text-[#f05a22] transition-colors" href="#trai-nghiem">Tin tức</a></li>
+            <li><a className="hover:text-[#f05a22] transition-colors" href="#xet-tuyen">Xét tuyển</a></li>
+            <li><a className="hover:text-[#f05a22] transition-colors" href="#nganh-hoc">Đào tạo</a></li>
+            
+            <li className="relative" ref={moreNavDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setMoreNavDropdownOpen(!moreNavDropdownOpen)}
+                className="hover:text-[#f05a22] transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <span>Mục khác</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+              {moreNavDropdownOpen && (
+                <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-100 p-2 text-xs min-w-[180px] z-50">
+                  <a href="#trai-nghiem" onClick={() => setMoreNavDropdownOpen(false)} className="block px-3 py-2 text-slate-700 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg">KH & Công nghệ</a>
+                  <a href="#campus-life" onClick={() => setMoreNavDropdownOpen(false)} className="block px-3 py-2 text-slate-700 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg">Hợp tác đối ngoại</a>
+                  <a href="#faq" onClick={() => setMoreNavDropdownOpen(false)} className="block px-3 py-2 text-slate-700 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg">Đảm bảo chất lượng</a>
+                  <a href="#campus-life" onClick={() => setMoreNavDropdownOpen(false)} className="block px-3 py-2 text-slate-700 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg">Tuyển dụng</a>
+                </div>
+              )}
+            </li>
+          </ul>
+
+          {/* CTA Action Button & Mobile Trigger */}
+          <div className="shrink-0 flex items-center space-x-3">
             <a
               href="#form-dang-ky"
-              className="block text-center py-2.5 rounded-lg bg-[#e45318] text-white text-sm font-bold"
+              className="inline-flex items-center gap-2 bg-[#f05a22] hover:bg-[#d94b17] text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full shadow-md hover:shadow-orange-500/20 transition-all cursor-pointer"
             >
-              Đăng ký tư vấn ngay
+              <span>Đăng ký tư vấn</span>
+              <ArrowRight className="w-4 h-4" />
             </a>
+
+            {/* Mobile Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 text-slate-700 hover:text-[#f05a22] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              aria-label="Mở Menu"
+            >
+              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
+        </nav>
+
+        {/* Mobile Slide-over Drawer */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+            <div className="fixed inset-y-0 right-0 max-w-sm w-full bg-white shadow-2xl flex flex-col z-50 animate-in slide-in-from-right duration-250">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div className="flex items-center space-x-2.5">
+                  <img
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuCz9tbTSRXbVMtIyLJYv0nWO18NyI4vuYXkho_ObLwzK6Bbc8zZcpZV0rbVnEsrKVQ2wHqJALX9SJqGEEZnmt7dgeRAaxDI7gVREDob9tgYpgicPhb-wn_1oVkV7QA0dBFTzpy5mozBlHxdWmZaHkZLferfaKMEkGrSkl6ctRMGgzTti85h8nKq5qAws67CojwL8uSitdXOcjhzatWRgBjP6g9D0Wo5UX73Hvw6uM5CksKucWWfKy7Rfg"
+                    alt="NTU Logo"
+                    className="w-8 h-8 object-contain rounded"
+                  />
+                  <div>
+                    <span className="font-extrabold text-sm text-[#0b2046]">SmartEdu</span>
+                    <span className="text-[10px] block text-gray-500 font-semibold uppercase">Đại học Nguyễn Trãi</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-200 transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
+                <a
+                  href="#vi-sao-phenikaa"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-semibold text-slate-800 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Giới thiệu Nhà trường
+                </a>
+                <a
+                  href="#xet-tuyen"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-bold text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Tuyển sinh Đại học 2026
+                </a>
+                <a
+                  href="#nganh-hoc"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-semibold text-slate-800 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Ngành đào tạo
+                </a>
+                <a
+                  href="#trai-nghiem"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-semibold text-slate-800 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Trải nghiệm học tập & Nghiên cứu
+                </a>
+                <a
+                  href="#campus-life"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-semibold text-slate-800 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Đời sống sinh viên & CLB
+                </a>
+                <a
+                  href="#faq"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 text-sm font-semibold text-slate-800 hover:text-[#f05a22] hover:bg-orange-50 rounded-lg transition-colors"
+                >
+                  Hỏi đáp tuyển sinh (FAQ)
+                </a>
+
+                <div className="pt-4 mt-4 border-t border-slate-100 space-y-2">
+                  <Link
+                    to="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-semibold text-slate-700 hover:text-[#f05a22] hover:bg-slate-50 rounded-lg"
+                  >
+                    ← Về Trang chủ Đại học Nguyễn Trãi
+                  </Link>
+                  <Link
+                    to={dashboardLink}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                  >
+                    Đăng nhập cổng đào tạo SmartEdu →
+                  </Link>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-slate-200 bg-slate-50">
+                <a
+                  href="#form-dang-ky"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#f05a22] hover:bg-[#d94b17] text-white font-bold text-xs rounded-xl shadow transition-colors"
+                >
+                  <span>Đăng ký nhận tư vấn xét tuyển</span>
+                  <ArrowRight size={14} />
+                </a>
+              </div>
+            </div>
           </div>
         )}
       </header>
 
       {/* =========================================================================
-          HERO SECTION SPLIT (CHÍNH XÁC NHƯ HÌNH BÊN PHẢI)
-          Nửa trái: Dark Navy (#0e2a47) có text "Tương lai của bạn. Bắt đầu từ điều bạn chọn."
-          Nửa phải: Ảnh nhóm sinh viên vui vẻ trên giảng đường/sân trường
+          HERO SECTION
       ========================================================================= */}
-      <section className="relative bg-[#0e2a47] text-white overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
-          {/* CỘT TRÁI: Dark Navy content */}
-          <div className="lg:col-span-6 px-6 sm:px-12 lg:px-16 py-16 lg:py-20 flex flex-col justify-center">
-            {/* Tag nhỏ */}
-            <div className="inline-flex items-center gap-2 mb-6">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#e45318] animate-pulse"></span>
-              <span className="text-xs uppercase tracking-widest font-bold text-orange-400">
-                TUYỂN SINH ĐẠI HỌC NGUYỄN TRÃI 2026
-              </span>
-            </div>
-
-            {/* Headline lớn */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight mb-5">
-              Tương lai của bạn.{' '}
-              <span className="block text-[#e45318] mt-1">Bắt đầu từ điều bạn chọn.</span>
-            </h1>
-
-            {/* Subtext */}
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl mb-8">
-              Môi trường giáo dục ứng dụng thông minh, đào tạo gắn liền với thực tiễn doanh nghiệp
-              quốc tế. Nơi bạn làm chủ năng lực cá nhân, kiến tạo sự nghiệp rạng rỡ ngay từ giảng
-              đường.
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                href="#form-dang-ky"
-                className="px-6 py-3.5 rounded-lg bg-[#e45318] hover:bg-[#cf450f] text-white text-sm font-bold shadow-lg hover:shadow-orange-500/25 transition-all flex items-center gap-2"
-              >
-                Đăng ký xét tuyển ↗
-              </a>
-              <a
-                href="#nganh-dao-tao"
-                className="px-6 py-3.5 rounded-lg border border-slate-600 hover:border-slate-400 text-slate-200 hover:text-white text-sm font-semibold transition-colors"
-              >
-                Khám phá ngành học
-              </a>
-            </div>
-
-            {/* Mini stats / quote chân hero bên trái */}
-            <div className="mt-10 pt-6 border-t border-slate-800 flex items-center gap-6 text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[#e45318]" />
-                <span>Xét học bạ online nhanh chóng</span>
+      <section className="relative bg-[#0b2046] text-white overflow-hidden" data-purpose="hero-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[580px] lg:items-center py-12 lg:py-0">
+            {/* Hero Text Column */}
+            <div className="lg:col-span-7 z-10 pr-0 lg:pr-8 flex flex-col justify-center">
+              <div className="inline-flex items-center gap-2 text-[#f05a22] text-xs font-bold uppercase tracking-wider mb-4">
+                <span className="w-6 h-0.5 bg-[#f05a22]"></span>
+                <span>TUYỂN SINH ĐẠI HỌC • SMARTEDU x ĐẠI HỌC NGUYỄN TRÃI</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Award size={16} className="text-[#e45318]" />
-                <span>Học bổng tài năng lên tới 100%</span>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] mb-6">
+                Tương lai của bạn.<br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-300">
+                  Bắt đầu từ điều bạn chọn.
+                </span>
+              </h1>
+              <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl mb-8">
+                Chọn một ngành học. Mở ra nhiều khả năng. Khám phá hành trình học tập và trưởng thành của riêng bạn tại SmartEdu x Đại học Nguyễn Trãi.
+              </p>
+              
+              <div className="flex flex-wrap items-center gap-4 mb-8">
+                <a
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-md bg-[#f05a22] hover:bg-[#d94b17] text-white text-sm font-bold shadow-lg transition-all cursor-pointer"
+                  href="#form-dang-ky"
+                >
+                  <span>Đăng ký tư vấn</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+                <a
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
+                  href="#nganh-hoc"
+                >
+                  <span>Khám phá ngành học</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-slate-700/60 text-xs text-slate-300 max-w-lg">
+                <CheckCircle2 className="w-4 h-4 text-[#f05a22] shrink-0" />
+                <span>Dành cho thí sinh và phụ huynh đang tìm kiếm một lựa chọn đại học phù hợp.</span>
               </div>
             </div>
+
+            {/* Hero Media Column */}
+            <div className="lg:col-span-5 relative mt-8 lg:mt-0 flex justify-center items-end">
+              <div className="relative w-full max-w-md lg:max-w-none h-[420px] lg:h-[540px] rounded-2xl overflow-hidden shadow-2xl border-4 border-white/10">
+                <img
+                  alt="Sinh viên năng động trong khuôn viên trường"
+                  className="w-full h-full object-cover object-center"
+                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfTHP6KYhPGQsTEpgvog7MetY1n33YwJUdzfb7nTchFDV8_uJqlZrxMjvGzQ1f_DBgg1C6J3r_nBxIiWkx1TlTYeX5LAnBJws5N89swpOjATA7QqkGR37BlSQvtQRVNj2elgWhVOVQxHLQWkC-_bPEpDnpAdkH26P4Hbr24nGYIVO2OfDyE9Up7U1yhW5pWpZN0GVCb3L8EanVJSB1QHONN51eWJuPgDhEn32OZg3x"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b2046] via-transparent to-transparent opacity-80"></div>
+                
+                {/* Floating Tag on Image Bottom */}
+                <div className="absolute bottom-6 left-6 right-6 p-4 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 flex items-center justify-between">
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-[#f05a22] font-bold">
+                      CÙNG BẠN KHÁM PHÁ TIỀM NĂNG
+                    </span>
+                    <p className="text-sm font-semibold text-white">Mở khởi đầu mới. Một phiên bản mới của bạn.</p>
+                  </div>
+                  <a
+                    className="w-8 h-8 rounded-full bg-[#f05a22] flex items-center justify-center text-white shrink-0 hover:scale-105 transition-transform cursor-pointer"
+                    href="#vi-sao-phenikaa"
+                    aria-label="Cuộn xuống khám phá"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
           </div>
+        </div>
+      </section>
 
-          {/* CỘT PHẢI: Ảnh sinh viên rực rỡ có dải caption */}
-          <div className="lg:col-span-6 relative min-h-[380px] lg:min-h-full">
-            <img
-              src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1600&auto=format&fit=crop"
-              alt="Sinh viên Đại học Nguyễn Trãi"
-              className="w-full h-full object-cover"
-            />
-            {/* Lớp gradient nhẹ bảo đảm độ nét text */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+      {/* =========================================================================
+          VALUES SECTION (#vi-sao-phenikaa)
+      ========================================================================= */}
+      <section className="py-20 bg-white" data-purpose="values-section" id="vi-sao-phenikaa">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
+            <div className="lg:col-span-4">
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — VÌ SAO CHỌN ĐẠI HỌC NGUYỄN TRÃI?
+              </span>
+              <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+                Không chỉ chọn trường.<br />Chọn cách bạn trưởng thành.
+              </h2>
+            </div>
 
-            {/* Box quote dưới góc ảnh như mẫu Phenikaa */}
-            <div className="absolute bottom-6 left-6 right-6 sm:bottom-8 sm:left-8 sm:right-8 bg-black/60 backdrop-blur-md p-4 sm:p-5 rounded-xl border border-white/10 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-white text-sm sm:text-base font-semibold leading-snug">
-                  "Mỗi sinh viên là một phiên bản xuất sắc của chính mình."
-                </p>
-                <p className="text-xs text-slate-300 mt-1">
-                  Đồng hành cùng bạn trên con đường chinh phục ước mơ nghề nghiệp.
+            <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+              {/* Card 1 */}
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-100 hover:border-[#f05a22]/40 hover:shadow-lg transition-all group">
+                <div className="w-12 h-12 rounded-lg bg-orange-100 text-[#f05a22] flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Học bằng khám phá</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Đặt câu hỏi, kết nối kiến thức và phát triển tư duy độc lập.
                 </p>
               </div>
-              <a
-                href="#doi-song"
-                className="w-10 h-10 rounded-full bg-[#e45318] hover:bg-[#cf450f] text-white flex items-center justify-center shrink-0 shadow-lg transition-transform hover:scale-105"
-                title="Khám phá ngay"
-              >
-                <ArrowUpRight size={20} />
-              </a>
+
+              {/* Card 2 */}
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-100 hover:border-[#f05a22]/40 hover:shadow-lg transition-all group">
+                <div className="w-12 h-12 rounded-lg bg-blue-100 text-[#0b2046] flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Hiểu từ trải nghiệm</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Tìm hiểu cách kiến thức được vận dụng trong thực hành và nghiên cứu.
+                </p>
+              </div>
+
+              {/* Card 3 */}
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-100 hover:border-[#f05a22]/40 hover:shadow-lg transition-all group">
+                <div className="w-12 h-12 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+                  <Award className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Lớn lên cùng cộng đồng</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Gặp gỡ những người bạn mới, chia sẻ đam mê và cùng phát triển.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION 3 ĐIỂM NHẤN (CHỌN TRƯỜNG - CHỌN TRƯỞNG THÀNH)
+          FIELDS OF STUDY SECTION (#nganh-hoc)
       ========================================================================= */}
-      <section className="border-b border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-            {/* Cột 1: Heading */}
-            <div className="pt-4 md:pt-0">
-              <span className="text-[11px] uppercase tracking-widest font-bold text-slate-400 block mb-1">
-                GIÁ TRỊ KHÁC BIỆT
-              </span>
-              <h3 className="text-xl font-extrabold text-[#0e2a47] leading-snug">
-                Không chỉ chọn trường. Chọn cách bạn trưởng thành.
-              </h3>
-            </div>
-
-            {/* Cột 2 */}
-            <div className="pt-4 md:pt-0 md:pl-6">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-orange-50 text-[#e45318] flex items-center justify-center">
-                  <Compass size={20} />
-                </div>
-                <h4 className="text-sm font-bold text-[#0e2a47]">Môi trường thực chiến</h4>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                70% thời lượng chương trình dành cho thực hành xưởng Lab, dự án doanh nghiệp thực tế.
-              </p>
-            </div>
-
-            {/* Cột 3 */}
-            <div className="pt-4 md:pt-0 md:pl-6">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-orange-50 text-[#e45318] flex items-center justify-center">
-                  <Sparkles size={20} />
-                </div>
-                <h4 className="text-sm font-bold text-[#0e2a47]">Hệ sinh thái khởi nghiệp</h4>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Ươm mầm ý tưởng, hỗ trợ vốn và cố vấn từ các CEO hàng đầu ngay trong trường học.
-              </p>
-            </div>
-
-            {/* Cột 4 */}
-            <div className="pt-4 md:pt-0 md:pl-6">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-orange-50 text-[#e45318] flex items-center justify-center">
-                  <Globe2 size={20} />
-                </div>
-                <h4 className="text-sm font-bold text-[#0e2a47]">Lợi thế hội nhập toàn cầu</h4>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Mạng lưới liên kết trường đại học & doanh nghiệp Nhật Bản, Hàn Quốc uy tín.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION CÁC KHỐI NGÀNH: "BẠN MUỐN TẠO DẤU ẤN TRONG LĨNH VỰC NÀO?"
-          Bên trái: Thẻ ảnh lớn có câu quote "Được vươn ra biển lớn để thấy mình là bước tiến mới."
-          Bên phải: Lưới 6 ô khối ngành viền nhẹ có mũi tên cam ↗
-      ========================================================================= */}
-      <section id="nganh-dao-tao" className="py-16 sm:py-20 bg-[#faf7f2]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header section */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <section className="py-20 bg-slate-50 border-t border-slate-200/60" data-purpose="study-fields" id="nganh-hoc">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-[#e45318] block mb-2">
-                CHƯƠNG TRÌNH ĐÀO TẠO ĐẠI HỌC 2026
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — BẮT ĐẦU TỪ ĐIỀU BẠN YÊU THÍCH
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0e2a47] tracking-tight">
+              <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                 Bạn muốn tạo dấu ấn trong lĩnh vực nào?
               </h2>
             </div>
             <a
-              href="#form-dang-ky"
-              className="text-xs font-bold text-slate-600 hover:text-[#e45318] flex items-center gap-1 transition-colors self-start sm:self-auto"
+              className="mt-4 md:mt-0 inline-flex items-center text-sm font-bold text-[#0b2046] hover:text-[#f05a22] transition-colors"
+              href="#xet-tuyen"
             >
-              Xem toàn bộ danh mục ngành đào tạo ↗
+              <span>Tra cứu ngành tuyển sinh</span>
+              <ArrowUpRight className="w-4 h-4 ml-1.5" />
             </a>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Card lớn bên trái */}
-            <div className="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm flex flex-col group hover:shadow-md transition-shadow">
-              <div className="relative h-64 sm:h-72 overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=1200&auto=format&fit=crop"
-                  alt="Nữ sinh viên Đại học Nguyễn Trãi tự tin"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                <span className="absolute bottom-4 left-4 bg-[#e45318] text-white text-[10px] font-bold px-2.5 py-1 rounded uppercase">
-                  CÂU CHUYỆN SINH VIÊN
-                </span>
-              </div>
-              <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-[#0e2a47] mb-2 leading-snug">
-                    "Được vươn ra biển lớn để thấy mình là bước tiến mới."
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                    Khám phá trải nghiệm thực tế từ các thế hệ sinh viên NTU đã xuất sắc nhận học
-                    bổng quốc tế và tự tin làm việc tại các tập đoàn công nghệ lớn.
-                  </p>
-                </div>
-                <a
-                  href="#form-dang-ky"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#e45318] hover:text-[#cf450f]"
-                >
-                  Tìm hiểu hành trình sinh viên NTU ↗
-                </a>
-              </div>
-            </div>
-
-            {/* Lưới 6 ô ngành bên phải */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                {
-                  icon: <Cpu className="text-[#e45318]" size={22} />,
-                  title: 'Công nghệ & Máy tính',
-                  desc: 'Khoa học máy tính, Kỹ thuật phần mềm, Trí tuệ nhân tạo (AI), An toàn thông tin.',
-                  code: 'Mã ngành: 7480101'
-                },
-                {
-                  icon: <Compass className="text-[#e45318]" size={22} />,
-                  title: 'Kỹ thuật & Công nghệ số',
-                  desc: 'Tự động hóa, Vi mạch bán dẫn, Robot & Hệ thống thông minh, Công nghệ ô tô điện.',
-                  code: 'Mã ngành: 7520114'
-                },
-                {
-                  icon: <Building2 className="text-[#e45318]" size={22} />,
-                  title: 'Kinh tế & Quản trị',
-                  desc: 'Quản trị kinh doanh, Marketing kỹ thuật số, Tài chính - Ngân hàng số, Thương mại điện tử.',
-                  code: 'Mã ngành: 7340101'
-                },
-                {
-                  icon: <Palette className="text-[#e45318]" size={22} />,
-                  title: 'Mỹ thuật & Thiết kế',
-                  desc: 'Thiết kế đồ họa, Thiết kế nội thất, Kiến trúc ứng dụng, Hoạt hình & Game 3D.',
-                  code: 'Mã ngành: 7210403'
-                },
-                {
-                  icon: <Globe2 className="text-[#e45318]" size={22} />,
-                  title: 'Ngôn ngữ & Xã hội',
-                  desc: 'Ngôn ngữ Hàn Quốc, Ngôn ngữ Nhật Bản, Ngôn ngữ Anh, Quản trị du lịch & lữ hành.',
-                  code: 'Mã ngành: 7220201'
-                },
-                {
-                  icon: <Briefcase className="text-[#e45318]" size={22} />,
-                  title: 'Truyền thông & Luật số',
-                  desc: 'Quan hệ công chúng (PR), Truyền thông đa phương tiện số, Luật kinh tế quốc tế.',
-                  code: 'Mã ngành: 7320101'
-                }
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white p-5 rounded-xl border border-slate-200/90 hover:border-[#e45318]/50 hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center">
-                        {item.icon}
-                      </div>
-                      <ArrowUpRight
-                        size={18}
-                        className="text-slate-400 group-hover:text-[#e45318] transition-colors"
-                      />
-                    </div>
-                    <h4 className="text-sm font-bold text-[#0e2a47] group-hover:text-[#e45318] transition-colors mb-1.5">
-                      {item.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
-                    <span>{item.code}</span>
-                    <span className="text-[#e45318] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                      Chi tiết ↗
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION DARK NAVY: "KHÔNG CHỈ NGHE GIẢNG. HÃY THỬ, LÀM VÀ KHÁM PHÁ."
-          (Y hệt như section tối màu ở giữa trang bên phải)
-      ========================================================================= */}
-      <section className="bg-[#0b2038] text-white py-16 sm:py-20 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Ảnh bên trái */}
-            <div className="lg:col-span-6 relative">
-              <div className="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
-                <img
-                  src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=1200&auto=format&fit=crop"
-                  alt="Thực hành nghiên cứu sinh viên NTU"
-                  className="w-full h-80 sm:h-96 object-cover"
-                />
-              </div>
-              {/* Box nhỏ góc dưới */}
-              <div className="absolute -bottom-4 left-6 bg-[#0e2a47] border border-orange-500/40 p-3.5 rounded-xl shadow-xl flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#e45318] text-white flex items-center justify-center font-bold text-xs">
-                  NTU
-                </div>
-                <div className="text-xs font-semibold text-slate-200">
-                  Hệ thống Lab & Studio đạt chuẩn doanh nghiệp
-                </div>
-              </div>
-            </div>
-
-            {/* Nội dung bên phải */}
-            <div className="lg:col-span-6 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Sticky left guidance column */}
+            <div className="lg:col-span-4 bg-white p-8 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
               <div>
-                <span className="text-xs uppercase tracking-widest font-bold text-orange-400 block mb-2">
-                  TRIẾT LÝ ĐÀO TẠO THỰC CHIẾN
-                </span>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
-                  Không chỉ nghe giảng. <br />
-                  <span className="text-[#e45318]">Hãy thử, làm và khám phá.</span>
-                </h2>
-                <p className="text-slate-300 text-sm mt-4 leading-relaxed">
-                  Tại Trường Đại học Nguyễn Trãi, kiến thức không chỉ nằm trên những trang giáo
-                  trình mà được hiện thực hóa qua từng dòng code, từng bản thiết kế và từng dự án
-                  sáng tạo thực tế.
+                <h3 className="text-2xl font-bold text-slate-900 mb-4 leading-snug">
+                  Đam mê là điểm bắt đầu. Hiểu mình là bước tiếp theo.
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                  Hãy bắt đầu từ sở thích, thế mạnh và điều bạn muốn đóng góp. Đội ngũ tư vấn sẽ cùng bạn tìm hiểu lựa chọn phù hợp.
                 </p>
               </div>
+              <div>
+                <a
+                  className="inline-flex items-center text-sm font-bold text-[#f05a22] hover:underline"
+                  href="#form-dang-ky"
+                >
+                  <span>Tôi cần tư vấn chọn ngành</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </a>
+                <p className="mt-4 text-xs text-slate-400">
+                  Các nhóm trên giúp định hướng khám phá. Danh mục ngành, mã ngành, chỉ tiêu và điều kiện tuyển sinh được công bố trong đề án tuyển sinh chính thức.
+                </p>
+              </div>
+            </div>
 
-              {/* 3 Block gạch đầu dòng */}
-              <div className="space-y-3.5">
-                {[
-                  {
-                    title: '70% thời lượng thực hành chuyên sâu',
-                    desc: 'Rèn luyện kỹ năng thực tế với hệ thống máy móc, thiết bị và phần mềm chuyên dụng hiện đại.'
-                  },
-                  {
-                    title: 'Thực tập hưởng lương ngay từ năm thứ 2',
-                    desc: 'Cọ xát với môi trường làm việc chuyên nghiệp tại hơn 200 tập đoàn doanh nghiệp đối tác.'
-                  },
-                  {
-                    title: 'Cố vấn 1-1 từ chuyên gia đầu ngành',
-                    desc: 'Được các giảng viên tận tâm và cố vấn doanh nghiệp đồng hành, định hướng sự nghiệp bài bản.'
-                  }
-                ].map((row, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/40 transition-colors flex items-start gap-3.5"
-                  >
-                    <div className="w-5 h-5 rounded-full bg-[#e45318]/20 text-[#e45318] flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 size={14} className="text-[#e45318]" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white mb-0.5">{row.title}</h4>
-                      <p className="text-xs text-slate-400 leading-relaxed">{row.desc}</p>
-                    </div>
+            {/* 6 Faculty Cards Grid */}
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Card 1 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-orange-50 text-[#f05a22] flex items-center justify-center font-mono font-bold text-lg">
+                      &lt;/&gt;
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
                   </div>
-                ))}
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Công nghệ &amp; Máy tính
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Khám phá thế giới số, dữ liệu và các giải pháp thông minh.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 2 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-blue-50 text-[#0b2046] flex items-center justify-center font-mono font-bold text-lg">
+                      ⚙
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Kỹ thuật &amp; Công nghệ
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Tìm hiểu cách thiết kế, chế tạo và vận hành thế giới quanh ta.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 3 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-red-50 text-red-500 flex items-center justify-center font-mono font-bold text-lg">
+                      ✚
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Sức khỏe
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Tìm hiểu hành trình chăm sóc con người bằng kiến thức và sự thấu cảm.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 4 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-mono font-bold text-lg">
+                      📊
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Kinh tế &amp; Kinh doanh
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Gặp gỡ những người bạn mới, chia sẻ đam mê và tạo ra giá trị trong kinh doanh.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 5 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-mono font-bold text-lg">
+                      🗣
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Ngôn ngữ &amp; Xã hội
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Kết nối văn hóa, con người và những góc nhìn đa chiều.
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 6 */}
+              <div className="group bg-white p-6 rounded-xl border border-slate-200/80 hover:border-[#f05a22] hover:shadow-md transition-all flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-mono font-bold text-lg">
+                      🧪
+                    </span>
+                    <span className="text-slate-400 group-hover:text-[#f05a22] transition-colors">↗</span>
+                  </div>
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-[#f05a22] transition-colors mb-2">
+                    Khoa học &amp; Nghiên cứu
+                  </h4>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Đi từ những câu hỏi nền tảng đến các khám phá mới.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -615,230 +787,301 @@ export default function AdmissionsLandingLayout() {
       </section>
 
       {/* =========================================================================
-          SECTION: "HƠN MỘT GIẢNG ĐƯỜNG. MỘT PHẦN TUỔI TRẺ." (ĐỜI SỐNG SINH VIÊN)
+          LEARNING EXPERIENCE SECTION (#trai-nghiem)
       ========================================================================= */}
-      <section id="doi-song" className="py-16 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-10">
-            <span className="text-xs uppercase tracking-widest font-bold text-[#e45318] block mb-2">
-              TRẢI NGHIỆM ĐẠI HỌC TOÀN DIỆN
+      <section className="py-20 bg-[#0b2046] text-white relative overflow-hidden" data-purpose="learning-experience" id="trai-nghiem">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Visual Column */}
+            <div className="lg:col-span-6 relative">
+              <div className="rounded-2xl overflow-hidden shadow-2xl border border-white/10 relative">
+                <img
+                  alt="Sinh viên làm việc nhóm trong phòng thí nghiệm"
+                  className="w-full h-[400px] object-cover"
+                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCN6TcBH114OMGzARf8DyVkqzf8IZwTq4_-_mA4cgYZhWBx-kCWjpWKYYnrlFV8hCNCQYGQ-qKSZ9u3IZ59jIUebEKIMFrYr5F9Rwr6ovQpH0iq5rCzrxZd4d3c7fB7qD3HVX8k3qT8VOtxZbovxaeWVaOvlbxV8qaNz56cWQdjtSSV1ZMU9bAbngCrwcbKpSrxrsu4LRjmfeWtzh7VuXGYsyKH4edtgxqA-jx1BU5s"
+                />
+                <div className="absolute -bottom-1 -left-1 bg-white p-6 rounded-tr-2xl shadow-xl max-w-xs text-slate-800">
+                  <span className="text-[10px] uppercase font-bold text-[#f05a22] tracking-wider">
+                    HỌC TỪ NHỮNG ĐIỀU THẬT
+                  </span>
+                  <p className="text-sm font-bold mt-1 text-slate-900">
+                    Ý tưởng bắt đầu từ một câu hỏi.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Content Column */}
+            <div className="lg:col-span-6">
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — TRẢI NGHIỆM HỌC TẬP
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4 leading-tight">
+                Không chỉ nghe giảng.<br />Hãy thử, làm và khám phá.
+              </h2>
+              <p className="text-slate-300 text-sm leading-relaxed mb-8">
+                Đại học là nơi bạn rèn cách suy nghĩ, đặt vấn đề và cùng tác chiến. Khám phá các hình thức học tập và trải nghiệm phong phú của sinh viên Đại học Nguyễn Trãi.
+              </p>
+
+              <div className="space-y-6">
+                {/* Item 1 */}
+                <div className="flex items-start gap-4">
+                  <span className="text-[#f05a22] font-mono font-bold text-lg pt-0.5">01</span>
+                  <div>
+                    <h4 className="text-base font-bold text-white mb-1">Kết nối kiến thức với thực hành</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Tìm hiểu phòng học, phòng thực hành và hoạt động chuyên môn.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Item 2 */}
+                <div className="flex items-start gap-4">
+                  <span className="text-[#f05a22] font-mono font-bold text-lg pt-0.5">02</span>
+                  <div>
+                    <h4 className="text-base font-bold text-white mb-1">Nuôi dưỡng tinh thần nghiên cứu</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Khám phá cách đặt câu hỏi và tiếp cận một vấn đề khoa học.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Item 3 */}
+                <div className="flex items-start gap-4">
+                  <span className="text-[#f05a22] font-mono font-bold text-lg pt-0.5">03</span>
+                  <div>
+                    <h4 className="text-base font-bold text-white mb-1">Chuẩn bị cho hành trình nghề nghiệp</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Chủ động tìm hiểu nghề nghiệp, phát triển kỹ năng và xây dựng định hướng.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          CAMPUS LIFE SECTION (#campus-life)
+      ========================================================================= */}
+      <section className="py-20 bg-white" data-purpose="campus-life" id="campus-life">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="mb-12">
+            <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+              — THANH XUÂN CÓ BẠN, CÓ ĐẠI HỌC NGUYỄN TRÃI
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0e2a47] tracking-tight">
+            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
               Hơn một giảng đường. Một phần tuổi trẻ.
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-              Những năm tháng đại học tại NTU không chỉ là việc tích lũy kiến thức mà là hành trình
-              khám phá chính mình qua các câu lạc bộ, sự kiện âm nhạc, thể thao và giao lưu quốc tế.
+            <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
+              Những người bạn cùng chí hướng, một hoạt động mới, một đam mê vừa tìm thấy. Trải nghiệm đại học được viết nên từ cả những điều ngoài trang sách.
             </p>
           </div>
 
-          {/* 3 Khung ảnh đời sống sinh viên */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="group rounded-2xl overflow-hidden border border-slate-200 shadow-xs hover:shadow-md transition-shadow">
-              <div className="relative h-56 overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Big Left Photo Card */}
+            <div className="lg:col-span-7 flex flex-col">
+              <div className="relative rounded-2xl overflow-hidden shadow-sm h-72 sm:h-96 w-full">
                 <img
-                  src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=800&auto=format&fit=crop"
-                  alt="Không gian kết nối sinh viên"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  alt="Sinh viên hòa mình trong các hoạt động phong trào"
+                  className="w-full h-full object-cover"
+                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQaJjALQG2JQJxREf5xG_xQ4G1kkmKjC9RkrcarOeBmFdlXFnVaixTXv6lsLGnFQfeV-gAhFGjAFEukn8U0p9NxqAaAc-t99SKUCqYUCqwHqjN8m-x_JpCB7PuFliXtL601LdqB7TR-Y6Dr1TPhDPXH1UHgNRcSjZ6SUxuxWUkJqkjHBNELyuIRwGy3xeP64XFodP-uvbO_7RYwgpWU5GRF8Iaz3tqlkHIyUzTBV_L"
                 />
               </div>
-              <div className="p-5">
-                <h4 className="text-sm font-bold text-[#0e2a47] mb-1">
-                  Gắn kết bạn bè trong không gian mở
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Khuôn viên trường với nhiều góc chill, quán cà phê sinh viên và không gian xanh mát.
-                </p>
+              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 mt-4 flex justify-between items-center">
+                <div>
+                  <a className="text-base font-bold text-slate-900 hover:text-[#f05a22] transition-colors flex items-center gap-1" href="#campus-life">
+                    <span>Tìm thấy cộng đồng của riêng bạn</span>
+                    <span className="text-[#f05a22] text-xs font-semibold">— THANH XUÂN CÓ BẠN, CÓ ĐẠI HỌC NGUYỄN TRÃI</span>
+                  </a>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Câu lạc bộ, hoạt động cộng đồng và những kết nối đáng nhớ.
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="group rounded-2xl overflow-hidden border border-slate-200 shadow-xs hover:shadow-md transition-shadow">
-              <div className="relative h-56 overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1511632765486-a01980e01a18?q=80&w=800&auto=format&fit=crop"
-                  alt="Hoạt động ngoại khóa và sự kiện"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+            {/* Right Side Photos & Banner */}
+            <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <div className="rounded-xl overflow-hidden h-40">
+                    <img
+                      alt="CLB Sinh viên"
+                      className="w-full h-full object-cover"
+                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1uz3al6g0i2Z6YtTv03ustjYewl3Xgu4mGAmygYyCw3nckJ_PL9R0ZdZvoKnDTIlop24z32zfnUTT3d6th9jz-8jeJrD3yQ4IvcJWEzMZ_wSOuyHdUodtA4MStwCObX_t9sN43_2zygZYweb2VtqRwVbRLAlgo_ecobC7DwvCWSxS5JZg9D8Cvn0z095fS_bHtmh7-PE1BakKOfT5yyowR5UzjNaypKbpHwwOm3oe"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800 mt-2">Năng lượng từ đam mê</p>
+                </div>
+                <div>
+                  <div className="rounded-xl overflow-hidden h-40">
+                    <img
+                      alt="Không gian thư viện"
+                      className="w-full h-full object-cover"
+                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuAobQArH_a4cGPbrqfQzrEP93ttvYdZ-YRu19fLwck1KXV5ZZzmbwAE7CQeudWmB36184uW9LtJefyP8GNRCqufU_xYwdg2GKpvEjK4H_MumvLQZ0IYZi-F1RbA97BNH-sVbHtJtnSj2NnuiRQpYkEHFf87bWb5G9K1NmrTlPa-SIXPmFSzzAbmztNHmv60VotuhNy7EjZMNk5rfTMkX1S35RVZ1IcUUkr94q_3Rhwm"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800 mt-2">Một góc để tập trung</p>
+                </div>
               </div>
-              <div className="p-5">
-                <h4 className="text-sm font-bold text-[#0e2a47] mb-1">
-                  Sôi động cùng hơn 30 Câu lạc bộ
+
+              <div className="bg-orange-50 border border-orange-200/60 p-6 rounded-2xl flex flex-col justify-between">
+                <h4 className="text-base font-bold text-[#0b2046] mb-2">
+                  Đến để học. Ở lại trong những kỷ niệm.
                 </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Từ CLB Công nghệ, Robot, tiếng Hàn, tiếng Nhật đến ban nhạc acoustic, thể thao.
-                </p>
+                <a className="inline-flex items-center text-xs font-bold text-[#f05a22] hover:underline" href="#campus-life">
+                  <span>Khám phá đời sống sinh viên</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </a>
               </div>
             </div>
-
-            <div className="group rounded-2xl overflow-hidden border border-slate-200 shadow-xs hover:shadow-md transition-shadow">
-              <div className="relative h-56 overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?q=80&w=800&auto=format&fit=crop"
-                  alt="Thư viện hiện đại"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div className="p-5">
-                <h4 className="text-sm font-bold text-[#0e2a47] mb-1">
-                  Thư viện điện tử & Co-working
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Hàng triệu đầu sách số hóa và không gian làm việc nhóm sáng tạo mở cửa 24/7.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Nút lớn cam như mẫu */}
-          <div className="mt-8">
-            <a
-              href="#form-dang-ky"
-              className="w-full py-4 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#e45318] text-sm font-bold flex items-center justify-center gap-2 border border-orange-200 transition-colors"
-            >
-              Đời sống sinh viên tại NTU ↗
-            </a>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION: "HÀNH TRÌNH XÉT TUYỂN, RÕ RÀNG TỪ ĐẦU" (4 BƯỚC VÒNG TRÒN)
+          ADMISSION PROCESS SECTION (#xet-tuyen)
       ========================================================================= */}
-      <section id="quy-trinh" className="py-16 sm:py-20 bg-[#faf7f2] border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      <section className="py-20 bg-slate-50 border-t border-slate-200/70" data-purpose="admission-process" id="xet-tuyen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
             <div>
-              <span className="text-xs uppercase tracking-widest font-bold text-[#e45318] block mb-2">
-                HƯỚNG DẪN XÉT TUYỂN ĐẠI HỌC 2026
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — TỪNG BƯỚC ĐẾN GẦN LỰA CHỌN CỦA BẠN
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0e2a47] tracking-tight">
+              <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                 Hành trình xét tuyển, rõ ràng từ đầu
               </h2>
             </div>
-            <Link
-              to="/login"
-              className="text-xs font-bold text-slate-600 hover:text-[#e45318] flex items-center gap-1 transition-colors self-start sm:self-auto"
+            <a
+              className="mt-4 md:mt-0 inline-flex items-center text-xs font-bold text-[#0b2046] hover:text-[#f05a22] transition-colors"
+              href="#form-dang-ky"
             >
-              Tra cứu hồ sơ đăng ký ↗
-            </Link>
+              <span>Thông báo tuyển sinh chính thức</span>
+              <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+            </a>
           </div>
 
-          {/* 4 Bước đánh số vòng tròn 01 -> 02 -> 03 -> 04 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                step: '01',
-                title: 'Tìm hiểu ngành & phương thức',
-                desc: 'Khám phá các khối ngành đào tạo, điều kiện xét tuyển học bạ hoặc điểm thi THPT quốc gia.'
-              },
-              {
-                step: '02',
-                title: 'Chuẩn bị hồ sơ đăng ký',
-                desc: 'Bản sao học bạ THPT (hoặc phiếu điểm), CCCD và các chứng chỉ ưu tiên (IELTS, giải HSG).'
-              },
-              {
-                step: '03',
-                title: 'Đăng ký xét tuyển trực tuyến',
-                desc: 'Điền thông tin và tải ảnh chụp học bạ lên Cổng tuyển sinh online NTU trong vòng 3 phút.'
-              },
-              {
-                step: '04',
-                title: 'Nhận kết quả & Nhập học',
-                desc: 'Nhận giấy báo trúng tuyển sớm có điều kiện và được cán bộ tuyển sinh hướng dẫn làm thủ tục.'
-              }
-            ].map((stepItem, idx) => (
-              <div
-                key={idx}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs relative group hover:border-[#e45318] transition-colors"
-              >
-                <div className="w-12 h-12 rounded-full border-2 border-[#e45318] text-[#e45318] font-black text-lg flex items-center justify-center mb-4 group-hover:bg-[#e45318] group-hover:text-white transition-colors">
-                  {stepItem.step}
-                </div>
-                <h4 className="text-sm font-bold text-[#0e2a47] mb-2 leading-snug">
-                  {stepItem.title}
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">{stepItem.desc}</p>
-              </div>
-            ))}
+          {/* 4 Steps Flow */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {/* Step 1 */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm relative hover:border-[#f05a22]/50 hover:shadow-md transition-all">
+              <span className="inline-block px-2 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-4">
+                01
+              </span>
+              <h4 className="text-base font-bold text-slate-900 mb-2">Tìm hiểu &amp; lựa chọn</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Khám phá ngành học, điều kiện và phương thức xét tuyển trong đề án hiện hành.
+              </p>
+            </div>
+
+            {/* Step 2 */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm relative hover:border-[#f05a22]/50 hover:shadow-md transition-all">
+              <span className="inline-block px-2 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-4">
+                02
+              </span>
+              <h4 className="text-base font-bold text-slate-900 mb-2">Chuẩn bị hồ sơ</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Đối chiếu yêu cầu, chuẩn bị thông tin và giấy tờ theo hướng dẫn chính thức.
+              </p>
+            </div>
+
+            {/* Step 3 */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm relative hover:border-[#f05a22]/50 hover:shadow-md transition-all">
+              <span className="inline-block px-2 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-4">
+                03
+              </span>
+              <h4 className="text-base font-bold text-slate-900 mb-2">Đăng ký xét tuyển</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Thực hiện đăng ký theo đúng kênh, quy trình và thời gian được công bố.
+              </p>
+            </div>
+
+            {/* Step 4 */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm relative hover:border-[#f05a22]/50 hover:shadow-md transition-all">
+              <span className="inline-block px-2 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-4">
+                04
+              </span>
+              <h4 className="text-base font-bold text-slate-900 mb-2">Theo dõi &amp; xác nhận</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Kiểm tra kết quả và thực hiện các bước xác nhận nhập học theo thông báo.
+              </p>
+            </div>
           </div>
 
-          {/* Note cam kết bên dưới */}
-          <div className="mt-8 p-4 rounded-xl bg-orange-50/80 border border-orange-200/80 flex items-center gap-3 text-xs text-[#0e2a47]">
-            <ShieldCheck size={18} className="text-[#e45318] shrink-0" />
+          {/* Info Notification Note */}
+          <div className="bg-orange-50/60 border border-orange-200 rounded-lg p-4 flex items-center gap-3 text-xs text-slate-700">
+            <CheckCircle2 className="w-4 h-4 text-[#f05a22] shrink-0" />
             <span>
-              <strong>Lưu ý:</strong> Thí sinh đăng ký xét tuyển sớm vẫn cần tốt nghiệp THPT theo quy
-              định của Bộ Giáo dục & Đào tạo để chính thức trở thành tân sinh viên Đại học Nguyễn
-              Trãi.
+              Phương thức, chỉ tiêu, mốc thời gian và yêu cầu hồ sơ có thể thay đổi theo từng kỳ tuyển sinh. Luôn đối chiếu thông báo tại cổng tuyển sinh chính thức trước khi đăng ký.
             </span>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION: "NHỮNG ĐIỀU BẠN ĐANG BĂN KHOĂN" (ACCORDION FAQ)
+          FAQ SECTION (#faq)
       ========================================================================= */}
-      <section id="faq" className="py-16 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-white" data-purpose="faq-section" id="faq">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            {/* Cột trái: Tiêu đề + Hotline hỗ trợ */}
-            <div className="lg:col-span-5 space-y-6">
-              <div>
-                <span className="text-xs uppercase tracking-widest font-bold text-[#e45318] block mb-2">
-                  GIẢI ĐÁP THẮC MẮC
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0e2a47] tracking-tight">
-                  Những điều bạn đang băn khoăn.
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
-                  Tổng hợp những thắc mắc thường gặp nhất về phương thức tuyển sinh, chính sách học
-                  phí, học bổng và môi trường học tập tại Trường Đại học Nguyễn Trãi.
+            {/* Left Side */}
+            <div className="lg:col-span-4">
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — BẠN HỎI, ĐẠI HỌC NGUYỄN TRÃI ĐỒNG HÀNH
+              </span>
+              <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight leading-snug mb-4">
+                Những điều bạn đang băn khoăn.
+              </h2>
+              <p className="text-sm text-slate-600 mb-8 leading-relaxed">
+                Chọn trường là một quyết định quan trọng. Hãy tìm hiểu kỹ và trao đổi cùng gia đình trước khi bắt đầu.
+              </p>
+              
+              <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl">
+                <h4 className="text-sm font-bold text-slate-900 mb-1">Chủ động kế hoạch tài chính</h4>
+                <p className="text-xs text-slate-600 mb-3 leading-relaxed">
+                  Tìm hiểu học phí, học bổng và chính sách hỗ trợ theo thông báo áp dụng cho khóa tuyển sinh của bạn.
                 </p>
-              </div>
-
-              {/* Box tư vấn nhanh màu kem */}
-              <div className="bg-[#faf7f2] p-6 rounded-2xl border border-orange-200">
-                <h4 className="text-sm font-bold text-[#0e2a47] mb-1.5 flex items-center gap-2">
-                  <Phone size={16} className="text-[#e45318]" /> Cần được tư vấn ngay qua Hotline?
-                </h4>
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                  Đội ngũ chuyên viên tuyển sinh của NTU sẵn sàng hỗ trợ và giải đáp trực tiếp cho
-                  bạn 24/7.
-                </p>
-                <a
-                  href="tel:0981924302"
-                  className="inline-flex items-center gap-2 text-sm font-extrabold text-[#e45318] hover:underline"
-                >
-                  Hotline: 098.192.4302 ↗
+                <a className="inline-flex items-center text-xs font-bold text-[#f05a22] hover:underline" href="#form-dang-ky">
+                  <span>Tra cứu chính sách chính thức</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
                 </a>
               </div>
             </div>
 
-            {/* Cột phải: Accordion FAQ */}
-            <div className="lg:col-span-7 space-y-3">
-              {faqList.map((item, idx) => {
-                const isOpen = faqOpen === idx;
+            {/* Right Accordion List */}
+            <div className="lg:col-span-8 space-y-3.5">
+              {faqList.map((faq, index) => {
+                const isOpen = openFaqIndex === index;
                 return (
                   <div
-                    key={idx}
-                    className="border border-slate-200 rounded-xl overflow-hidden transition-colors"
+                    key={index}
+                    className={`border rounded-xl p-5 bg-white transition-all cursor-pointer ${
+                      isOpen ? 'border-[#f05a22]/50 shadow-sm' : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                    onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setFaqOpen(isOpen ? -1 : idx)}
-                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                      <span className="text-xs sm:text-sm font-bold text-[#0e2a47]">
-                        {item.q}
+                    <div className="flex justify-between items-center gap-4">
+                      <h4 className={`text-sm sm:text-base font-bold ${isOpen ? 'text-[#f05a22]' : 'text-slate-900'}`}>
+                        {faq.q}
+                      </h4>
+                      <span className={`text-lg font-bold leading-none shrink-0 transition-transform ${isOpen ? 'text-[#f05a22] rotate-180' : 'text-slate-400'}`}>
+                        {isOpen ? '—' : '+'}
                       </span>
-                      {isOpen ? (
-                        <ChevronUp size={18} className="text-[#e45318] shrink-0" />
-                      ) : (
-                        <ChevronDown size={18} className="text-slate-400 shrink-0" />
-                      )}
-                    </button>
+                    </div>
+
                     {isOpen && (
-                      <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed bg-white border-t border-slate-100">
-                        {item.a}
+                      <div className="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3 animate-in fade-in duration-200">
+                        <p>{faq.a}</p>
+                        <a
+                          href="#form-dang-ky"
+                          className="inline-flex items-center text-xs font-bold text-[#f05a22] mt-2 hover:underline"
+                        >
+                          <span>Xem thông tin tuyển sinh chi tiết</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                        </a>
                       </div>
                     )}
                   </div>
@@ -850,322 +1093,300 @@ export default function AdmissionsLandingLayout() {
       </section>
 
       {/* =========================================================================
-          SECTION FORM: "BẠN CÓ CÂU HỎI. CHÚNG MÌNH CÙNG TÌM CÂU TRẢ LỜI."
-          (Dark Navy nền bên trái + Form đăng ký trực tuyến nền trắng bên phải)
+          CONSULTATION FORM SECTION (#form-dang-ky)
       ========================================================================= */}
-      <section id="form-dang-ky" className="bg-[#0e2a47] text-white py-16 sm:py-20 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Cột trái */}
-            <div className="lg:col-span-6 space-y-6">
-              <div>
-                <span className="text-xs uppercase tracking-widest font-bold text-orange-400 block mb-2">
-                  TƯ VẤN TRỰC TUYẾN 1-1
-                </span>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
-                  Bạn có câu hỏi. <br />
-                  <span className="text-[#e45318]">Chúng mình cùng tìm câu trả lời.</span>
-                </h2>
-                <p className="text-slate-300 text-sm mt-4 leading-relaxed">
-                  Để lại thông tin bên dưới để nhận được cẩm nang tuyển sinh chi tiết, định hướng
-                  ngành nghề phù hợp và các suất học bổng hấp dẫn từ Đại học Nguyễn Trãi.
-                </p>
-              </div>
+      <section className="py-20 bg-[#0b2046] text-white relative" data-purpose="consultation-section" id="form-dang-ky">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            {/* Lead Copy Left */}
+            <div className="lg:col-span-5">
+              <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
+                — BƯỚC TIẾP THEO LÀ CỦA BẠN
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-6 leading-tight">
+                Bạn có câu hỏi.<br />Chúng mình cùng tìm câu trả lời.
+              </h2>
+              <p className="text-slate-300 text-sm leading-relaxed mb-8">
+                Để lại thông tin và nội dung bạn quan tâm. SmartEdu x Đại học Nguyễn Trãi sẽ đồng hành cùng bạn trong hành trình tìm hiểu ngành học và tuyển sinh.
+              </p>
 
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center gap-3 text-xs text-slate-300">
-                  <CheckCircle2 size={16} className="text-[#e45318]" />
-                  <span>Tư vấn hoàn toàn miễn phí từ chuyên viên tuyển sinh</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-slate-300">
-                  <CheckCircle2 size={16} className="text-[#e45318]" />
-                  <span>Nhận trọn bộ cẩm nang đề thi và thông tin học bổng</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-slate-300">
-                  <CheckCircle2 size={16} className="text-[#e45318]" />
-                  <span>Hỗ trợ nộp hồ sơ xét tuyển sớm nhanh chóng</span>
-                </div>
-              </div>
+              <ul className="space-y-4 text-xs sm:text-sm text-slate-200 mb-8">
+                <li className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-[#f05a22]/20 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-[#f05a22]" />
+                  </div>
+                  <span>Tìm hiểu ngành học và định hướng nghề nghiệp</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-[#f05a22]/20 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-[#f05a22]" />
+                  </div>
+                  <span>Hướng dẫn tra cứu thông tin xét tuyển</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-[#f05a22]/20 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-[#f05a22]" />
+                  </div>
+                  <span>Giải đáp cho thí sinh và phụ huynh</span>
+                </li>
+              </ul>
 
-              <div className="pt-4 border-t border-slate-800 space-y-2 text-xs text-slate-400">
-                <p>📍 Trụ sở chính: 28A Lê Trọng Tấn, Hà Đông, Hà Nội</p>
-                <p>☎ Điện thoại tuyển sinh: (024) 3562 7777 - 098.192.4302</p>
-                <p>✉ Email tiếp nhận: tuyensinh@ntu-hn.edu.vn</p>
+              <div className="text-[11px] text-slate-400">
+                Thông tin đầy đủ tại cổng tuyển sinh chính thức tuyensinh.phenikaa-uni.edu.vn ↗
               </div>
             </div>
 
-            {/* Cột phải: Form nền trắng nổi bật */}
-            <div className="lg:col-span-6">
-              <div className="bg-white text-slate-800 p-6 sm:p-8 rounded-2xl shadow-2xl border border-slate-200">
-                <div className="mb-6">
-                  <h3 className="text-xl font-extrabold text-[#0e2a47]">Đăng ký tư vấn</h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Điền đầy đủ thông tin để nhận hỗ trợ xét tuyển sớm nhất
-                  </p>
+            {/* Consultation Form Card */}
+            <div className="lg:col-span-7">
+              <form
+                className="bg-white text-slate-800 p-8 sm:p-10 rounded-2xl shadow-2xl border border-slate-100"
+                data-purpose="advising-form"
+                onSubmit={handleFormSubmit}
+              >
+                <h3 className="text-xl font-bold text-slate-900 mb-1">Đăng ký tư vấn</h3>
+                <p className="text-xs text-slate-500 mb-6">Các trường có dấu * là thông tin bắt buộc.</p>
+
+                {isSuccess && (
+                  <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm flex items-center gap-3 animate-in fade-in">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <div>
+                      <p className="font-bold">Đăng ký thành công!</p>
+                      <p className="text-emerald-700 text-xs">Ban tuyển sinh Đại học Nguyễn Trãi sẽ liên hệ với bạn trong vòng 24 giờ.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Role Selector */}
+                <div className="mb-5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-2">Bạn là: *</label>
+                  <div className="flex items-center space-x-6 text-sm">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="student"
+                        checked={formRole === 'student'}
+                        onChange={(e) => setFormRole(e.target.value)}
+                        className="text-[#f05a22] focus:ring-[#f05a22] border-slate-300"
+                      />
+                      <span className="text-xs font-medium text-slate-700">Học sinh / Thí sinh</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="parent"
+                        checked={formRole === 'parent'}
+                        onChange={(e) => setFormRole(e.target.value)}
+                        className="text-[#f05a22] focus:ring-[#f05a22] border-slate-300"
+                      />
+                      <span className="text-xs font-medium text-slate-700">Phụ huynh học sinh</span>
+                    </label>
+                  </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Full Name & Phone */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Họ và tên thí sinh <span className="text-[#e45318]">*</span>
-                    </label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Họ và tên *</label>
                     <input
-                      type="text"
                       name="fullName"
-                      required
-                      placeholder="Nguyễn Văn A"
                       value={formData.fullName}
                       onChange={handleInputChange}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318]"
+                      className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2.5 px-3"
+                      placeholder="Nhập họ và tên"
+                      required
+                      type="text"
                     />
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Số điện thoại (Zalo) <span className="text-[#e45318]">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        name="phone"
-                        required
-                        placeholder="0912 345 678"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Email liên hệ
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        placeholder="email@example.com"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Ngành bạn quan tâm <span className="text-[#e45318]">*</span>
-                      </label>
-                      <select
-                        name="major"
-                        value={formData.major}
-                        onChange={handleInputChange}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318] bg-white"
-                      >
-                        <option value="cntt">Công nghệ thông tin & AI</option>
-                        <option value="kythuat">Kỹ thuật & Vi mạch bán dẫn</option>
-                        <option value="kinhte">Kinh tế & Marketing số</option>
-                        <option value="thietke">Mỹ thuật & Thiết kế đồ họa</option>
-                        <option value="ngonngu">Ngôn ngữ Hàn / Nhật / Anh</option>
-                        <option value="truyenthong">Quan hệ công chúng & PR</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Tỉnh / Thành phố hiện tại
-                      </label>
-                      <input
-                        type="text"
-                        name="province"
-                        placeholder="Hà Nội, Nam Định, v.v."
-                        value={formData.province}
-                        onChange={handleInputChange}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318]"
-                      />
-                    </div>
-                  </div>
-
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Câu hỏi hoặc câu băn khoăn của bạn
-                    </label>
-                    <textarea
-                      name="note"
-                      rows={3}
-                      placeholder="Em muốn hỏi thêm về học bổng hoặc học phí..."
-                      value={formData.note}
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại *</label>
+                    <input
+                      name="phone"
+                      value={formData.phone}
                       onChange={handleInputChange}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#e45318] focus:ring-1 focus:ring-[#e45318] resize-none"
-                    ></textarea>
+                      className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2.5 px-3"
+                      placeholder="Nhập số điện thoại"
+                      required
+                      type="tel"
+                    />
                   </div>
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitted}
-                    className="w-full py-3.5 rounded-lg bg-[#e45318] hover:bg-[#cf450f] text-white text-xs font-bold uppercase tracking-wider shadow-lg hover:shadow-orange-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {isSubmitted ? (
-                      'Đang gửi thông tin...'
-                    ) : (
-                      <>
-                        Gửi thông tin đăng ký tư vấn ↗
-                      </>
-                    )}
-                  </button>
-                </form>
-              </div>
+                {/* Email Address */}
+                <div className="mb-4">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ email</label>
+                  <input
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2.5 px-3"
+                    placeholder="Nhập địa chỉ email của bạn"
+                    type="email"
+                  />
+                </div>
+
+                {/* Program & Province Dropdowns */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Lĩnh vực quan tâm *</label>
+                    <select
+                      name="major"
+                      value={formData.major}
+                      onChange={handleInputChange}
+                      className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2.5 px-3 text-slate-600"
+                    >
+                      <option value="">Chọn lĩnh vực quan tâm</option>
+                      <option value="cntt">Công nghệ &amp; Máy tính</option>
+                      <option value="kythuat">Kỹ thuật &amp; Công nghệ</option>
+                      <option value="suckhoe">Khối ngành Sức khỏe</option>
+                      <option value="kinhte">Kinh tế &amp; Kinh doanh</option>
+                      <option value="ngonngu">Ngôn ngữ &amp; Xã hội</option>
+                      <option value="khoahoc">Khoa học &amp; Nghiên cứu</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Tỉnh / Thành phố</label>
+                    <select
+                      name="province"
+                      value={formData.province}
+                      onChange={handleInputChange}
+                      className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2.5 px-3 text-slate-600"
+                    >
+                      <option value="">Chọn nơi bạn sinh sống</option>
+                      <option value="hanoi">Hà Nội</option>
+                      <option value="hcm">TP. Hồ Chí Minh</option>
+                      <option value="danang">Đà Nẵng</option>
+                      <option value="haiphong">Hải Phòng</option>
+                      <option value="other">Tỉnh thành khác</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Question Textarea */}
+                <div className="mb-5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Bạn muốn được tư vấn điều gì?</label>
+                  <textarea
+                    name="question"
+                    value={formData.question}
+                    onChange={handleInputChange}
+                    className="w-full text-xs rounded-lg border-slate-300 focus:border-[#f05a22] focus:ring-[#f05a22] py-2 px-3 resize-none"
+                    placeholder="Chia sẻ câu hỏi hoặc nguyện vọng của bạn..."
+                    rows="3"
+                  ></textarea>
+                </div>
+
+                {/* Privacy Policy Agreement */}
+                <div className="mb-6">
+                  <label className="inline-flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      name="agreement"
+                      checked={formData.agreement}
+                      onChange={handleInputChange}
+                      className="rounded text-[#f05a22] focus:ring-[#f05a22] border-slate-300 mt-0.5"
+                      required
+                      type="checkbox"
+                    />
+                    <span className="text-[11px] text-slate-500 leading-normal">
+                      Tôi đồng ý để SmartEdu và Đại học Nguyễn Trãi sử dụng thông tin này để cung cấp thông tin liên hệ và tư vấn tuyển sinh theo chính sách quyền riêng tư.
+                    </span>
+                  </label>
+                </div>
+
+                {/* Submit CTA */}
+                <button
+                  className="w-full bg-[#f05a22] hover:bg-[#d94b17] text-white text-sm font-bold py-3.5 px-6 rounded-lg shadow-lg hover:shadow-orange-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  type="submit"
+                  disabled={isSubmitting}
+                >
+                  <span>{isSubmitting ? 'Đang gửi đăng ký...' : 'Gửi đăng ký tư vấn'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <p className="text-[11px] text-center text-slate-400 mt-3">
+                  Đăng ký tư vấn không thay thế hồ sơ đăng ký xét tuyển.
+                </p>
+              </form>
             </div>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          FOOTER CHUẨN ĐẠI HỌC NGUYỄN TRÃI (DARK NAVY #0b1d30)
+          MAIN FOOTER
       ========================================================================= */}
-      <footer className="bg-[#0b1d30] text-slate-400 text-xs border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-10">
-            {/* Cột 1 & 2: Thông tin trường */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 px-2 py-1 bg-white rounded-lg flex items-center justify-center shrink-0 shadow-sm">
-                  <img
-                    src="/logo-smartedu2.png"
-                    alt="SmartEdu Logo"
-                    className="h-7 w-auto object-contain"
-                  />
-                </div>
-                <div>
-                  <div className="text-base font-extrabold text-white uppercase tracking-tight">
-                    Đại Học Nguyễn Trãi
-                  </div>
-                  <div className="text-[10px] text-orange-400 font-bold uppercase tracking-wider">
-                    Nguyen Trai University - SmartEdu 2026
-                  </div>
+      <footer className="bg-slate-950 text-slate-400 pt-16 pb-8 border-t border-slate-800" data-purpose="site-footer" id="footer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 mb-12">
+            {/* Col 1: Brand Info */}
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-3 bg-white/10 p-3 rounded-lg w-fit mb-3">
+                <img
+                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZdh5eFGjajLg9poSkGUva2cX-bcgsZgIm5_-R-QTpHZZoMhlo-rxWEE-dZON8PG4qqUU-f713JZ7EKw3kbm5WFaqlZuWokYBreuhg3tKRf1G8NMJJQjSXEhHMXxV13ZwhczNbxms46bFy28IWuFvvv_wbYmslRt7EfkB8bJjXmgb2Xv7RrRtDu1gcZe9kvevtsUYKm7uLJNq9w71de5sFT6XKzl6Mez7GA1re-j2PAuuLEcIftdplCQ"
+                  alt="SmartEdu Edu Platform"
+                  className="h-10 w-10 object-contain bg-white rounded-lg p-1 shrink-0"
+                />
+                <div className="flex flex-col">
+                  <span className="text-base font-extrabold text-white tracking-tight leading-snug">SmartEdu</span>
+                  <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#f05a22] leading-tight">EDU PLATFORM</span>
                 </div>
               </div>
-              <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
-                Trường Đại học Nguyễn Trãi - Đào tạo ứng dụng thực chiến theo mô hình đại học thông minh,
-                chuẩn mực quốc tế gắn kết doanh nghiệp.
+              <p className="text-xs text-slate-400 mt-3 leading-relaxed max-w-sm">
+                SmartEdu x Đại học Nguyễn Trãi: Kết nối tri thức. Khơi mở tiềm năng. Cùng kiến tạo những giá trị mới.
               </p>
-              <div className="space-y-1.5 text-slate-400 text-xs">
-                <p className="flex items-center gap-2">
-                  <MapPin size={14} className="text-[#e45318]" /> 28A Lê Trọng Tấn, Hà Đông, Hà Nội
-                </p>
-                <p className="flex items-center gap-2">
-                  <Phone size={14} className="text-[#e45318]" /> 098.192.4302 - (024) 3562 7777
-                </p>
-                <p className="flex items-center gap-2">
-                  <Mail size={14} className="text-[#e45318]" /> tuyensinh@ntu-hn.edu.vn
-                </p>
+              <div className="flex items-center gap-4 mt-4 text-xs font-semibold text-slate-300">
+                <a className="hover:text-[#f05a22] flex items-center gap-1" href="#footer">
+                  <span>Trang cộng đồng</span>
+                  <span>↗</span>
+                </a>
+                <span className="text-slate-600">•</span>
+                <a className="hover:text-[#f05a22] flex items-center gap-1" href="#footer">
+                  <span>Kênh video</span>
+                  <span>↗</span>
+                </a>
               </div>
             </div>
 
-            {/* Cột 3: Tuyển sinh */}
-            <div>
-              <h5 className="text-xs font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#e45318] pl-2">
-                Tuyển sinh 2026
-              </h5>
-              <ul className="space-y-2">
-                <li>
-                  <a href="#quy-trinh" className="hover:text-white transition-colors">
-                    Phương thức xét tuyển
-                  </a>
-                </li>
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Danh mục ngành đào tạo
-                  </a>
-                </li>
-                <li>
-                  <a href="#faq" className="hover:text-white transition-colors">
-                    Chính sách học bổng
-                  </a>
-                </li>
-                <li>
-                  <a href="#form-dang-ky" className="hover:text-white transition-colors">
-                    Đăng ký tư vấn trực tuyến
-                  </a>
-                </li>
-                <li>
-                  <Link to="/login" className="hover:text-white transition-colors">
-                    Tra cứu kết quả xét tuyển
-                  </Link>
-                </li>
+            {/* Col 2: Khám phá */}
+            <div className="lg:col-span-2">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Khám phá</h4>
+              <ul className="space-y-2.5 text-xs">
+                <li><a className="hover:text-white transition-colors" href="#vi-sao-phenikaa">Về Đại học Nguyễn Trãi</a></li>
+                <li><a className="hover:text-white transition-colors" href="#nganh-hoc">Đào tạo và ngành học</a></li>
+                <li><a className="hover:text-white transition-colors" href="#trai-nghiem">Khoa học và công nghệ</a></li>
+                <li><a className="hover:text-white transition-colors" href="#campus-life">Đời sống sinh viên</a></li>
               </ul>
             </div>
 
-            {/* Cột 4: Ngành thế mạnh */}
-            <div>
-              <h5 className="text-xs font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#e45318] pl-2">
-                Khối ngành nổi bật
-              </h5>
-              <ul className="space-y-2">
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Công nghệ thông tin & AI
-                  </a>
-                </li>
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Kỹ thuật vi mạch bán dẫn
-                  </a>
-                </li>
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Thiết kế đồ họa & Nội thất
-                  </a>
-                </li>
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Quản trị kinh doanh số
-                  </a>
-                </li>
-                <li>
-                  <a href="#nganh-dao-tao" className="hover:text-white transition-colors">
-                    Ngôn ngữ Hàn - Nhật - Anh
-                  </a>
-                </li>
+            {/* Col 3: Dành cho thí sinh */}
+            <div className="lg:col-span-3">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Dành cho thí sinh</h4>
+              <ul className="space-y-2.5 text-xs">
+                <li><a className="hover:text-white transition-colors" href="#xet-tuyen">Thông tin tuyển sinh</a></li>
+                <li><a className="hover:text-white transition-colors" href="#xet-tuyen">Hướng dẫn xét tuyển</a></li>
+                <li><a className="hover:text-white transition-colors" href="#faq">Học phí và học bổng</a></li>
+                <li><a className="hover:text-white transition-colors" href="#form-dang-ky">Đăng ký tư vấn</a></li>
               </ul>
             </div>
 
-            {/* Cột 5: Liên kết nhanh */}
-            <div>
-              <h5 className="text-xs font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#e45318] pl-2">
-                Liên kết trường
-              </h5>
-              <ul className="space-y-2">
-                <li>
-                  <Link to="/" className="text-orange-400 hover:text-orange-300 font-bold transition-colors">
-                    Trang chủ Đại học Nguyễn Trãi ↗
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/login" className="hover:text-white transition-colors">
-                    Cổng sinh viên SmartEdu
-                  </Link>
-                </li>
-                <li>
-                  <a href="https://ntu-hn.edu.vn" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">
-                    Cổng thông tin điện tử NTU
-                  </a>
-                </li>
-                <li>
-                  <a href="#faq" className="hover:text-white transition-colors">
-                    Hỏi đáp thường gặp FAQ
-                  </a>
-                </li>
+            {/* Col 4: Kết nối chính thức */}
+            <div className="lg:col-span-3">
+              <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Kết nối chính thức</h4>
+              <ul className="space-y-2.5 text-xs">
+                <li><a className="hover:text-white transition-colors" href="https://ntu-hn.edu.vn" target="_blank" rel="noreferrer">ntu-hn.edu.vn</a></li>
+                <li><a className="hover:text-white transition-colors" href="https://tuyensinh.ntu-hn.edu.vn" target="_blank" rel="noreferrer">tuyensinh.ntu-hn.edu.vn</a></li>
+                <li><a className="hover:text-white transition-colors flex items-center gap-1" href="#footer">Thông tin liên hệ ↗</a></li>
+                <li><a className="hover:text-white transition-colors flex items-center gap-1" href="#footer">Bản đồ đến trường ↗</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-slate-500">
-            <div>
-              © 2026 Trường Đại học Nguyễn Trãi (NTU). Bản quyền thuộc về Ban Tuyển sinh & Truyền thông.
-            </div>
-            <div className="flex gap-4">
-              <a href="#" className="hover:text-slate-400">Điều khoản sử dụng</a>
-              <a href="#" className="hover:text-slate-400">Chính sách bảo mật</a>
-              <Link to="/" className="hover:text-slate-400">Về Trang chủ NTU</Link>
+          {/* Bottom Bar */}
+          <div className="border-t border-slate-900 pt-6 flex flex-col sm:flex-row justify-between items-center text-[11px] text-slate-500 gap-3">
+            <div>© SmartEdu x Đại học Nguyễn Trãi. Thông tin chi tiết được cập nhật trên website chính thức.</div>
+            <div className="flex items-center gap-6">
+              <a className="hover:text-slate-400" href="#footer">Quyền riêng tư</a>
+              <span>•</span>
+              <a className="hover:text-slate-400" href="#footer">Điều khoản sử dụng</a>
             </div>
           </div>
         </div>

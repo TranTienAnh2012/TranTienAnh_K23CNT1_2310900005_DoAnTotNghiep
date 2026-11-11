@@ -1,0 +1,293 @@
+<!DOCTYPE html><html class="h-full" lang="vi" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>SmartEdu - Đăng Nhập Face AI | Đại học Nguyễn Trãi</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Font Awesome Icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<!-- Google Fonts: Plus Jakarta Sans & Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Tailwind Configuration -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0B2356',
+              royal: '#14387C',
+              azure: '#1E4B9E',
+              orange: '#F97316',
+              deepOrange: '#EA580C',
+              cyan: '#06B6D4'
+            }
+          },
+          animation: {
+            'scan-line': 'scan 2.8s ease-in-out infinite',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+          },
+          keyframes: {
+            scan: {
+              '0%, 100%': { top: '8%', opacity: '0.85' },
+              '50%': { top: '88%', opacity: '1' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Styles -->
+<style data-purpose="custom-layout">
+    /* Left Panel Overlay Gradient */
+    .hero-blue-overlay {
+      background: linear-gradient(135deg, rgba(8, 28, 71, 0.94) 0%, rgba(14, 46, 110, 0.88) 50%, rgba(11, 35, 86, 0.95) 100%);
+    }
+
+    /* Biometric Viewfinder Corner Reticles */
+    .reticle-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: #F97316;
+      pointer-events: none;
+    }
+    .reticle-tl { top: 10px; left: 10px; border-top-width: 2.5px; border-left-width: 2.5px; border-top-left-radius: 4px; }
+    .reticle-tr { top: 10px; right: 10px; border-top-width: 2.5px; border-right-width: 2.5px; border-top-right-radius: 4px; }
+    .reticle-bl { bottom: 10px; left: 10px; border-bottom-width: 2.5px; border-left-width: 2.5px; border-bottom-left-radius: 4px; }
+    .reticle-br { bottom: 10px; right: 10px; border-bottom-width: 2.5px; border-right-width: 2.5px; border-bottom-right-radius: 4px; }
+
+    /* Grid overlay for holographic biometric feel */
+    .cyber-grid {
+      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
+    }
+  </style>
+<!-- END: Custom Styles -->
+</head>
+<body class="h-full bg-slate-100 font-sans antialiased text-slate-800 selection:bg-orange-500 selection:text-white">
+<div class="min-h-full flex flex-col lg:flex-row w-full">
+<!-- ========================================== -->
+<!-- NỬA TRÁI (LEFT HERO SECTION ~ 52%)         -->
+<!-- ========================================== -->
+<div class="relative w-full lg:w-[52%] xl:w-[54%] bg-slate-900 flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-14 overflow-hidden min-h-[520px] lg:min-h-screen">
+<!-- Background Image from DataStore: NTU University celebration / campus -->
+<img alt="Đại học Nguyễn Trãi - Sự kiện" class="absolute inset-0 w-full h-full object-cover object-center scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuARYoCPDZs7fVmpYsYoDP0V8E_4OFv4qSVlskdlS85gY4plF4HZLeVlfJ9QKwXZ5w956CJFiUqPhmpUaIGP7_DnyOPzGiiI-tZLRaSa3--3NCC00RZWc9IW0uA-z2mEj7jVL8gdEtz3PZqbwMbx99oUEIbS8X4IS6NmGzjedWuQVIW_r3uv4vjhCmSy_rCQB-Quonv98bNZ8HHvQReL_2pdROcEOWGjcpZ4vi-oDJ2HAOIY9WNm5R2zyA">
+<!-- High-tech deep navy blue gradient overlay matching image 2 -->
+<div class="absolute inset-0 hero-blue-overlay"></div>
+<!-- Tech subtle grid & glow effect -->
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_20%_-20%,rgba(6,182,212,0.18),rgba(255,255,255,0))] pointer-events-none"></div>
+<!-- Top Header / Brand Logo -->
+<div class="relative z-10 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-xl sm:text-2xl shadow-lg ring-1 ring-white/20">
+            F
+          </div>
+<div>
+<div class="text-[11px] font-semibold text-blue-200 uppercase tracking-widest leading-none">HỆ THỐNG</div>
+<div class="text-lg sm:text-xl font-extrabold text-white tracking-wide flex items-center gap-1.5 mt-0.5">
+<span class="">Face Attendance</span>
+
+</div>
+</div>
+</div>
+<!-- Back to university portal badge -->
+<a class="hidden sm:inline-flex items-center gap-1.5 text-xs text-blue-200/90 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full border border-white/15 backdrop-blur-md transition" href="#">
+<i class="fa-solid fa-arrow-left text-[11px] text-orange-400"></i>
+<span class="">Trang chủ NTU</span>
+</a>
+</div>
+<!-- Center Main Headline & Philosophy -->
+<div class="relative z-10 my-auto py-8 lg:py-12 max-w-xl">
+<div class="inline-block text-xs sm:text-sm font-bold uppercase tracking-widest text-blue-300/90 mb-3 border-b-2 border-orange-500/80 pb-1">
+          HỆ THỐNG QUẢN LÝ
+        </div>
+<h1 class="text-3xl sm:text-4xl xl:text-5xl font-extrabold text-white tracking-tight leading-[1.15] mb-4">
+          Nhận diện<br>khuôn mặt
+        </h1>
+<p class="text-sm sm:text-base text-blue-100/85 font-normal leading-relaxed max-w-lg mb-6">
+          Ứng dụng SmartEdu phục vụ công tác đào tạo &amp; khảo thí với độ chính xác cao.
+        </p>
+<blockquote class="italic text-xs sm:text-sm text-blue-200/70 border-l-2 border-blue-400/40 pl-3">
+          "Nơi thực hiện ước mơ của thầy và trò"
+        </blockquote>
+</div>
+<!-- Bottom Glassmorphism Statistics Cards & Academic Footer -->
+<div class="relative z-10 space-y-4 sm:space-y-6">
+<!-- 3 Transparent Metric Cards -->
+<div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+<!-- Card 1 -->
+<div class="bg-white/[0.08] hover:bg-white/[0.12] transition backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-white/15 text-center flex flex-col items-center justify-center shadow-lg">
+<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center mb-1.5 sm:mb-2 text-xs sm:text-sm">
+<i class="fa-solid fa-users"></i>
+</div>
+<div class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">12K+</div>
+<div class="text-[10px] sm:text-xs text-blue-200/80 font-medium">Sinh viên</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white/[0.08] hover:bg-white/[0.12] transition backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-white/15 text-center flex flex-col items-center justify-center shadow-lg">
+<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center mb-1.5 sm:mb-2 text-xs sm:text-sm">
+<i class="fa-regular fa-file-lines"></i>
+</div>
+<div class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">840</div>
+<div class="text-[10px] sm:text-xs text-blue-200/80 font-medium">Kỳ thi</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white/[0.08] hover:bg-white/[0.12] transition backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-white/15 text-center flex flex-col items-center justify-center shadow-lg">
+<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center mb-1.5 sm:mb-2 text-xs sm:text-sm">
+<i class="fa-regular fa-circle-check"></i>
+</div>
+<div class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">99%</div>
+<div class="text-[10px] sm:text-xs text-blue-200/80 font-medium">Chính xác</div>
+</div>
+</div>
+<!-- Left Column Footer Notice -->
+<div class="text-[11px] text-blue-200/60 font-medium flex items-center justify-between pt-1">
+<span class="">Phòng Đào tạo &amp; Khảo thí - NTU © 2026</span>
+<span class="inline-flex items-center gap-1.5 text-emerald-400">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            YOLOv8-Face Active
+          </span>
+</div>
+</div>
+</div>
+<!-- ========================================== -->
+<!-- NỬA PHẢI (RIGHT AUTH / FACE AI SCAN PANEL) -->
+<!-- ========================================== -->
+<div class="w-full lg:w-[48%] xl:w-[46%] bg-white flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-14 overflow-y-auto">
+<!-- Top Content Container -->
+<div class="max-w-md w-full mx-auto my-auto py-4">
+<!-- Title & Subtitle -->
+<div class="text-center mb-6">
+<h2 class="text-2xl sm:text-3xl font-extrabold text-[#0B2356] tracking-tight mb-2">
+            Đăng nhập Face AI
+          </h2>
+<p class="text-xs sm:text-sm text-slate-500 leading-normal font-normal">
+            Chào mừng bạn đến với hệ thống nhận diện khuôn mặt thông minh.
+          </p>
+</div>
+<!-- Segmented Tab Switcher (Matching screenshot tab styles) -->
+<div class="p-1 bg-slate-100 rounded-xl grid grid-cols-2 gap-1 mb-5 border border-slate-200 text-xs sm:text-sm font-semibold">
+<a class="py-2.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2" href="#">
+<i class="fa-regular fa-user text-slate-500"></i>
+<span class="">Tài khoản</span>
+</a>
+<button class="py-2.5 px-3 rounded-lg bg-white text-[#0B2356] shadow-sm border border-slate-200/80 flex items-center justify-center gap-2 cursor-default font-bold" type="button">
+<i class="fa-solid fa-camera text-orange-500"></i>
+<span class="">Khuôn mặt</span>
+</button>
+</div>
+<!-- Face Biometric Scanner Viewport Card -->
+<div class="rounded-2xl border border-slate-200 overflow-hidden shadow-sm bg-slate-950 mb-3.5">
+<!-- Simulated Camera Feed Viewfinder -->
+
+<!-- Bottom Telemetry strip -->
+<div class="bg-slate-900 px-3.5 py-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+<span class=""><i class="fa-solid fa-ruler-horizontal text-slate-500 mr-1"></i> Khoảng cách: <strong class="text-slate-200">~50cm</strong></span>
+<span class=""><i class="fa-solid fa-sun text-amber-400 mr-1"></i> Ánh sáng: <strong class="text-emerald-400">Tối ưu</strong></span>
+<span class=""><i class="fa-solid fa-shield-halved text-cyan-400 mr-1"></i> Chống giả mạo: <strong class="text-cyan-300">Bật</strong></span>
+</div>
+</div>
+<!-- Instructional Guidance -->
+<div class="flex items-start gap-2 bg-blue-50/80 text-blue-900 p-2.5 rounded-xl border border-blue-100 text-xs mb-4">
+<i class="fa-solid fa-circle-info text-blue-600 mt-0.5 text-sm"></i>
+<p class="leading-relaxed text-[11px] sm:text-xs">
+            Vui lòng nhìn thẳng camera, không đeo kính râm hoặc khẩu trang. Giữ đầu trong khung ngắm tròn.
+          </p>
+</div>
+<!-- Action Controls -->
+<div class="space-y-2.5 mb-5">
+<!-- Primary Trigger Button (Matches login primary CTA style) -->
+<button class="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm tracking-wide bg-gradient-to-r from-orange-600 via-brand-orange to-amber-500 hover:from-orange-700 hover:to-orange-600 shadow-md shadow-orange-500/20 active:scale-[0.99] transition duration-150 flex items-center justify-center gap-2" data-purpose="btn-scan-trigger" type="button">
+<i class="fa-solid fa-face-viewfinder text-base"></i>
+<span class="">BẮT ĐẦU QUÉT KHUÔN MẶT</span>
+</button>
+<!-- Secondary Actions -->
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition" type="button">
+<i class="fa-solid fa-rotate-right text-slate-500"></i>
+<span class="">Chụp lại</span>
+</button>
+<button class="py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition" type="button">
+<i class="fa-solid fa-camera-rotate text-slate-500"></i>
+<span class="">Đổi Camera</span>
+</button>
+</div>
+</div>
+<!-- Divider HOẶC -->
+<div class="relative flex items-center justify-center my-4">
+<div class="border-t border-slate-200 w-full"></div>
+<span class="bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider absolute">HOẶC</span>
+</div>
+<!-- Alternative Auth Link Button -->
+<a class="w-full py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition mb-4 shadow-sm" href="#">
+<i class="fa-solid fa-key text-slate-500"></i>
+<span class="">Đăng nhập bằng Mật khẩu &amp; Tài khoản</span>
+</a>
+<!-- Fast Role Testing Strip -->
+<div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+<div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+<span class="">Demo tài khoản mẫu:</span>
+<span class="text-[10px] text-slate-400 lowercase font-normal">chọn để thử</span>
+</div>
+<div class="grid grid-cols-4 gap-1.5">
+<button class="px-1.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-orange-500 hover:text-orange-600 text-slate-700 text-[10px] font-semibold flex flex-col items-center gap-0.5 transition shadow-2xs" type="button">
+<i class="fa-solid fa-user-shield text-slate-400 text-xs"></i>
+<span class="">Admin</span>
+</button>
+<button class="px-1.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-orange-500 hover:text-orange-600 text-slate-700 text-[10px] font-semibold flex flex-col items-center gap-0.5 transition shadow-2xs" type="button">
+<i class="fa-solid fa-chalkboard-user text-slate-400 text-xs"></i>
+<span class="">QL Khoa</span>
+</button>
+<button class="px-1.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-orange-500 hover:text-orange-600 text-slate-700 text-[10px] font-semibold flex flex-col items-center gap-0.5 transition shadow-2xs" type="button">
+<i class="fa-solid fa-user-tie text-slate-400 text-xs"></i>
+<span class="">Giảng viên</span>
+</button>
+<button class="px-1.5 py-1.5 rounded-lg bg-orange-50 border border-orange-300 text-orange-600 text-[10px] font-bold flex flex-col items-center gap-0.5 transition shadow-2xs" type="button">
+<i class="fa-solid fa-graduation-cap text-orange-500 text-xs"></i>
+<span class="">Sinh viên</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Right Column Bottom Support Line (Matching Image 2 footer format) -->
+<div class="text-center text-xs text-slate-500 pt-3">
+        Chưa có tài khoản quản trị? <a class="text-[#0B2356] font-semibold hover:text-orange-600 hover:underline" href="#">Liên hệ Phòng Đào tạo (Đăng ký)</a>
+</div>
+</div>
+</div>
+<!-- Interactive script for simulated capture -->
+<script data-purpose="biometric-interaction">
+    document.addEventListener('DOMContentLoaded', () => {
+      const scanButton = document.querySelector('[data-purpose="btn-scan-trigger"]');
+      if (scanButton) {
+        scanButton.addEventListener('click', () => {
+          scanButton.disabled = true;
+          scanButton.innerHTML = `
+            <i class="fa-solid fa-circle-notch fa-spin text-base"></i>
+            <span>ĐANG ĐỐI CHIẾU KHUÔN MẶT VỚI CSDL...</span>
+          `;
+          scanButton.classList.add('opacity-90');
+
+          setTimeout(() => {
+            scanButton.innerHTML = `
+              <i class="fa-solid fa-circle-check text-base text-emerald-200"></i>
+              <span>XÁC THỰC THÀNH CÔNG! ĐANG VÀO HỆ THỐNG...</span>
+            `;
+            scanButton.classList.remove('from-orange-600', 'via-brand-orange', 'to-amber-500');
+            scanButton.classList.add('bg-emerald-600');
+          }, 1800);
+        });
+      }
+    });
+  </script>
+
+
+</body></html>

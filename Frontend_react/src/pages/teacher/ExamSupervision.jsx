@@ -254,34 +254,34 @@ export default function ExamSupervision() {
       {/* Bảng danh sách thí sinh */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[11px] tracking-wider whitespace-nowrap">
-                <th className="py-3 px-4">SBD</th>
-                <th className="py-3 px-4">Thí Sinh</th>
-                <th className="py-3 px-4">Lớp Sinh Hoạt</th>
-                <th className="py-3 px-4">Vị Trí Ngồi</th>
-                <th className="py-3 px-4">Xác Thực FaceAI</th>
-                <th className="py-3 px-4">Thời Gian</th>
-                <th className="py-3 px-4">Trạng Thái</th>
-                <th className="py-3 px-4 text-right">Xử Lý Giám Thị</th>
+                <th className="py-2.5 px-2.5 text-center w-12">SBD</th>
+                <th className="py-2.5 px-3">Thí Sinh</th>
+                <th className="py-2.5 px-2.5">Lớp Sinh Hoạt</th>
+                <th className="py-2.5 px-2.5">Vị Trí Ngồi</th>
+                <th className="py-2.5 px-2.5">Xác Thực FaceAI</th>
+                <th className="py-2.5 px-2.5">Thời Gian</th>
+                <th className="py-2.5 px-2.5">Trạng Thái</th>
+                <th className="py-2.5 px-3 text-center sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Xử Lý Giám Thị</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-slate-400">
-                    <div className="inline-block animate-spin rounded-full h-7 w-7 border-4 border-purple-500 border-t-transparent"></div>
+                  <td colSpan="8" className="py-8 text-center text-slate-400">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-purple-500 border-t-transparent"></div>
                     <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách phòng thi...</p>
                   </td>
                 </tr>
               ) : filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-slate-400">
-                    <Users className="mx-auto mb-2 opacity-30" size={36} />
-                    <p className="text-sm font-semibold text-slate-600">Không tìm thấy thí sinh nào phù hợp</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
+                  <td colSpan="8" className="py-8 text-center text-slate-400">
+                    <Users className="mx-auto mb-2 opacity-30" size={32} />
+                    <p className="text-xs font-semibold text-slate-600">Không tìm thấy thí sinh nào phù hợp</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
                   </td>
                 </tr>
               ) : (
@@ -290,89 +290,89 @@ export default function ExamSupervision() {
                   const isSuspicious = c.trang_thai === 'suspicious';
 
                   return (
-                    <tr key={c.sinh_vien_id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={c.sinh_vien_id} className="hover:bg-slate-50/70 transition-colors group">
                       {/* SBD */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 text-xs">
+                      <td className="py-2 px-2.5 text-center whitespace-nowrap">
+                        <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-xs">
                           {c.so_bao_danh || '---'}
                         </span>
                       </td>
 
                       {/* Họ tên & Mã SV */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
                             {c.ho_ten ? c.ho_ten.charAt(0).toUpperCase() : 'S'}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900">{c.ho_ten}</div>
-                            <div className="text-[11px] font-mono text-slate-400">{c.ma_sv}</div>
+                            <div className="font-bold text-slate-900 truncate max-w-[140px]">{c.ho_ten}</div>
+                            <div className="text-[10px] font-mono text-slate-400">{c.ma_sv}</div>
                           </div>
                         </div>
                       </td>
 
                       {/* Lớp */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 font-medium">
+                      <td className="py-2 px-2.5 whitespace-nowrap text-slate-700 font-medium text-xs">
                         {c.ten_lop || 'Chưa gán'}
                       </td>
 
                       {/* Vị trí ngồi */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
                           {c.vi_tri_ngoi || 'Bàn ' + (c.so_bao_danh || '#')}
                         </span>
                       </td>
 
                       {/* Ảnh Check-in FaceAI */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
                         {c.captured_image_url ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <img
                               src={`http://localhost:5000${c.captured_image_url}`}
                               alt="Webcam capture"
-                              className="w-10 h-10 rounded-lg object-cover border border-slate-200 shadow-sm"
+                              className="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm"
                             />
                             {c.similarity_score && (
-                              <span className="text-xs font-bold text-blue-600 font-mono">
+                              <span className="text-[11px] font-bold text-blue-600 font-mono">
                                 {(c.similarity_score * 100).toFixed(0)}%
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 italic flex items-center gap-1">
-                            <Camera size={13} /> Chưa có ảnh
+                          <span className="text-[11px] text-slate-400 italic flex items-center gap-1">
+                            <Camera size={12} /> Chưa có
                           </span>
                         )}
                       </td>
 
                       {/* Thời gian */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 font-mono">
+                      <td className="py-2 px-2.5 whitespace-nowrap text-[11px] text-slate-600 font-mono">
                         {c.thoi_gian_checkin || '---'}
                       </td>
 
                       {/* Trạng thái */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
                         {isCheckin ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 size={12} /> Đã vào phòng
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 size={11} /> Đã vào phòng
                           </span>
                         ) : isSuspicious ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
-                            <ShieldAlert size={12} /> Nghi vấn (Sai mặt)
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
+                            <ShieldAlert size={11} /> Nghi vấn
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                             Chưa vào
                           </span>
                         )}
                       </td>
 
                       {/* Xử lý nhanh */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-2 px-3 whitespace-nowrap text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => handleUpdateStatus(c.sinh_vien_id, 'checkin')}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                               isCheckin
                                 ? 'bg-emerald-600 text-white shadow-sm'
                                 : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -383,7 +383,7 @@ export default function ExamSupervision() {
                           </button>
                           <button
                             onClick={() => handleUpdateStatus(c.sinh_vien_id, 'suspicious')}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                               isSuspicious
                                 ? 'bg-rose-600 text-white shadow-sm'
                                 : 'bg-rose-50 text-rose-700 hover:bg-rose-100'

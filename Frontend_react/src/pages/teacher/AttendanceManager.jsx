@@ -260,33 +260,33 @@ export default function AttendanceManager() {
       {/* Bảng danh sách sinh viên */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[11px] tracking-wider whitespace-nowrap">
-                <th className="py-3 px-4">Sinh Viên</th>
-                <th className="py-3 px-4">Lớp Sinh Hoạt</th>
-                <th className="py-3 px-4">Ảnh Điểm Danh (AI)</th>
-                <th className="py-3 px-4">Thời Gian</th>
-                <th className="py-3 px-4">Phương Thức</th>
-                <th className="py-3 px-4">Trạng Thái</th>
-                <th className="py-3 px-4 text-right">Duyệt Thủ Công (Override)</th>
+                <th className="py-2.5 px-3">Sinh Viên</th>
+                <th className="py-2.5 px-2.5">Lớp Sinh Hoạt</th>
+                <th className="py-2.5 px-2.5">Ảnh Điểm Danh</th>
+                <th className="py-2.5 px-2.5">Thời Gian</th>
+                <th className="py-2.5 px-2.5">Phương Thức</th>
+                <th className="py-2.5 px-2.5">Trạng Thái</th>
+                <th className="py-2.5 px-3 text-center sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Duyệt Thủ Công (Override)</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">
-                    <div className="inline-block animate-spin rounded-full h-7 w-7 border-4 border-blue-500 border-t-transparent"></div>
+                  <td colSpan="7" className="py-8 text-center text-slate-400">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-blue-500 border-t-transparent"></div>
                     <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách sinh viên...</p>
                   </td>
                 </tr>
               ) : filteredAttendees.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">
-                    <Users className="mx-auto mb-2 opacity-30" size={36} />
-                    <p className="text-sm font-semibold text-slate-600">Không tìm thấy sinh viên nào phù hợp</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
+                  <td colSpan="7" className="py-8 text-center text-slate-400">
+                    <Users className="mx-auto mb-2 opacity-30" size={32} />
+                    <p className="text-xs font-semibold text-slate-600">Không tìm thấy sinh viên nào phù hợp</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
                   </td>
                 </tr>
               ) : (
@@ -296,89 +296,89 @@ export default function AttendanceManager() {
                   const isAbsent = r.trang_thai === 'Absent' || !r.trang_thai;
 
                   return (
-                    <tr key={r.sinh_vien_id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={r.sinh_vien_id} className="hover:bg-slate-50/70 transition-colors group">
                       {/* Sinh viên */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
                             {r.ho_ten ? r.ho_ten.charAt(0).toUpperCase() : 'S'}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900">{r.ho_ten}</div>
-                            <div className="text-[11px] font-mono text-slate-400">{r.ma_sv}</div>
+                            <div className="font-bold text-slate-900 truncate max-w-[140px]">{r.ho_ten}</div>
+                            <div className="text-[10px] font-mono text-slate-400">{r.ma_sv}</div>
                           </div>
                         </div>
                       </td>
 
                       {/* Lớp */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 font-semibold">
+                      <td className="py-2 px-2.5 whitespace-nowrap text-slate-700 font-semibold text-xs">
                         {r.ten_lop || 'Chưa gán'}
                       </td>
 
                       {/* Ảnh AI */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
                         {r.captured_image_url ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <img
                               src={`http://localhost:5000${r.captured_image_url}`}
                               alt="Check-in AI"
-                              className="w-10 h-10 rounded-lg object-cover border border-slate-200 shadow-sm"
+                              className="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm"
                             />
                             {r.similarity_score && (
-                              <span className="text-xs font-bold text-blue-600 font-mono">
+                              <span className="text-[11px] font-bold text-blue-600 font-mono">
                                 {(r.similarity_score * 100).toFixed(0)}%
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 italic flex items-center gap-1">
-                            <Camera size={13} /> Chưa có ảnh
+                          <span className="text-[11px] text-slate-400 italic flex items-center gap-1">
+                            <Camera size={12} /> Chưa có
                           </span>
                         )}
                       </td>
 
                       {/* Thời gian */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 font-mono">
+                      <td className="py-2 px-2.5 whitespace-nowrap text-[11px] text-slate-600 font-mono">
                         {r.thoi_gian_checkin || '---'}
                       </td>
 
                       {/* Phương thức */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                             r.phuong_thuc === 'FaceAI'
                               ? 'bg-blue-50 text-blue-700 border-blue-200'
                               : 'bg-slate-100 text-slate-600 border-slate-200'
                           }`}
                         >
-                          <Sparkles size={11} />
-                          {r.phuong_thuc === 'FaceAI' ? 'FaceAI + GPS' : 'Giảng viên sửa'}
+                          <Sparkles size={10} />
+                          {r.phuong_thuc === 'FaceAI' ? 'FaceAI' : 'Thủ công'}
                         </span>
                       </td>
 
                       {/* Trạng thái */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2 px-2.5 whitespace-nowrap">
                         {isPresent ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 size={12} /> Có mặt
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 size={11} /> Có mặt
                           </span>
                         ) : isLate ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            <Clock size={12} /> Đi muộn
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <Clock size={11} /> Muộn
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                            <XCircle size={12} /> Vắng mặt
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <XCircle size={11} /> Vắng
                           </span>
                         )}
                       </td>
 
                       {/* Nút override */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-2 px-3 whitespace-nowrap text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => handleManualOverride(r.sinh_vien_id, 'Present')}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                               isPresent
                                 ? 'bg-emerald-600 text-white shadow-sm'
                                 : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -389,7 +389,7 @@ export default function AttendanceManager() {
                           </button>
                           <button
                             onClick={() => handleManualOverride(r.sinh_vien_id, 'Late')}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                               isLate
                                 ? 'bg-amber-600 text-white shadow-sm'
                                 : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -400,7 +400,7 @@ export default function AttendanceManager() {
                           </button>
                           <button
                             onClick={() => handleManualOverride(r.sinh_vien_id, 'Absent')}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                               isAbsent
                                 ? 'bg-rose-600 text-white shadow-sm'
                                 : 'bg-rose-50 text-rose-700 hover:bg-rose-100'

@@ -239,54 +239,65 @@ export default function TeacherDashboard() {
 
   return (
     <div className="space-y-6 w-full animate-in fade-in duration-300 pb-12">
-      {/* 1. THANH TIÊU ĐỀ TRANG CLEAN & CHUẨN NGHIỆP VỤ */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <div className="text-xs font-semibold text-slate-500 mb-0.5">
-            {currentTime.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            Bàn Làm Việc Giảng Viên
-            {profile.ten_khoa && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold border border-blue-200">
-                {profile.ten_khoa}
+      {/* 1. HERO TOP BANNER */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 md:p-8 text-white shadow-xl border border-slate-800">
+        <div className="absolute -right-16 -top-16 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-sky-300 backdrop-blur-md border border-white/10">
+                <GraduationCap size={13} className="text-sky-400" />
+                Bàn Làm Việc Giảng Viên
               </span>
-            )}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Chào mừng Thầy/Cô <strong className="text-slate-800">{profile.ho_ten || user?.username}</strong>
-            {profile.ma_gv && <> • Mã GV: <span className="font-mono font-bold text-slate-700">{profile.ma_gv}</span></>}
-            {profile.hoc_vi && <> • {profile.hoc_vi}</>}
-          </p>
-        </div>
+              {profile.ten_khoa && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  {profile.ten_khoa}
+                </span>
+              )}
+            </div>
 
-        {/* Nút hành động nhanh bên phải */}
-        <div className="flex items-center flex-wrap gap-2.5">
-          {/* <button
-            type="button"
-            onClick={() => handleStartAttendance()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all cursor-pointer"
-          >
-            <Play size={14} className="fill-white" />
-            <span>Mở Camera Điểm Danh Ngay</span>
-          </button> */}
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+              Chào mừng, {profile.ho_ten || user?.username}!
+            </h1>
+            <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+              Quản lý lịch giảng dạy theo thời khóa biểu, điểm danh lớp học bằng công nghệ Face AI kết hợp định vị GPS và theo dõi tiến độ chuyên cần của sinh viên.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-400">
+              {profile.ma_gv && <span>Mã GV: <strong className="text-slate-200 font-mono">{profile.ma_gv}</strong></span>}
+              {profile.hoc_vi && <><span>•</span><span>Học vị: <strong className="text-slate-200">{profile.hoc_vi}</strong></span></>}
+            </div>
+          </div>
 
-          <Link
-            to="/teacher/schedule"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs border border-slate-200 shadow-2xs transition-colors"
-          >
-            <CalendarDays size={14} className="text-blue-600" />
-            <span>Lịch Dạy & Timeline</span>
-          </Link>
+          {/* Quick Actions & Live Time */}
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
+            <div className="text-xs font-mono text-slate-300 flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+              <Clock size={14} className="text-sky-400" />
+              <span>{currentTime.toLocaleTimeString('vi-VN')}</span>
+              <span className="opacity-40">|</span>
+              <span>{currentTime.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+            </div>
 
-          <button
-            onClick={() => loadDashboardData(true)}
-            disabled={refreshing || loading}
-            title="Đồng bộ dữ liệu"
-            className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors shrink-0 cursor-pointer"
-          >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin text-blue-600' : ''} />
-          </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => loadDashboardData(true)}
+                disabled={refreshing || loading}
+                title="Đồng bộ dữ liệu"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-md transition cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                <span>Làm mới</span>
+              </button>
+              <Link
+                to="/teacher/schedule"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition"
+              >
+                <CalendarDays size={14} />
+                <span>Thời khóa biểu</span>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 

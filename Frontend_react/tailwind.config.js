@@ -8,6 +8,16 @@ export default {
     extend: {
       colors: {
         brand: {
+          orange: '#E85A2A',
+          orangeHover: '#d44e20',
+          navy: '#0b192e',
+          navyDark: '#071223',
+          navyLight: '#142744',
+          grayBg: '#F8F9FA',
+          grayLight: '#F3F4F6',
+          grayBorder: '#E5E7EB',
+          textPrimary: '#1F2937',
+          textMuted: '#6B7280',
           50: '#eff6ff',
           100: '#dbeafe',
           200: '#bfdbfe',

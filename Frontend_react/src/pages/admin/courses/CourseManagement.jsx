@@ -377,8 +377,9 @@ export default function CourseManagement() {
     },
     {
       header: 'Thao tác',
+      width: '150px',
       render: (row) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
           <button
             onClick={() => {
               setSelectedCourse(row);
@@ -386,51 +387,38 @@ export default function CourseManagement() {
               handleSelectCourse(row);
               setIsEnrollModalOpen(true);
             }}
-            title="Thêm / Ghi danh sinh viên vào lớp học phần này"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+            title="Thêm / Ghi danh sinh viên"
+            className="p-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
           >
             <UserPlus size={13} />
-            <span>+ Thêm SV</span>
           </button>
           <button
             onClick={() => navigate(`/admin/schedules?courseId=${row.id}`)}
-            title="Mở bảng Lịch học & Buổi học của lớp này"
-            style={{
-              border: 'none',
-              background: '#eff6ff',
-              color: '#2563eb',
-              padding: '6px 10px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
+            title="Lịch học & Buổi học"
+            className="p-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
           >
-            <Calendar size={13} /> Lịch học →
+            <Calendar size={13} />
           </button>
           <button
             onClick={() => setDetailCourse(row)}
             title="Chi tiết"
-            style={{ border: 'none', background: '#f1f5f9', color: '#334155', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
           >
-            <Eye size={14} />
+            <Eye size={13} />
           </button>
           <button
             onClick={() => setEditCourse(row)}
             title="Chỉnh sửa"
-            style={{ border: 'none', background: '#eff6ff', color: '#2563eb', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            className="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors cursor-pointer"
           >
-            <Edit2 size={14} />
+            <Edit2 size={13} />
           </button>
           <button
             onClick={() => setDeleteCourse(row)}
             title="Xóa lớp học phần"
-            style={{ border: 'none', background: '#fef2f2', color: '#dc2626', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            className="p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors cursor-pointer"
           >
-            <Trash2 size={14} />
+            <Trash2 size={13} />
           </button>
         </div>
       )

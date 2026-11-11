@@ -1,4 +1,5 @@
 const { pool } = require('../../config/db');
+const config = require('../../config/env');
 const gpsService = require('../../services/gpsService');
 const faceAiService = require('../../services/faceAiService');
 const sharedQueryService = require('../../services/sharedQueryService');
@@ -181,6 +182,19 @@ const studentAttendanceController = {
         success: false,
         message: 'Lỗi trong quá trình điểm danh: ' + error.message
       });
+    }
+  },
+
+  // Lấy cấu hình GPS giảng đường phục vụ đối soát
+  async getGpsConfig(req, res) {
+    try {
+      const location = gpsService.getCampusLocation();
+      return res.status(200).json({
+        success: true,
+        data: location
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
     }
   }
 };

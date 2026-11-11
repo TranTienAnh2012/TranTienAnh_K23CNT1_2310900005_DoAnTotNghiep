@@ -1039,80 +1039,80 @@ export default function TuitionManagement() {
                   </div>
 
                   {/* Bảng sinh viên (Mỗi sinh viên 1 dòng duy nhất) */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider">
-                          <th className="py-3 px-3 text-center w-12">STT</th>
-                          <th className="py-3 px-3">MSSV</th>
-                          <th className="py-3 px-4">Họ và tên</th>
-                          <th className="py-3 px-3 text-center">Số khoản thu</th>
-                          <th className="py-3 px-3 text-right">Tổng phải nộp</th>
-                          <th className="py-3 px-3 text-right">Tổng miễn giảm</th>
-                          <th className="py-3 px-3 text-right">Tổng đã nộp</th>
-                          <th className="py-3 px-3 text-right">Tổng còn nợ</th>
-                          <th className="py-3 px-3 text-center">Tình trạng nộp</th>
-                          <th className="py-3 px-3 text-center">Thao tác</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {paginatedStudents.length === 0 ? (
-                          <tr>
-                            <td colSpan={10} className="py-10 text-center text-slate-400">
-                              Không có sinh viên nào phù hợp với bộ lọc trong lớp này.
-                            </td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs table-auto">
+                        <thead>
+                          <tr className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                            <th className="py-2.5 px-2 text-center w-10">STT</th>
+                            <th className="py-2.5 px-2.5">MSSV</th>
+                            <th className="py-2.5 px-3">Họ và tên</th>
+                            <th className="py-2.5 px-2 text-center">Số khoản</th>
+                            <th className="py-2.5 px-2.5 text-right">Phải nộp</th>
+                            <th className="py-2.5 px-2 text-right">Miễn giảm</th>
+                            <th className="py-2.5 px-2.5 text-right">Đã nộp</th>
+                            <th className="py-2.5 px-2.5 text-right">Còn nợ</th>
+                            <th className="py-2.5 px-2.5 text-center">Tình trạng</th>
+                            <th className="py-2.5 px-2.5 text-center sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Thao tác</th>
                           </tr>
-                        ) : (
-                          paginatedStudents.map((sv, idx) => (
-                            <tr key={sv.sinh_vien_id} className="hover:bg-slate-50/70 transition">
-                              <td className="py-3 px-3 text-center text-slate-500 font-medium">
-                                {(currentPage - 1) * pageSize + idx + 1}
-                              </td>
-                              <td className="py-3 px-3 font-bold text-sky-700">{sv.ma_sv}</td>
-                              <td className="py-3 px-4 font-bold text-slate-900">{sv.ho_ten}</td>
-                              <td className="py-3 px-3 text-center text-slate-600 font-medium">
-                                <span className="bg-slate-100 px-2 py-0.5 rounded font-semibold text-slate-700">
-                                  {sv.so_khoan_thu} khoản thu
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 text-right font-semibold text-slate-900">
-                                {formatNumber(sv.tong_phai_nop)}
-                              </td>
-                              <td className="py-3 px-3 text-right font-semibold text-amber-600">
-                                {sv.tong_mien_giam > 0 ? formatNumber(sv.tong_mien_giam) : '0'}
-                              </td>
-                              <td className="py-3 px-3 text-right font-bold text-emerald-600">
-                                {formatNumber(sv.tong_da_nop)}
-                              </td>
-                              <td className="py-3 px-3 text-right font-bold text-rose-600">
-                                {sv.tong_con_no > 0 ? formatNumber(sv.tong_con_no) : '0'}
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                {sv.tong_con_no === 0 ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    <span>Đã nộp đủ</span>
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                    <AlertTriangle className="w-3 h-3" />
-                                    <span>Còn nợ {formatVND(sv.tong_con_no)}</span>
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <button
-                                  onClick={() => setSelectedDrillStudentId(sv.sinh_vien_id)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-sm transition cursor-pointer"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>Xem chi tiết học phí</span>
-                                </button>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {paginatedStudents.length === 0 ? (
+                            <tr>
+                              <td colSpan={10} className="py-10 text-center text-slate-400">
+                                Không có sinh viên nào phù hợp với bộ lọc trong lớp này.
                               </td>
                             </tr>
-                          ))
-                        )}
-                      </tbody>
+                          ) : (
+                            paginatedStudents.map((sv, idx) => (
+                              <tr key={sv.sinh_vien_id} className="hover:bg-slate-50/70 transition group">
+                                <td className="py-2 px-2 text-center text-slate-500 font-medium">
+                                  {(currentPage - 1) * pageSize + idx + 1}
+                                </td>
+                                <td className="py-2 px-2.5 font-bold text-sky-700 whitespace-nowrap">{sv.ma_sv}</td>
+                                <td className="py-2 px-3 font-bold text-slate-900 truncate max-w-[150px]" title={sv.ho_ten}>{sv.ho_ten}</td>
+                                <td className="py-2 px-2 text-center text-slate-600 font-medium">
+                                  <span className="bg-slate-100 px-1.5 py-0.5 rounded text-[11px] font-semibold text-slate-700">
+                                    {sv.so_khoan_thu}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-2.5 text-right font-semibold text-slate-900 whitespace-nowrap">
+                                  {formatNumber(sv.tong_phai_nop)}
+                                </td>
+                                <td className="py-2 px-2 text-right font-semibold text-amber-600 whitespace-nowrap">
+                                  {sv.tong_mien_giam > 0 ? formatNumber(sv.tong_mien_giam) : '0'}
+                                </td>
+                                <td className="py-2 px-2.5 text-right font-bold text-emerald-600 whitespace-nowrap">
+                                  {formatNumber(sv.tong_da_nop)}
+                                </td>
+                                <td className="py-2 px-2.5 text-right font-bold text-rose-600 whitespace-nowrap">
+                                  {sv.tong_con_no > 0 ? formatNumber(sv.tong_con_no) : '0'}
+                                </td>
+                                <td className="py-2 px-2.5 text-center whitespace-nowrap">
+                                  {sv.tong_con_no === 0 ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>Đã đủ</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                      <AlertTriangle className="w-3 h-3" />
+                                      <span>Nợ {formatNumber(sv.tong_con_no)}</span>
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-2 px-2.5 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                                  <button
+                                    onClick={() => setSelectedDrillStudentId(sv.sinh_vien_id)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-2xs transition cursor-pointer"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>Chi tiết</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
                     </table>
                   </div>
 

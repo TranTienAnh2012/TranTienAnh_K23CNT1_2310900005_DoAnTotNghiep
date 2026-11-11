@@ -1,0 +1,121 @@
+@startuml SmartEdu_UseCase_TongQuat
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 12
+
+title USE CASE TỔNG QUÁT HỆ THỐNG QUẢN LÝ ĐÀO TẠO & ĐIỂM DANH FACE AI (SMARTEDU)
+
+left to right direction
+
+actor "Quản trị viên\n(Admin)" as Admin
+actor "Giảng viên" as GiangVien
+actor "Sinh viên" as SinhVien
+actor "Quản lý Khoa\n(Trợ lý Khoa)" as QLKhoa
+actor "Hệ thống Face AI\n(DeepFace Engine)" as FaceAI <<System>>
+
+rectangle "Hệ thống SmartEdu" {
+
+  ' Use case chung
+  usecase "Đăng nhập hệ thống" as UC_Login
+  usecase "Đăng ký vector\nkhuôn mặt mẫu" as UC_FaceRegister
+
+  ' Phân hệ Quản trị hệ thống & Học thuật (Admin)
+  package "Quản trị & Đào tạo chung (Admin)" {
+    usecase "Quản lý tài khoản\n& Cấp phát quyền" as UC_QLUsers
+    usecase "Quản lý cơ cấu đào tạo\n(Khoa, Ngành, Lớp, Môn)" as UC_QLAcademic
+    usecase "Quản lý Lớp học phần\n& Lịch buổi học" as UC_QLLHP
+    usecase "Quản lý Ca thi & Phòng thi" as UC_QLExams
+    usecase "Quản lý Biểu phí & Phê duyệt\nthanh toán học phí" as UC_QLTuition
+    usecase "Xem thống kê Dashboard\ntoàn trường" as UC_AdminDashboard
+  }
+
+  ' Phân hệ Quản lý Khoa
+  package "Nghiệp vụ Quản lý Khoa" {
+    usecase "Quản lý hồ sơ\nsinh viên trong Khoa" as UC_QLStudentsFaculty
+    usecase "Quản lý khung CTĐT\n& Cây học phần" as UC_QLCurriculums
+    usecase "Ban hành & theo dõi\nCảnh báo học vụ" as UC_QLWarnings
+    usecase "Phê duyệt Điểm rèn luyện" as UC_QLConduct
+    usecase "Tiếp nhận & phản hồi\ný kiến sinh viên" as UC_QLFeedback
+    usecase "Theo dõi Công nợ học phí\ntheo Khoa" as UC_FacultyTuition
+  }
+
+  ' Phân hệ Giảng viên
+  package "Nghiệp vụ Giảng viên" {
+    usecase "Tra cứu lịch giảng dạy\n& Timeline học phần" as UC_TeacherSchedule
+    usecase "Check-in giảng dạy\nbằng Face AI" as UC_TeacherCheckin
+    usecase "Điểm danh & Duyệt điểm danh\n(Manual Override)" as UC_TeacherAttendance
+    usecase "Giám sát & Xác nhận\nthí sinh ca thi" as UC_TeacherExam
+  }
+
+  ' Phân hệ Sinh viên
+  package "Nghiệp vụ Sinh viên" {
+    usecase "Cập nhật Sơ yếu lý lịch\n& Thân nhân" as UC_StudentResume
+    usecase "Tra cứu Thời khóa biểu\n& Lịch học / thi" as UC_StudentSchedule
+    usecase "Điểm danh buổi học\n(Face AI + GPS)" as UC_StudentAttendance
+    usecase "Check-in phòng thi\n(Face AI)" as UC_StudentExamCheckin
+    usecase "Tra cứu Điểm số\n& Cảnh báo học vụ" as UC_StudentGrades
+    usecase "Tra cứu Học phí & Công nợ" as UC_StudentTuition
+    usecase "Tự đánh giá Điểm rèn luyện" as UC_StudentConduct
+    usecase "Gửi ý kiến phản ánh học vụ" as UC_StudentFeedback
+  }
+
+  ' Dịch vụ AI lõi
+  package "Dịch vụ AI Lõi" {
+    usecase "Nhận diện & So khớp\nkhuôn mặt (Face Verification)" as UC_FaceVerify
+    usecase "Trích xuất vector 512d\n(Face Embedding)" as UC_FaceEmbedding
+  }
+
+}
+
+' Liên kết đăng nhập
+Admin --> UC_Login
+GiangVien --> UC_Login
+SinhVien --> UC_Login
+QLKhoa --> UC_Login
+
+' Liên kết Admin
+Admin --> UC_QLUsers
+Admin --> UC_QLAcademic
+Admin --> UC_QLLHP
+Admin --> UC_QLExams
+Admin --> UC_QLTuition
+Admin --> UC_AdminDashboard
+
+' Liên kết QL Khoa
+QLKhoa --> UC_QLStudentsFaculty
+QLKhoa --> UC_QLCurriculums
+QLKhoa --> UC_QLWarnings
+QLKhoa --> UC_QLConduct
+QLKhoa --> UC_QLFeedback
+QLKhoa --> UC_FacultyTuition
+
+' Liên kết Giảng viên
+GiangVien --> UC_FaceRegister
+GiangVien --> UC_TeacherSchedule
+GiangVien --> UC_TeacherCheckin
+GiangVien --> UC_TeacherAttendance
+GiangVien --> UC_TeacherExam
+
+' Liên kết Sinh viên
+SinhVien --> UC_FaceRegister
+SinhVien --> UC_StudentResume
+SinhVien --> UC_StudentSchedule
+SinhVien --> UC_StudentAttendance
+SinhVien --> UC_StudentExamCheckin
+SinhVien --> UC_StudentGrades
+SinhVien --> UC_StudentTuition
+SinhVien --> UC_StudentConduct
+SinhVien --> UC_StudentFeedback
+
+' Quan hệ AI Service (include)
+UC_FaceRegister ..> UC_FaceEmbedding : <<include>>
+UC_StudentAttendance ..> UC_FaceVerify : <<include>>
+UC_StudentExamCheckin ..> UC_FaceVerify : <<include>>
+UC_TeacherCheckin ..> UC_FaceVerify : <<include>>
+
+UC_FaceVerify --> FaceAI
+UC_FaceEmbedding --> FaceAI
+
+@enduml

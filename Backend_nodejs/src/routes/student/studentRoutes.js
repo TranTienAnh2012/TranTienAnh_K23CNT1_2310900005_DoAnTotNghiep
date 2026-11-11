@@ -37,6 +37,7 @@ router.get('/schedule', scheduleController.getStudentSchedule);
 router.get('/schedule/session/:sessionId/students', scheduleController.getSessionStudentDetails);
 
 // 4. Điểm danh buổi học (Face AI + GPS)
+router.get('/attendance/gps-config', attendanceController.getGpsConfig);
 router.get('/attendance/today', attendanceController.getTodaySessions);
 router.get('/attendance/history', attendanceController.getAttendanceHistory);
 router.post('/attendance/checkin', upload.single('captured_image'), attendanceController.checkinSession);

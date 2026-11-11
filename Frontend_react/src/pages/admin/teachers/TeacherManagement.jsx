@@ -103,8 +103,9 @@ export default function TeacherManagement() {
     {
       header: 'Mã GV',
       accessor: 'ma_gv',
+      width: '90px',
       render: (row) => (
-        <span className="font-mono font-bold text-slate-900 tracking-tight text-xs sm:text-sm">
+        <span className="font-mono font-bold text-slate-900 tracking-tight text-xs">
           {row.ma_gv}
         </span>
       )
@@ -113,13 +114,13 @@ export default function TeacherManagement() {
       header: 'Họ và Tên',
       accessor: 'ho_ten',
       render: (row) => (
-        <div className="flex items-center gap-2.5 min-w-[170px]">
-          <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
+        <div className="flex items-center gap-2 max-w-[170px]">
+          <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
             {row.ho_ten ? row.ho_ten.charAt(0) : 'G'}
           </div>
-          <div>
-            <div className="font-bold text-slate-900 whitespace-nowrap">{row.ho_ten}</div>
-            <div className="text-[11px] text-slate-500 whitespace-nowrap">
+          <div className="min-w-0">
+            <div className="font-bold text-slate-900 text-xs truncate" title={row.ho_ten}>{row.ho_ten}</div>
+            <div className="text-[10px] text-slate-500 truncate">
               Giảng viên cơ hữu
             </div>
           </div>
@@ -130,9 +131,9 @@ export default function TeacherManagement() {
       header: 'Khoa / Bộ môn',
       accessor: 'ten_khoa',
       render: (row) => (
-        <span className="inline-flex items-center gap-1.5 text-xs text-indigo-800 bg-indigo-50 border border-indigo-200/80 px-2.5 py-1 rounded-md font-medium whitespace-nowrap">
-          <Building2 size={13} className="text-indigo-600 shrink-0" />
-          {row.ten_khoa || 'Chưa phân khoa'}
+        <span className="inline-flex items-center gap-1 text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md font-medium max-w-[150px] truncate" title={row.ten_khoa || 'Chưa phân khoa'}>
+          <Building2 size={12} className="text-indigo-600 shrink-0" />
+          <span className="truncate">{row.ten_khoa || 'Chưa phân khoa'}</span>
         </span>
       )
     },
@@ -140,9 +141,9 @@ export default function TeacherManagement() {
       header: 'Email & Tài khoản',
       accessor: 'email',
       render: (row) => (
-        <div className="min-w-[150px]">
-          <div className="text-xs text-slate-700 whitespace-nowrap">{row.email}</div>
-          <div className="text-[11px] text-slate-400 font-mono whitespace-nowrap">
+        <div className="max-w-[160px]">
+          <div className="text-xs text-slate-700 truncate" title={row.email}>{row.email}</div>
+          <div className="text-[10px] text-slate-400 font-mono truncate">
             {row.username ? `@${row.username}` : 'Chưa cấp tài khoản'}
           </div>
         </div>
@@ -150,43 +151,45 @@ export default function TeacherManagement() {
     },
     {
       header: 'Trạng thái',
+      width: '95px',
       render: (row) => (
         <span
-          className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
+          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${
             row.is_active !== false
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : 'bg-rose-50 text-rose-700 border-rose-200'
           }`}
         >
-          {row.is_active !== false ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+          {row.is_active !== false ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
           {row.is_active !== false ? 'Đang công tác' : 'Tạm dừng'}
         </span>
       )
     },
     {
       header: 'Thao tác',
+      width: '90px',
       render: (row) => (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-1">
           <button
             onClick={() => setDetailTeacher(row)}
             title="Xem chi tiết"
-            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <Eye size={15} />
+            <Eye size={13} />
           </button>
           <button
             onClick={() => setEditTeacher(row)}
             title="Chỉnh sửa"
-            className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
           >
-            <Edit2 size={15} />
+            <Edit2 size={13} />
           </button>
           <button
             onClick={() => setDeleteTeacher(row)}
             title="Xóa hồ sơ"
-            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
-            <Trash2 size={15} />
+            <Trash2 size={13} />
           </button>
         </div>
       )

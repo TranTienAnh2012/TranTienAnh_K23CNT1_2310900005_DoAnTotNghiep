@@ -89,6 +89,8 @@ async def verify_face(
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý xác thực khuôn mặt: {str(e)}")
 
 @router.post("/detect-pose")
+@router.post("/face/detect-pose")
+@router.post("/detect_with_identity")
 async def detect_face_pose(file: UploadFile = File(...)):
     """
     Phát hiện góc xoay đầu (Head Pose Yaw/Pitch/Roll) và landmarks thời gian thực phục vụ Biometric HUD

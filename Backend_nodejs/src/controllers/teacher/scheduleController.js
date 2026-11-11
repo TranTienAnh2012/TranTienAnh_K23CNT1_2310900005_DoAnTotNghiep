@@ -48,6 +48,19 @@ const scheduleController = {
         });
       }
 
+      // Đối soát chống trùng lặp khuôn mặt với toàn bộ người dùng khác trong hệ thống
+      const dup = await faceAiService.findDuplicateFace(aiResult.embedding, null, Number(teacherId));
+      if (dup.isDuplicate) {
+        return res.status(409).json({
+          success: false,
+          code: 'FACE_ALREADY_EXISTS',
+          matchedUser: dup.matchedUser,
+          similarity: dup.similarity,
+          threshold: dup.threshold,
+          message: `Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Khuôn mặt này trùng khớp với ${dup.matchedUser.roleLabel}: ${dup.matchedUser.ho_ten} (${dup.matchedUser.user_code}) với độ tương đồng ${dup.similarity}%. Mỗi khuôn mặt chỉ được liên kết với một tài khoản duy nhất!`
+        });
+      }
+
       // 2. Lưu face_embedding (JSON) vào bảng giang_vien (Không ghi đè avatar_url)
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(
@@ -126,7 +139,7 @@ const scheduleController = {
 
       const query = `
         SELECT 
-          bh.id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active,
+          bh.id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active, bh.trang_thai_diem_danh,
           lhp.id AS lop_hoc_phan_id, lhp.ma_lhp, lhp.ten_lhp, lhp.so_luong_toi_da,
           mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
           k.id AS khoa_id, k.ma_khoa, k.ten_khoa,

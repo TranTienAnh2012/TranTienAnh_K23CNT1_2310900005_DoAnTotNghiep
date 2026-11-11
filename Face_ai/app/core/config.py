@@ -41,5 +41,10 @@ class Settings:
     SIMILARITY_THRESHOLD: float = float(os.getenv("SIMILARITY_THRESHOLD", 0.68))
     EMBEDDING_DIM: int = 512
     MIN_FACE_SIZE: int = 50
+    MIN_FACE_RATIO: float = 0.010
+    MIN_BRIGHTNESS: float = 20.0
+    MAX_BRIGHTNESS: float = 245.0
+    MIN_BLUR_SCORE: float = 2.5
+    LIVENESS_THRESHOLD: float = 0.55
 
 settings = Settings()

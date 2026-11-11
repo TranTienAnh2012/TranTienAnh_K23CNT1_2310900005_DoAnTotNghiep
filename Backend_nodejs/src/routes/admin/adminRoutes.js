@@ -28,6 +28,7 @@ router.post('/teachers/:id/register-face', upload.single('avatar'), userControll
 router.delete('/teachers/:id/face', userController.deleteTeacherFace);
 
 // 4. Quản lý Sinh viên & Face AI
+router.post('/face/check-duplicate', upload.single('avatar'), userController.checkDuplicateFace);
 router.get('/students', userController.getAllStudents);
 router.post('/students', userController.createStudent);
 router.put('/students/:id', userController.updateStudent);
@@ -106,5 +107,10 @@ router.post('/tuition', facultyOperationsController.createTuition);
 router.put('/tuition/:id', facultyOperationsController.updateTuition);
 router.put('/tuition/:id/confirm', facultyOperationsController.confirmTuition);
 router.delete('/tuition/:id', facultyOperationsController.deleteTuition);
+
+// 13. Cấu hình Vị trí GPS Giảng đường & Điểm danh
+const settingController = require('../../controllers/admin/settingController');
+router.get('/location-settings', settingController.getLocationSettings);
+router.put('/location-settings', settingController.updateLocationSettings);
 
 module.exports = router;

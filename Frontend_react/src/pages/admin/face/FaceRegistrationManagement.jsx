@@ -27,7 +27,9 @@ import {
   Clock,
   UserX,
   AlertTriangle,
-  Fingerprint
+  Fingerprint,
+  X,
+  ShieldAlert
 } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
 
@@ -179,6 +181,9 @@ export default function FaceRegistrationManagement() {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState(null);
   const [aiQualityResult, setAiQualityResult] = useState(null);
+  const [duplicateModal, setDuplicateModal] = useState(null);
+  const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
+  const isCheckingDuplicateRef = useRef(false);
 
   // Test Verify Tab State (Hai chế độ: Tự động đối soát & Nhấn nút thủ công)
   const [testResult, setTestResult] = useState(null);
@@ -505,7 +510,7 @@ export default function FaceRegistrationManagement() {
     } else if (currentStepIndex === 2) {
       isTargetMet = (pose === 'TURN_RIGHT' || yawDeg <= -12) && yawDeg < -4;
     } else if (currentStepIndex === 3) {
-      isTargetMet = (pose === 'LOOK_UP' || pitchDeg >= 4.5) && pitchDeg > 2.0;
+      isTargetMet = pose === 'LOOK_UP' || pitchDeg >= 2.0;
     } else if (currentStepIndex === 4) {
       isTargetMet = (pose === 'LOOK_DOWN' || pitchDeg <= -6.0) && pitchDeg < -2.0;
     }
@@ -726,7 +731,13 @@ export default function FaceRegistrationManagement() {
 
   // AUTO-CAPTURE ON TARGET HOLD: Giữ cố định 2.5 giây để chụp chuẩn nét
   const handleAutoCaptureEvaluation = (data) => {
-    if (!autoScanEnabledRef.current || !data.face_detected || !data.pose) {
+    if (
+      !autoScanEnabledRef.current ||
+      !data.face_detected ||
+      !data.pose ||
+      isCheckingDuplicateRef.current ||
+      (duplicateModal && duplicateModal.isOpen)
+    ) {
       targetHoldStartTimeRef.current = 0;
       return;
     }
@@ -750,7 +761,7 @@ export default function FaceRegistrationManagement() {
     } else if (currentStepIndex === 2) {
       isTargetMet = (pose === 'TURN_RIGHT' || yawDeg <= -12) && yawDeg < -4;
     } else if (currentStepIndex === 3) {
-      isTargetMet = (pose === 'LOOK_UP' || pitchDeg >= 4.5) && pitchDeg > 2.0;
+      isTargetMet = pose === 'LOOK_UP' || pitchDeg >= 2.0;
     } else if (currentStepIndex === 4) {
       isTargetMet = (pose === 'LOOK_DOWN' || pitchDeg <= -6.0) && pitchDeg < -2.0;
     }
@@ -772,7 +783,7 @@ export default function FaceRegistrationManagement() {
 
   // TRIGGER CAPTURE CURRENT ANGLE SNAPSHOT
   const triggerCaptureCurrentAngle = () => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || isCheckingDuplicateRef.current || (duplicateModal && duplicateModal.isOpen)) return;
     lastCaptureTimeRef.current = Date.now();
     targetHoldStartTimeRef.current = 0;
     const currentStepIndex = activeStepRef.current;
@@ -787,10 +798,76 @@ export default function FaceRegistrationManagement() {
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    canvas.toBlob((blob) => {
+    canvas.toBlob(async (blob) => {
       if (!blob) return;
       const angleKey = ANGLES_CONFIG[currentStepIndex].key;
       const previewUrl = URL.createObjectURL(blob);
+
+      // Nếu là góc đầu tiên (Chính diện - straight, step 0): Thực hiện đối soát chống trùng lặp khuôn mặt ngay lập tức!
+      if (currentStepIndex === 0 && selectedPerson) {
+        isCheckingDuplicateRef.current = true;
+        setIsCheckingDuplicate(true);
+        setNotice({
+          type: 'info',
+          message: '🔍 Đang đối soát vector khuôn mặt trong toàn bộ cơ sở dữ liệu hệ thống...',
+        });
+        try {
+          const fd = new FormData();
+          fd.append('avatar', blob, 'check_face.jpg');
+          fd.append('target_type', activeTab);
+          fd.append('target_id', selectedPerson.id);
+
+          const checkRes = await adminService.checkDuplicateFace(fd);
+          if (checkRes.isDuplicate || !checkRes.success) {
+            setDuplicateModal({
+              isOpen: true,
+              matchedUser: checkRes.matchedUser,
+              similarity: checkRes.similarity,
+              threshold: checkRes.threshold,
+              message: checkRes.message,
+            });
+            setNotice({
+              type: 'error',
+              message: checkRes.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Không thể đăng ký trùng lặp.',
+            });
+            // Reset ảnh chụp, giữ nguyên ở bước 0 không cho chuyển tiếp
+            setCapturedImages({});
+            activeStepRef.current = 0;
+            setActiveStep(0);
+            targetHoldStartTimeRef.current = 0;
+            lastCaptureTimeRef.current = Date.now() + 5000;
+            return;
+          }
+          setNotice({
+            type: 'success',
+            message: '✓ Khuôn mặt hợp lệ, chưa từng đăng ký. Đang chuyển sang góc tiếp theo...',
+          });
+        } catch (err) {
+          const errData = err.response?.data || err.data;
+          if (errData?.isDuplicate || errData?.code === 'FACE_ALREADY_EXISTS') {
+            setDuplicateModal({
+              isOpen: true,
+              matchedUser: errData.matchedUser,
+              similarity: errData.similarity,
+              threshold: errData.threshold,
+              message: errData.message || err.message,
+            });
+          }
+          setNotice({
+            type: 'error',
+            message: `❌ ${errData?.message || err.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống!'}`,
+          });
+          setCapturedImages({});
+          activeStepRef.current = 0;
+          setActiveStep(0);
+          targetHoldStartTimeRef.current = 0;
+          lastCaptureTimeRef.current = Date.now() + 5000;
+          return;
+        } finally {
+          isCheckingDuplicateRef.current = false;
+          setIsCheckingDuplicate(false);
+        }
+      }
 
       setCapturedImages((prev) => ({
         ...prev,
@@ -806,9 +883,59 @@ export default function FaceRegistrationManagement() {
   };
 
   // MANUAL IMAGE UPLOAD FOR ANGLES
-  const handleManualUpload = (key, file) => {
+  const handleManualUpload = async (key, file) => {
     if (!file) return;
     const previewUrl = URL.createObjectURL(file);
+
+    if (key === 'straight' && selectedPerson) {
+      setNotice({
+        type: 'info',
+        message: '🔍 Đang đối soát vector khuôn mặt trong toàn bộ cơ sở dữ liệu hệ thống...',
+      });
+      try {
+        const fd = new FormData();
+        fd.append('avatar', file, file.name);
+        fd.append('target_type', activeTab);
+        fd.append('target_id', selectedPerson.id);
+
+        const checkRes = await adminService.checkDuplicateFace(fd);
+        if (checkRes.isDuplicate || !checkRes.success) {
+          setDuplicateModal({
+            isOpen: true,
+            matchedUser: checkRes.matchedUser,
+            similarity: checkRes.similarity,
+            threshold: checkRes.threshold,
+            message: checkRes.message,
+          });
+          setNotice({
+            type: 'error',
+            message: checkRes.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống! Không thể đăng ký trùng lặp.',
+          });
+          return;
+        }
+        setNotice({
+          type: 'success',
+          message: '✓ Khuôn mặt hợp lệ, chưa từng đăng ký.',
+        });
+      } catch (err) {
+        const errData = err.response?.data || err.data;
+        if (errData?.isDuplicate || errData?.code === 'FACE_ALREADY_EXISTS') {
+          setDuplicateModal({
+            isOpen: true,
+            matchedUser: errData.matchedUser,
+            similarity: errData.similarity,
+            threshold: errData.threshold,
+            message: errData.message || err.message,
+          });
+        }
+        setNotice({
+          type: 'error',
+          message: `❌ ${errData?.message || err.message || 'Dữ liệu vector khuôn mặt đã tồn tại trên hệ thống!'}`,
+        });
+        return;
+      }
+    }
+
     setCapturedImages((prev) => ({
       ...prev,
       [key]: { blob: file, previewUrl },
@@ -881,9 +1008,19 @@ export default function FaceRegistrationManagement() {
         });
       }
     } catch (err) {
+      const errData = err.response?.data || err.data;
+      if (errData?.isDuplicate || errData?.code === 'FACE_ALREADY_EXISTS') {
+        setDuplicateModal({
+          isOpen: true,
+          matchedUser: errData.matchedUser,
+          similarity: errData.similarity,
+          threshold: errData.threshold,
+          message: errData.message || err.message,
+        });
+      }
       setNotice({
         type: 'error',
-        message: 'Lỗi đăng ký: ' + (err.response?.data?.message || err.message),
+        message: 'Lỗi đăng ký: ' + (errData?.message || err.message),
       });
     } finally {
       setSubmitting(false);
@@ -1814,11 +1951,20 @@ export default function FaceRegistrationManagement() {
                       <button
                         type="button"
                         onClick={triggerCaptureCurrentAngle}
-                        disabled={!isCameraActive}
+                        disabled={!isCameraActive || isCheckingDuplicate}
                         className="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-98 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
                       >
-                        <Camera size={16} />
-                        <span>{capturedImages[currentAngleObj.key] ? 'Chụp Lại Góc Này' : 'Chụp Ngay Góc Này'}</span>
+                        {isCheckingDuplicate ? (
+                          <>
+                            <Loader2 size={16} className="spin" />
+                            <span>Đang đối soát vector Face AI...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Camera size={16} />
+                            <span>{capturedImages[currentAngleObj.key] ? 'Chụp Lại Góc Này' : 'Chụp Ngay Góc Này'}</span>
+                          </>
+                        )}
                       </button>
 
                       <div className="flex gap-2">
@@ -2316,6 +2462,95 @@ export default function FaceRegistrationManagement() {
           )}
         </div>
       </div>
+
+      {/* MODAL CẢNH BÁO TRÙNG LẶP KHUÔN MẶT */}
+      {duplicateModal && duplicateModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 w-full max-w-lg overflow-hidden animate-scaleUp">
+            {/* Header */}
+            <div className="p-5 bg-gradient-to-r from-rose-600 to-rose-700 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={24} className="text-white" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base tracking-wide">
+                    CẢNH BÁO TRÙNG LẶP KHUÔN MẶT
+                  </h3>
+                  <p className="text-xs text-rose-100">
+                    Phát hiện khuôn mặt đã tồn tại trong cơ sở dữ liệu Face AI
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDuplicateModal(null)}
+                className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-800 leading-relaxed">
+                <span className="font-bold">⚠️ Quy chế bảo mật sinh trắc học:</span> Khuôn mặt hiện diện trước camera đã được đăng ký cho một tài khoản khác trong hệ thống. Một khuôn mặt <b>chỉ được gán cho duy nhất 1 tài khoản</b> (sinh viên hoặc giảng viên).
+              </div>
+
+              {duplicateModal.matchedUser && (
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Thông tin tài khoản bị trùng khớp:
+                  </div>
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-xl bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-lg flex items-center justify-center shrink-0">
+                      {duplicateModal.matchedUser.ho_ten ? duplicateModal.matchedUser.ho_ten.charAt(0).toUpperCase() : 'U'}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-extrabold text-sm text-slate-800 truncate">
+                        {duplicateModal.matchedUser.ho_ten}
+                      </div>
+                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold text-[10px]">
+                          {duplicateModal.matchedUser.roleLabel || (duplicateModal.matchedUser.role === 'teacher' ? 'Giảng viên' : 'Sinh viên')}
+                        </span>
+                        <span className="font-mono font-semibold text-slate-700">
+                          Mã: {duplicateModal.matchedUser.user_code}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Độ tương đồng sinh trắc học:</span>
+                    <span className="font-extrabold text-rose-600 bg-rose-100/80 px-2.5 py-0.5 rounded-full">
+                      {duplicateModal.similarity || 0}% (Ngưỡng chặn: &ge; {duplicateModal.threshold || 48}%)
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-xs text-slate-600">
+                Hệ thống đã <b>hủy bỏ góc chụp hiện tại</b> và ngăn chặn việc gán trùng lặp để bảo đảm tính toàn vẹn dữ liệu điểm danh và khảo thí.
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDuplicateModal(null);
+                  handleResetScanSession();
+                }}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+              >
+                Đã hiểu, đặt lại phiên quét
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
