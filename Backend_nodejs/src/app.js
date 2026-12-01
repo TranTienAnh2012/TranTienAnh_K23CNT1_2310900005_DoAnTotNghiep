@@ -3,6 +3,9 @@ const cors = require('cors');
 const path = require('path');
 const config = require('./config/env');
 const { testConnection } = require('./config/db');
+const { ensureMarketingTables } = require('./services/marketingSetupService');
+const { ensureRagTables } = require('./services/ragSetupService');
+const { startScheduleLifecycleDaemon } = require('./services/scheduleLifecycleService');
 const routes = require('./routes');
 const errorMiddleware = require('./middlewares/errorMiddleware');
 
@@ -56,6 +59,9 @@ if (process.env.NODE_ENV !== 'test') {
     console.log(`🖼️ Uploads URL: http://localhost:${PORT}/uploads`);
     console.log(`====================================================`);
     await testConnection();
+    await ensureMarketingTables().catch((err) => console.warn('[Marketing Init Warning]:', err.message));
+    await ensureRagTables().catch((err) => console.warn('[RAG Init Warning]:', err.message));
+    startScheduleLifecycleDaemon(5 * 60 * 1000);
   });
 }
 

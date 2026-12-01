@@ -6,147 +6,90 @@ export default function ExamDetailModal({ isOpen, onClose, exam, onEdit }) {
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: '16px'
-      }}
+      className="fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-[9999] p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          width: '100%',
-          maxWidth: '560px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-          overflow: 'hidden'
-        }}
+        className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          style={{
-            padding: '20px 24px',
-            borderBottom: '1px solid #f1f5f9',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            background: '#fafbfc'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                background: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#1B4498] flex items-center justify-center shrink-0">
               <CalendarCheck size={20} />
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <div className="min-w-0">
+              <h3 className="m-0 text-base sm:text-lg font-semibold text-slate-900 truncate">
                 Chi tiết Ca thi
               </h3>
-              <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
+              <p className="m-0 text-xs text-slate-500 font-mono">
                 Ca thi ID #{exam.id}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8', padding: '4px' }}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div style={{ padding: '24px' }}>
-          <div
-            style={{
-              paddingBottom: '20px',
-              borderBottom: '1px solid #f1f5f9',
-              marginBottom: '20px'
-            }}
-          >
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+          <div className="pb-5 border-b border-slate-100 mb-5">
+            <div className="text-lg sm:text-xl font-bold text-slate-900">
               Môn thi: {exam.ten_mon}
             </div>
-            <div style={{ marginTop: '6px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  padding: '3px 10px',
-                  borderRadius: '9999px',
-                  background: '#eff6ff',
-                  color: '#2563eb'
-                }}
-              >
+            <div className="mt-2 flex flex-wrap gap-2">
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-[#1B4498]">
                 {exam.ten_hoc_ky}
               </span>
               <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  padding: '3px 10px',
-                  borderRadius: '9999px',
-                  background: exam.is_active ? '#ecfdf5' : '#fef2f2',
-                  color: exam.is_active ? '#059669' : '#dc2626'
-                }}
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                  exam.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                }`}
               >
                 {exam.is_active ? 'Cổng check-in: Đang mở' : 'Cổng check-in: Đã đóng'}
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Ngày thi</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="bg-slate-50 px-4 py-3 rounded-xl">
+              <span className="text-xs text-slate-500 block">Ngày thi</span>
+              <span className="text-sm font-semibold text-slate-900">
                 {new Date(exam.ngay_thi).toLocaleDateString('vi-VN')}
               </span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Khung giờ thi</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
-                {exam.gio_bat_dau} &rarr; {exam.gio_ket_thuc}
+            <div className="bg-slate-50 px-4 py-3 rounded-xl">
+              <span className="text-xs text-slate-500 block">Khung giờ thi</span>
+              <span className="text-sm font-semibold text-slate-900">
+                {exam.gio_bat_dau} → {exam.gio_ket_thuc}
               </span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Phòng thi</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>{exam.phong_thi}</span>
+            <div className="bg-slate-50 px-4 py-3 rounded-xl">
+              <span className="text-xs text-slate-500 block">Phòng thi</span>
+              <span className="text-sm font-semibold text-slate-900">{exam.phong_thi}</span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div className="bg-slate-50 px-4 py-3 rounded-xl">
+              <span className="text-xs text-slate-500 flex items-center gap-1">
                 <UserCheck size={13} /> Cán bộ coi thi / Giám thị
               </span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', marginTop: '2px', display: 'block' }}>
+              <span className="text-sm font-semibold text-slate-900 mt-0.5 block">
                 {exam.ten_giam_thi || 'Chưa phân công'}
               </span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px', gridColumn: 'span 2' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Thí sinh đã check-in FaceAI</span>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px' }}>
-                <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#2563eb' }}>
+            <div className="bg-slate-50 px-4 py-3 rounded-xl sm:col-span-2">
+              <span className="text-xs text-slate-500 block">Thí sinh đã check-in FaceAI</span>
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-sm font-semibold text-[#1B4498]">
                   {exam.checked_in_count || 0} / {exam.total_candidates || 0} thí sinh
                 </span>
-                <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+                <span className="text-xs text-slate-500 font-semibold">
                   {exam.total_candidates > 0 ? Math.round(((exam.checked_in_count || 0) / exam.total_candidates) * 100) : 0}%
                 </span>
               </div>
@@ -154,19 +97,10 @@ export default function ExamDetailModal({ isOpen, onClose, exam, onEdit }) {
           </div>
         </div>
 
-        <div
-          style={{
-            padding: '16px 24px',
-            borderTop: '1px solid #f1f5f9',
-            background: '#fafbfc',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px'
-          }}
-        >
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap justify-end gap-2.5 shrink-0">
           <button
             onClick={onClose}
-            style={{ padding: '9px 18px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-sm cursor-pointer"
           >
             Đóng
           </button>
@@ -175,7 +109,7 @@ export default function ExamDetailModal({ isOpen, onClose, exam, onEdit }) {
               onClose();
               if (onEdit) onEdit(exam);
             }}
-            style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontWeight: 600, cursor: 'pointer' }}
+            className="px-4 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-sm cursor-pointer shadow-sm"
           >
             Chỉnh sửa
           </button>

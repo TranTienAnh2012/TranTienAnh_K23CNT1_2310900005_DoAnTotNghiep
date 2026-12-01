@@ -1,19 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export function useGeolocation(initialMode = 'real') {
+export function useGeolocation(initialMode = 'real', targetCampus = null) {
   const [simulationMode, setSimulationMode] = useState(initialMode); // 'real' | 'campus' | 'remote'
   const [coords, setCoords] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const getCurrentLocation = useCallback((targetMode = simulationMode) => {
+    const campusLat = targetCampus?.campusLat != null ? Number(targetCampus.campusLat) : 21.028511;
+    const campusLng = targetCampus?.campusLng != null ? Number(targetCampus.campusLng) : 105.854444;
+
     if (targetMode === 'campus') {
       setCoords({
-        latitude: 21.028511,
-        longitude: 105.854444,
+        latitude: campusLat,
+        longitude: campusLng,
         accuracy: 5,
         isSimulated: true,
-        label: 'Giả lập Tại Giảng Đường (Cách 0m)'
+        label: `Giả lập Tại Giảng Đường (${targetCampus?.campusName || 'Khuôn viên đào tạo'})`
       });
       setError(null);
       setLoading(false);
@@ -21,12 +24,13 @@ export function useGeolocation(initialMode = 'real') {
     }
 
     if (targetMode === 'remote') {
+      // Tự động tạo tọa độ lệch xa ~8-10km so với vị trí khuôn viên động
       setCoords({
-        latitude: 20.985200,
-        longitude: 105.790500,
+        latitude: campusLat - 0.065,
+        longitude: campusLng - 0.065,
         accuracy: 15,
         isSimulated: true,
-        label: 'Giả lập Tại Nhà / Ngoài Trường (Cách ~8.2km)'
+        label: 'Giả lập Tại Nhà / Ngoài Trường (Cách ~8.5km)'
       });
       setError(null);
       setLoading(false);
@@ -68,7 +72,7 @@ export function useGeolocation(initialMode = 'real') {
         maximumAge: 0
       }
     );
-  }, [simulationMode]);
+  }, [simulationMode, targetCampus?.campusLat, targetCampus?.campusLng, targetCampus?.campusName]);
 
   useEffect(() => {
     getCurrentLocation(simulationMode);

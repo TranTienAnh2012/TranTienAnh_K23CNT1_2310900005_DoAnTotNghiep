@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="740" viewBox="0 0 1080 740">
+  <rect width="1080" height="740" fill="#ffffff" />
+  
+  <text x="28" y="24" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">WIREFRAME: ĐIỂM DANH SINH VIÊN BẰNG FACE AI + GPS TRÊN MOBILE (390×844px)</text>
+
+  
+  
+        <rect x="75" y="76" width="310" height="620" rx="34" fill="#f8fafc" stroke="#334155" stroke-width="2.5" />
+        <rect x="85" y="86" width="290" height="600" rx="26" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+        <rect x="190.0" y="94" width="80" height="14" rx="7" fill="#334155" />
+        <text x="103" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">08:05</text>
+        <text x="357" y="106" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">5G 100%</text>
+        <rect x="182.0" y="676" width="96" height="4" rx="2" fill="#94a3b8" />
+        <text x="230.0" y="62" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#334155">Bước 1: Chọn buổi học &amp; Kiểm tra GPS</text>
+        
+  <rect x="85" y="114" width="290" height="42" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+  <line x1="98" y1="131" x2="112" y2="131" stroke="#334155" stroke-width="1.6" /><line x1="98" y1="135" x2="112" y2="135" stroke="#334155" stroke-width="1.6" /><line x1="98" y1="139" x2="112" y2="139" stroke="#334155" stroke-width="1.6" />
+  <text x="230.0" y="139" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Điểm danh Face AI</text>
+  <rect x="350.5" y="130" width="9" height="8" rx="4" fill="none" stroke="#475569" stroke-width="1.3" /><line x1="349" y1="138.5" x2="361" y2="138.5" stroke="#475569" stroke-width="1.3" /><circle cx="355" cy="140.5" r="1.4" fill="#475569" />
+
+  <rect x="97" y="168" width="266" height="30" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="100" y="171" width="86" height="24" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="143" y="187" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Hôm nay</text>
+  <text x="231" y="187" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lớp học</text>
+  <text x="317" y="187" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lịch sử</text>
+
+  <rect x="97" y="210" width="266" height="52" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" />
+  <text x="109" y="230" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">[GPS] Hợp lệ trong khuôn viên</text>
+  <text x="109" y="248" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Khoảng cách: 28m / Bán kính tối đa 100m</text>
+
+  <text x="97" y="284" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">CA HỌC ĐANG MỞ ĐIỂM DANH</text>
+  <rect x="97" y="292" width="266" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="109" y="304" width="72" height="18" rx="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" />
+  <text x="145" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Đang mở</text>
+  <text x="351" y="316" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">07:00 - 09:15</text>
+  <text x="109" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Công nghệ Phần mềm (CNPM01)</text>
+  <text x="109" y="358" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Phòng: A302  •  GV: TS. Lê Trọng Nhất</text>
+  <rect x="109" y="374" width="242" height="32" rx="8" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="230.0" y="394" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Mở Camera điểm danh →</text>
+
+  <rect x="97" y="432" width="266" height="104" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="109" y="444" width="78" height="18" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="148" y="456" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Sắp diễn ra</text>
+  <text x="351" y="456" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">09:30 - 11:45</text>
+  <text x="109" y="480" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Trí tuệ Nhân tạo (AI202)</text>
+  <text x="109" y="498" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Phòng: Lab B104  •  Mở trước 15 phút</text>
+  <rect x="109" y="510" width="242" height="14" rx="4" fill="#cbd5e1" />
+
+  <rect x="97" y="550" width="266" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="109" y="562" width="102" height="18" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="160" y="574" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">[OK] Đã điểm danh</text>
+  <text x="109" y="598" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Cơ sở dữ liệu phân tán</text>
+  <rect x="109" y="610" width="180" height="8" rx="2" fill="#cbd5e1" />
+  <rect x="109" y="624" width="130" height="8" rx="2" fill="#cbd5e1" />
+
+  
+  <line x1="399" y1="388" x2="502" y2="388" stroke="#3b82f6" stroke-width="2" />
+  <polygon points="502,382 514,388 502,394" fill="#3b82f6" />
+  <text x="452.5" y="374" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Bấm chọn</text>
+  <text x="452.5" y="408" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Chuyển Bước 2</text>
+
+  
+  
+        <rect x="520" y="76" width="310" height="620" rx="34" fill="#f8fafc" stroke="#334155" stroke-width="2.5" />
+        <rect x="530" y="86" width="290" height="600" rx="26" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+        <rect x="635.0" y="94" width="80" height="14" rx="7" fill="#334155" />
+        <text x="548" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">08:05</text>
+        <text x="802" y="106" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">5G 100%</text>
+        <rect x="627.0" y="676" width="96" height="4" rx="2" fill="#94a3b8" />
+        <text x="675.0" y="62" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#334155">Bước 2: Quét khuôn mặt AI &amp; Xác thực</text>
+        
+  <rect x="530" y="114" width="290" height="42" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+  <text x="544" y="139" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">← Quay lại</text>
+  <text x="806" y="139" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">CNPM01 • A302</text>
+
+  <rect x="542" y="168" width="266" height="44" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="554" y="186" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Công nghệ Phần mềm</text>
+  <text x="554" y="202" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GPS: 28m (Hợp lệ)  •  Giờ: 08:05:12</text>
+
+  <rect x="542" y="224" width="266" height="230" rx="14" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <line x1="546" y1="228" x2="804" y2="450" stroke="#475569" stroke-width="1" />
+  <line x1="804" y1="228" x2="546" y2="450" stroke="#475569" stroke-width="1" />
+  <ellipse cx="675.0" cy="332" rx="62" ry="80" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4" />
+  <rect x="589.0" y="422" width="172" height="20" rx="10" fill="#0f172a" />
+  <text x="675.0" y="435" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Đưa khuôn mặt vào khung Oval</text>
+  <rect x="552" y="234" width="106" height="20" rx="10" fill="#0f172a" />
+  <text x="605" y="248" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">• WebRTC Live</text>
+
+  <rect x="542" y="466" width="128" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="606" y="488" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">[OK] GPS trong bán kính</text>
+  <rect x="680" y="466" width="128" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="744" y="488" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">[OK] Face Embedding</text>
+
+  <rect x="542" y="514" width="266" height="42" rx="10" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="675.0" y="539" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">CHỤP ẢNH &amp; ĐIỂM DANH</text>
+
+  <rect x="542" y="570" width="266" height="82" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" />
+  <text x="554" y="590" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">[OK] PHẢN HỒI XÁC THỰC AI</text>
+  <text x="554" y="608" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">• Kết quả: Có mặt (Độ khớp &gt;= 0.68)</text>
+  <text x="554" y="624" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">• Lưu ảnh bằng chứng &amp; cập nhật Realtime</text>
+  <text x="554" y="640" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">• Nếu sai GPS/mặt: Hiển thị cảnh báo đỏ</text>
+
+  
+  <line x1="838" y1="332" x2="856" y2="332" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="860" y="329" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Camera 4:3 + Oval</text>
+  <text x="860" y="344" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">face-scanning-mesh</text>
+
+  <line x1="838" y1="535" x2="856" y2="535" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="860" y="532" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Vùng bấm ngón cái</text>
+  <text x="860" y="547" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Chiều cao &gt;= 42px</text>
+
+  <line x1="838" y1="611" x2="856" y2="611" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="860" y="608" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Kết quả phản hồi</text>
+  <text x="860" y="623" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Hiển thị tức thì</text>
+</svg>

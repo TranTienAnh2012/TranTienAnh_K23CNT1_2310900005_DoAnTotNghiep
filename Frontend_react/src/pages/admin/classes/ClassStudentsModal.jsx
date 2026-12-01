@@ -35,7 +35,7 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity animate-in fade-in duration-200"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 transition-opacity animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -43,30 +43,30 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm border border-blue-100/50">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] flex items-center justify-center shadow-sm border border-blue-100/50 shrink-0">
               <Users size={20} />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-slate-800 truncate">
                 Danh sách sinh viên lớp {targetClass.ten_lop}
               </h3>
-              <p className="text-xs text-slate-500 font-mono">
+              <p className="text-xs text-slate-500 font-mono truncate">
                 Mã lớp: {targetClass.ma_lop} • Khóa: {targetClass.khoa_hoc} • Sĩ số: {students.length} SV
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Body content */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {loading ? (
             <div className="py-12 text-center text-sm font-medium text-slate-500">
               Đang tải danh sách sinh viên...
@@ -80,33 +80,33 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
               Lớp này hiện chưa có sinh viên nào trực thuộc.
             </div>
           ) : (
-            <div className="border border-slate-200/80 rounded-xl overflow-hidden shadow-sm">
-              <table className="w-full border-collapse text-left text-xs">
+            <div className="border border-slate-200/80 rounded-xl overflow-x-auto shadow-sm">
+              <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
-                    <th className="py-3 px-4">Mã SV</th>
-                    <th className="py-3 px-4">Họ và Tên</th>
-                    <th className="py-3 px-4">Giới tính / Ngày sinh</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Khuôn mặt (FaceAI)</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Mã SV</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Họ và Tên</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Giới tính / Ngày sinh</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Email</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Khuôn mặt (FaceAI)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {students.map((sv) => (
                     <tr key={sv.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-900">
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
                         {sv.ma_sv}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-800">
+                      <td className="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">
                         {sv.ho_ten}
                       </td>
-                      <td className="py-3 px-4 text-slate-500">
+                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
                         {sv.gioi_tinh === 'Nu' ? 'Nữ' : 'Nam'} • {sv.ngay_sinh ? new Date(sv.ngay_sinh).toLocaleDateString('vi-VN') : '---'}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
                         {sv.email}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                             sv.has_face_registered
@@ -127,7 +127,7 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex justify-end">
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap justify-end gap-2 shrink-0">
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold text-sm hover:bg-slate-100 hover:text-slate-800 transition-colors shadow-sm"

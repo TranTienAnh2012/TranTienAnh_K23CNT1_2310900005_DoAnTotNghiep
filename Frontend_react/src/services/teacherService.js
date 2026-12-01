@@ -34,5 +34,13 @@ export const teacherService = {
   },
   getExams: () => api.get('/teacher/exams'),
   getExamSupervision: (examId) => api.get(`/teacher/exams/${examId}/supervision`),
-  updateCandidateStatus: (examId, data) => api.patch(`/teacher/exams/${examId}/candidates/status`, data)
+  toggleExamGate: (examId) => api.patch(`/teacher/exams/${examId}/toggle-active`),
+  updateCandidateStatus: (examId, data) => api.patch(`/teacher/exams/${examId}/candidates/status`, data),
+
+  // Quản lý nhập điểm học phần
+  getGradeCourses: () => api.get('/teacher/grades/courses'),
+  getCourseGradeDetails: (courseId) => api.get(`/teacher/grades/courses/${courseId}`),
+  autoCalculateAttendance: (courseId) => api.post(`/teacher/grades/courses/${courseId}/auto-attendance`),
+  saveGrades: (courseId, grades) => api.post(`/teacher/grades/courses/${courseId}/save`, { grades }),
+  submitGrades: (courseId, grades) => api.post(`/teacher/grades/courses/${courseId}/submit`, { grades })
 };

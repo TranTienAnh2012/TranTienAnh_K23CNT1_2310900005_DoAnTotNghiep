@@ -7,7 +7,7 @@ const settingController = {
   // Lấy cấu hình vị trí GPS & Điểm danh giảng đường
   async getLocationSettings(req, res) {
     try {
-      const location = gpsService.getCampusLocation();
+      const location = await gpsService.getCampusLocation();
       return res.status(200).json({
         success: true,
         data: location

@@ -336,7 +336,7 @@ export default function SemesterManagement() {
   );
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto">
       {notice && (
         <Notification
           type={notice.type}
@@ -358,7 +358,7 @@ export default function SemesterManagement() {
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 py-2 px-3.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
           >
             <Plus size={16} /> <span>Thêm Học kỳ mới</span>
           </button>
@@ -383,7 +383,7 @@ export default function SemesterManagement() {
                 placeholder="vd: Học kỳ 1, Học kỳ Hè"
                 value={form.ten_hoc_ky}
                 onChange={(e) => setForm({ ...form, ten_hoc_ky: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
               />
             </div>
             <div>
@@ -396,7 +396,7 @@ export default function SemesterManagement() {
                 placeholder="vd: 2024-2025"
                 value={form.nam_hoc}
                 onChange={(e) => setForm({ ...form, nam_hoc: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
               />
             </div>
           </div>
@@ -411,7 +411,7 @@ export default function SemesterManagement() {
                 required
                 value={form.ngay_bat_dau}
                 onChange={(e) => setForm({ ...form, ngay_bat_dau: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
               />
             </div>
             <div>
@@ -423,12 +423,12 @@ export default function SemesterManagement() {
                 required
                 value={form.ngay_ket_thuc}
                 onChange={(e) => setForm({ ...form, ngay_ket_thuc: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(false)}
@@ -438,7 +438,7 @@ export default function SemesterManagement() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+              className="px-5 py-2 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-lg shadow-sm transition-all cursor-pointer"
             >
               Tạo Học kỳ
             </button>

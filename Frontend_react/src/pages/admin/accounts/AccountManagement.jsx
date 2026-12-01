@@ -512,10 +512,10 @@ export default function AccountManagement() {
       )}
 
       {/* Top Header & Cấp tài khoản Button */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
         <div>
-          <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <KeyRound className="text-blue-600" size={24} />
+          <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+            <KeyRound className="text-[#1B4498] shrink-0" size={24} />
             Quản lý Tài khoản Hệ thống
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -524,23 +524,12 @@ export default function AccountManagement() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* <button
-            onClick={() => {
-              setProvisionInitialMode('bulk');
-              setIsProvisionOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer shrink-0"
-          >
-            <FileSpreadsheet size={17} />
-            <span>Import Excel Sinh viên</span>
-          </button> */}
-
           <button
             onClick={() => {
               setProvisionInitialMode('single');
               setIsProvisionOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-500/20 transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-500/20 transition-all cursor-pointer shrink-0"
           >
             <UserPlus size={17} />
             <span>Cấp Tài khoản Mới</span>
@@ -549,82 +538,82 @@ export default function AccountManagement() {
       </div>
 
       {/* Thống kê Tổng quan (Stats Grid) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3.5">
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <KeyRound size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Tổng tài khoản</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Tổng tài khoản</div>
             <div className="text-xl font-bold text-slate-800">{totalCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <Building2 size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Giảng viên</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Giảng viên</div>
             <div className="text-xl font-bold text-indigo-700">{teacherCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
             <ShieldCheck size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Quản lý Khoa</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Quản lý Khoa</div>
             <div className="text-xl font-bold text-purple-700">{facultyManagerCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <GraduationCap size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Sinh viên</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Sinh viên</div>
             <div className="text-xl font-bold text-emerald-700">{studentCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <Shield size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Quản trị viên</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Quản trị viên</div>
             <div className="text-xl font-bold text-amber-700">{adminCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
             <ShieldCheck size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Đang hoạt động</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Đang hoạt động</div>
             <div className="text-xl font-bold text-teal-700">{activeCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
             <ShieldAlert size={20} />
           </div>
-          <div>
-            <div className="text-xs font-medium text-slate-500">Bị khóa</div>
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500 truncate">Bị khóa</div>
             <div className="text-xl font-bold text-rose-600">{lockedCount}</div>
           </div>
         </div>
       </div>
 
       {/* Thanh Lọc Đa Tầng Tránh Nhầm Lẫn (Filter Bar) */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          <Filter size={15} className="text-blue-600" />
+          <Filter size={15} className="text-[#1B4498]" />
           Bộ Lọc Danh Sách Tài Khoản Tránh Nhầm Lẫn
         </div>
 
@@ -635,7 +624,7 @@ export default function AccountManagement() {
             <select
               value={selectedFaculty}
               onChange={(e) => handleFacultyFilterChange(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">-- Tất cả các Khoa --</option>
               {faculties.map((f) => (
@@ -652,7 +641,7 @@ export default function AccountManagement() {
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">-- Tất cả vai trò --</option>
               <option value="teacher">Giảng viên (Teacher)</option>
@@ -668,7 +657,7 @@ export default function AccountManagement() {
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
               disabled={selectedRole === 'teacher' || selectedRole === 'admin' || selectedRole === 'faculty_manager'}
             >
               <option value="all">-- Tất cả các Lớp --</option>
@@ -686,7 +675,7 @@ export default function AccountManagement() {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">-- Tất cả trạng thái --</option>
               <option value="active">Đang hoạt động</option>
@@ -753,10 +742,10 @@ export default function AccountManagement() {
 
       {/* Modal Xác nhận & Kết quả Reset Mật Khẩu */}
       {resetModalAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border border-slate-100 overflow-hidden">
             {resetSuccessInfo ? (
-              <div className="p-6 text-center space-y-4">
+              <div className="p-5 sm:p-6 text-center space-y-4 overflow-y-auto flex-1">
                 <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 size={28} />
                 </div>
@@ -769,13 +758,13 @@ export default function AccountManagement() {
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 font-mono font-bold text-amber-800 text-base">
                   {resetSuccessInfo.password}
                 </div>
-                <div className="flex justify-center gap-2 pt-2">
+                <div className="flex flex-wrap justify-center gap-2 pt-2">
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(resetSuccessInfo.password);
                       setNotice({ type: 'success', message: 'Đã sao chép mật khẩu mới vào clipboard!' });
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-all"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1B4498] hover:bg-[#15367A] text-white rounded-xl text-xs font-semibold transition-all"
                   >
                     <Copy size={14} /> Sao chép mật khẩu
                   </button>
@@ -791,50 +780,49 @@ export default function AccountManagement() {
                 </div>
               </div>
             ) : (
-              <div>
-                <div className="px-6 py-4 bg-amber-50 border-b border-amber-100 text-amber-900 font-bold text-base flex items-center gap-2">
-                  <RotateCcw size={18} className="text-amber-600" />
+              <div className="flex flex-col flex-1 min-h-0">
+                <div className="px-4 sm:px-6 py-4 bg-amber-50 border-b border-amber-100 text-amber-900 font-bold text-base flex items-center gap-2 shrink-0">
+                  <RotateCcw size={18} className="text-amber-600 shrink-0" />
                   Xác nhận Đặt lại Mật khẩu
                 </div>
-                <div className="p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
                   <p className="text-sm text-slate-600 leading-relaxed">
                     Bạn có chắc chắn muốn đặt lại mật khẩu cho tài khoản này về mặc định{' '}
                     <code className="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-amber-700">123456</code> không?
                   </p>
 
                   <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5 font-medium">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Tài khoản:</span>
-                      <span className="font-bold font-mono text-slate-800">@{resetModalAccount.username}</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Tài khoản:</span>
+                      <span className="font-bold font-mono text-slate-800 break-all text-right">@{resetModalAccount.username}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Chủ sở hữu:</span>
-                      <span className="font-semibold text-slate-800">{resetModalAccount.ho_ten || '---'}</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Chủ sở hữu:</span>
+                      <span className="font-semibold text-slate-800 text-right">{resetModalAccount.ho_ten || '---'}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Đơn vị Khoa:</span>
-                      <span className="text-slate-700">{resetModalAccount.ten_khoa || 'Hệ thống'}</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Đơn vị Khoa:</span>
+                      <span className="text-slate-700 text-right">{resetModalAccount.ten_khoa || 'Hệ thống'}</span>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => setResetModalAccount(null)}
-                      className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium rounded-xl text-xs transition-all"
-                    >
-                      Hủy bỏ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmResetPassword}
-                      disabled={resetting}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
-                    >
-                      <RotateCcw size={14} />
-                      {resetting ? 'Đang xử lý...' : 'Đồng ý Đặt lại'}
-                    </button>
-                  </div>
+                </div>
+                <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setResetModalAccount(null)}
+                    className="px-4 py-2 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium rounded-xl text-xs transition-all"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmResetPassword}
+                    disabled={resetting}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
+                  >
+                    <RotateCcw size={14} />
+                    {resetting ? 'Đang xử lý...' : 'Đồng ý Đặt lại'}
+                  </button>
                 </div>
               </div>
             )}

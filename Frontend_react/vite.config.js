@@ -9,11 +9,21 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
+    },
     // Chỉ định Vite đọc trực tiếp file .env từ thư mục gốc
     envDir: '../',
     server: {
       port,
-      host: true
+      host: true,
+      strictPort: true,
+      hmr: {
+        protocol: 'ws',
+        clientPort: port,
+      },
     }
   };
 });

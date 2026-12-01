@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -8,6 +9,9 @@ export default {
     extend: {
       colors: {
         brand: {
+          primary: '#1B4498',
+          primaryHover: '#15367A',
+          tint: '#EFF6FF',
           orange: '#E85A2A',
           orangeHover: '#d44e20',
           navy: '#0b192e',

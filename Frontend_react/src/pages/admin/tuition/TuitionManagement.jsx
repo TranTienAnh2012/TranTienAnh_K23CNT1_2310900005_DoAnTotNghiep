@@ -585,29 +585,29 @@ export default function TuitionManagement() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header chính */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-600 mb-1">
-            <CreditCard className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1B4498] mb-1">
+            <CreditCard className="w-4 h-4 shrink-0" />
             <span>Phòng Kế hoạch & Tài chính • Cổng Quản trị Admin</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Quản Lý Học Phí & Công Nợ Sinh Viên</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Cấu trúc phân cấp 4 tầng: <strong>Khoa Đào tạo $\rightarrow$ Lớp sinh hoạt $\rightarrow$ Danh sách SV $\rightarrow$ Chi tiết công nợ từng SV</strong>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900">Quản Lý Học Phí & Công Nợ Sinh Viên</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Cấu trúc phân cấp 4 tầng: <strong>Khoa Đào tạo → Lớp sinh hoạt → Danh sách SV → Chi tiết công nợ từng SV</strong>
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           <button
             onClick={() => handleOpenApplyModal()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-bold shadow-sm transition cursor-pointer flex-1 sm:flex-initial"
           >
-            <PlusCircle className="w-4 h-4" />
+            <PlusCircle className="w-4 h-4 shrink-0" />
             <span>Áp dụng định mức kỳ mới</span>
           </button>
           <button
             onClick={fetchTuition}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer shrink-0"
             title="Làm mới dữ liệu"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -666,34 +666,34 @@ export default function TuitionManagement() {
       </div>
 
       {/* Tabs điều hướng 2 phân hệ */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 gap-3">
-        <div className="flex gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-200 gap-3">
+        <div className="flex flex-nowrap overflow-x-auto scrollbar-none gap-2 -mb-px">
           <button
             onClick={() => setActiveTab('tuition_list')}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition cursor-pointer ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'tuition_list'
-                ? 'border-sky-600 text-sky-600 bg-sky-50/50 rounded-t-xl'
+                ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Receipt className="w-4 h-4" />
+            <Receipt className="w-4 h-4 shrink-0" />
             <span>1. Thu Học Phí & Quản Lý Công Nợ</span>
-            <span className="ml-1.5 px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-semibold">
+            <span className="ml-1 px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-semibold">
               {totalStats.tong_sv} SV
             </span>
           </button>
 
           <button
             onClick={() => setActiveTab('faculty_rates')}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition cursor-pointer ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'faculty_rates'
-                ? 'border-sky-600 text-sky-600 bg-sky-50/50 rounded-t-xl'
+                ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="w-4 h-4 shrink-0" />
             <span>2. Cấu Hình Định Mức Học Phí Khoa</span>
-            <span className="ml-1.5 px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800 font-semibold">
+            <span className="ml-1 px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800 font-semibold">
               {faculties.length} Khoa
             </span>
           </button>
@@ -701,30 +701,30 @@ export default function TuitionManagement() {
 
         {/* Nút chuyển đổi View Mode (Chỉ hiện khi ở Tab 1) */}
         {activeTab === 'tuition_list' && (
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold mb-2 sm:mb-0">
+          <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold mb-2 lg:mb-0 w-full sm:w-auto">
             <button
               onClick={() => {
                 setViewMode('hierarchy');
                 setSelectedDrillStudentId(null);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                 viewMode === 'hierarchy'
-                  ? 'bg-white text-sky-700 shadow-sm font-bold'
+                  ? 'bg-white text-[#1B4498] shadow-sm font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Xem Phân Cấp (Khoa $\rightarrow$ Lớp $\rightarrow$ SV)</span>
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span>Xem Phân Cấp (Khoa → Lớp → SV)</span>
             </button>
             <button
               onClick={() => setViewMode('flat')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                 viewMode === 'flat'
-                  ? 'bg-white text-sky-700 shadow-sm font-bold'
+                  ? 'bg-white text-[#1B4498] shadow-sm font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <List className="w-3.5 h-3.5" />
+              <List className="w-3.5 h-3.5 shrink-0" />
               <span>Tra Cứu Nhanh Toàn Trường</span>
             </button>
           </div>
@@ -742,7 +742,7 @@ export default function TuitionManagement() {
           {viewMode === 'hierarchy' && (
             <div className="space-y-6">
               {/* Breadcrumb điều hướng 4 tầng */}
-              <div className="bg-white rounded-2xl px-5 py-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div className="bg-white rounded-2xl px-4 sm:px-5 py-3.5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 flex-wrap">
                   <button
                     onClick={() => {
@@ -997,12 +997,12 @@ export default function TuitionManagement() {
                     </div>
 
                     {/* Bộ lọc nhanh trong lớp */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                    <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+                      <div className="flex flex-wrap items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
                         <button
                           onClick={() => { setClassFilterStatus('all'); setCurrentPage(1); }}
                           className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                            classFilterStatus === 'all' ? 'bg-sky-600 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
+                            classFilterStatus === 'all' ? 'bg-[#1B4498] text-white font-bold' : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
                           Tất cả ({activeLopObj.tong_sv})
@@ -1025,26 +1025,85 @@ export default function TuitionManagement() {
                         </button>
                       </div>
 
-                      <div className="relative">
+                      <div className="relative w-full sm:w-48">
                         <input
                           type="text"
                           placeholder="Tìm MSSV, họ tên..."
                           value={classSearch}
                           onChange={(e) => { setClassSearch(e.target.value); setCurrentPage(1); }}
-                          className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white w-48"
+                          className="pl-8 pr-3 py-1.5 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white w-full"
                         />
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 sm:top-2" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Bảng sinh viên (Mỗi sinh viên 1 dòng duy nhất) */}
-                    <div className="overflow-x-auto">
+                  {/* Mobile Card View (< md) */}
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {paginatedStudents.length === 0 ? (
+                      <div className="py-10 px-4 text-center text-xs text-slate-400">
+                        Không có sinh viên nào phù hợp với bộ lọc trong lớp này.
+                      </div>
+                    ) : (
+                      paginatedStudents.map((sv, idx) => (
+                        <div key={sv.sinh_vien_id} className="p-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-semibold text-slate-400">#{(currentPage - 1) * pageSize + idx + 1}</span>
+                                <span className="font-mono text-xs font-bold text-[#1B4498]">{sv.ma_sv}</span>
+                              </div>
+                              <div className="font-bold text-sm text-slate-900 truncate">{sv.ho_ten}</div>
+                            </div>
+                            {sv.tong_con_no === 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>Đã đủ</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                                <AlertTriangle className="w-3 h-3" />
+                                <span>Còn nợ</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                            <div>
+                              <span className="text-[10px] text-slate-500 block">Phải nộp ({sv.so_khoan_thu} khoản)</span>
+                              <strong className="text-slate-900">{formatNumber(sv.tong_phai_nop)} đ</strong>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-500 block">Đã nộp</span>
+                              <strong className="text-emerald-600">{formatNumber(sv.tong_da_nop)} đ</strong>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-500 block">Miễn giảm</span>
+                              <strong className="text-amber-600">{sv.tong_mien_giam > 0 ? `${formatNumber(sv.tong_mien_giam)} đ` : '0 đ'}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-500 block">Còn nợ</span>
+                              <strong className="text-rose-600">{sv.tong_con_no > 0 ? `${formatNumber(sv.tong_con_no)} đ` : '0 đ'}</strong>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setSelectedDrillStudentId(sv.sinh_vien_id)}
+                            className="w-full py-2 px-3 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Xem chi tiết công nợ & biên lai</span>
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Bảng sinh viên (Tablet & Desktop, sticky cột định danh SV) */}
+                  <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs table-auto">
                         <thead>
                           <tr className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]">
                             <th className="py-2.5 px-2 text-center w-10">STT</th>
-                            <th className="py-2.5 px-2.5">MSSV</th>
+                            <th className="py-2.5 px-2.5 md:sticky md:left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">MSSV</th>
                             <th className="py-2.5 px-3">Họ và tên</th>
                             <th className="py-2.5 px-2 text-center">Số khoản</th>
                             <th className="py-2.5 px-2.5 text-right">Phải nộp</th>
@@ -1052,7 +1111,7 @@ export default function TuitionManagement() {
                             <th className="py-2.5 px-2.5 text-right">Đã nộp</th>
                             <th className="py-2.5 px-2.5 text-right">Còn nợ</th>
                             <th className="py-2.5 px-2.5 text-center">Tình trạng</th>
-                            <th className="py-2.5 px-2.5 text-center sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Thao tác</th>
+                            <th className="py-2.5 px-2.5 text-center sticky right-0 bg-slate-50 z-10 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Thao tác</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -1068,7 +1127,7 @@ export default function TuitionManagement() {
                                 <td className="py-2 px-2 text-center text-slate-500 font-medium">
                                   {(currentPage - 1) * pageSize + idx + 1}
                                 </td>
-                                <td className="py-2 px-2.5 font-bold text-sky-700 whitespace-nowrap">{sv.ma_sv}</td>
+                                <td className="py-2 px-2.5 font-bold text-[#1B4498] whitespace-nowrap md:sticky md:left-0 bg-white group-hover:bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">{sv.ma_sv}</td>
                                 <td className="py-2 px-3 font-bold text-slate-900 truncate max-w-[150px]" title={sv.ho_ten}>{sv.ho_ten}</td>
                                 <td className="py-2 px-2 text-center text-slate-600 font-medium">
                                   <span className="bg-slate-100 px-1.5 py-0.5 rounded text-[11px] font-semibold text-slate-700">
@@ -1100,10 +1159,10 @@ export default function TuitionManagement() {
                                     </span>
                                   )}
                                 </td>
-                                <td className="py-2 px-2.5 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                                <td className="py-2 px-2.5 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 z-10 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
                                   <button
                                     onClick={() => setSelectedDrillStudentId(sv.sinh_vien_id)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-[11px] shadow-sm transition cursor-pointer"
                                   >
                                     <Eye className="w-3 h-3" />
                                     <span>Chi tiết</span>
@@ -1118,11 +1177,11 @@ export default function TuitionManagement() {
 
                   {/* Phân trang danh sách sinh viên */}
                   {totalPages > 1 && (
-                    <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                    <div className="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                       <span>
                         Hiển thị {((currentPage - 1) * pageSize) + 1} - {Math.min(currentPage * pageSize, studentSummariesInClass.length)} trên {studentSummariesInClass.length} sinh viên
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           disabled={currentPage === 1}
                           onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
@@ -1398,7 +1457,7 @@ export default function TuitionManagement() {
                         setSelectedFaculty(e.target.value);
                         setSelectedClass('all');
                       }}
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-slate-50 font-medium"
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
                     >
                       <option value="all">Tất cả các khoa</option>
                       {faculties.map((f) => (
@@ -1414,7 +1473,7 @@ export default function TuitionManagement() {
                     <select
                       value={selectedClass}
                       onChange={(e) => setSelectedClass(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-slate-50 font-medium"
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
                     >
                       <option value="all">Tất cả các lớp</option>
                       {filteredClasses.map((c) => (
@@ -1430,7 +1489,7 @@ export default function TuitionManagement() {
                     <select
                       value={selectedSemester}
                       onChange={(e) => setSelectedSemester(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-slate-50 font-medium"
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
                     >
                       <option value="all">Tất cả các học kỳ</option>
                       {semesters.map((s) => (
@@ -1446,7 +1505,7 @@ export default function TuitionManagement() {
                     <select
                       value={selectedStatus}
                       onChange={(e) => setSelectedStatus(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-slate-50 font-medium"
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
                     >
                       <option value="all">Tất cả trạng thái</option>
                       <option value="DaHoanThanh">Đã nộp đủ</option>
@@ -1463,21 +1522,85 @@ export default function TuitionManagement() {
                         placeholder="MSSV, tên, số phiếu..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                        className="w-full pl-8 pr-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none"
                       />
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-3 sm:top-2.5" />
                     </div>
                   </div>
                 </form>
               </div>
 
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div className="overflow-x-auto">
+                {/* Mobile Card View (< md) */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {tuitions.length === 0 ? (
+                    <div className="py-10 px-4 text-center text-xs text-slate-400">
+                      Không có bản ghi học phí phù hợp.
+                    </div>
+                  ) : (
+                    tuitions.map((t, idx) => (
+                      <div key={t.id} className="p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] text-slate-400">#{idx + 1}</span>
+                              <span className="font-mono text-xs font-bold text-[#1B4498]">{t.ma_sv}</span>
+                            </div>
+                            <div className="font-bold text-sm text-slate-900 truncate">{t.ho_ten}</div>
+                            <div className="text-[11px] text-slate-500">{t.ten_lop} • {t.ten_khoa}</div>
+                          </div>
+                          {t.trang_thai === 'DaHoanThanh' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Đã nộp đủ</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                              <Clock className="w-3 h-3" />
+                              <span>Còn nợ</span>
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-700 font-medium">
+                          {t.khoan_thu || 'Học phí học kỳ'} · HK{t.hoc_ky_nien_khoa || t.ten_hoc_ky?.replace(/\D/g, '') || 1}
+                          {t.so_bien_lai ? <span className="ml-2 font-mono text-[11px] text-slate-500">Phiếu: {t.so_bien_lai}</span> : null}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Phải nộp</span>
+                            <strong className="text-slate-900">{formatNumber(t.tong_hoc_phi_phai_nop)} đ</strong>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Đã nộp</span>
+                            <strong className="text-emerald-600">{formatNumber(t.so_tien_da_dong)} đ</strong>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Miễn giảm</span>
+                            <strong className="text-amber-600">{parseFloat(t.so_tien_mien_giam || 0) > 0 ? `${formatNumber(t.so_tien_mien_giam)} đ` : '0 đ'}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">Còn nợ</span>
+                            <strong className="text-rose-600">{parseFloat(t.so_tien_con_no || 0) > 0 ? `${formatNumber(t.so_tien_con_no)} đ` : '0 đ'}</strong>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleOpenConfirm(t)}
+                          className="w-full py-2 px-3 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-xs shadow-sm cursor-pointer"
+                        >
+                          Thu tiền / Cập nhật
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Tablet & Desktop Table View */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider">
                         <th className="py-3 px-3 text-center w-12">STT</th>
-                        <th className="py-3 px-3">MSSV</th>
+                        <th className="py-3 px-3 md:sticky md:left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">MSSV</th>
                         <th className="py-3 px-3">Họ và tên</th>
                         <th className="py-3 px-3">Lớp / Khoa</th>
                         <th className="py-3 px-3">Khoản thu</th>
@@ -1488,36 +1611,36 @@ export default function TuitionManagement() {
                         <th className="py-3 px-3 text-right">Còn nợ</th>
                         <th className="py-3 px-3 text-center">Trạng thái</th>
                         <th className="py-3 px-3 text-center">Số phiếu</th>
-                        <th className="py-3 px-3 text-center">Thao tác</th>
+                        <th className="py-3 px-3 text-center sticky right-0 bg-slate-50 z-10 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {tuitions.map((t, idx) => (
-                        <tr key={t.id} className="hover:bg-slate-50/70 transition">
+                        <tr key={t.id} className="hover:bg-slate-50/70 transition group">
                           <td className="py-3 px-3 text-center text-slate-500 font-medium">{idx + 1}</td>
-                          <td className="py-3 px-3 font-bold text-sky-700">{t.ma_sv}</td>
-                          <td className="py-3 px-3 font-bold text-slate-900">{t.ho_ten}</td>
+                          <td className="py-3 px-3 font-bold text-[#1B4498] whitespace-nowrap md:sticky md:left-0 bg-white group-hover:bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">{t.ma_sv}</td>
+                          <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">{t.ho_ten}</td>
                           <td className="py-3 px-3 text-slate-600">
-                            <div className="font-semibold text-slate-800">{t.ten_lop}</div>
-                            <div className="text-[11px] text-slate-400">{t.ten_khoa}</div>
+                            <div className="font-semibold text-slate-800 whitespace-nowrap">{t.ten_lop}</div>
+                            <div className="text-[11px] text-slate-400 whitespace-nowrap">{t.ten_khoa}</div>
                           </td>
                           <td className="py-3 px-3 font-medium text-slate-800">{t.khoan_thu || 'Học phí học kỳ'}</td>
-                          <td className="py-3 px-2 text-center font-medium text-slate-700">
+                          <td className="py-3 px-2 text-center font-medium text-slate-700 whitespace-nowrap">
                             HK{t.hoc_ky_nien_khoa || t.ten_hoc_ky?.replace(/\D/g, '') || 1}
                           </td>
-                          <td className="py-3 px-3 text-right font-semibold text-slate-900">
+                          <td className="py-3 px-3 text-right font-semibold text-slate-900 whitespace-nowrap">
                             {formatNumber(t.tong_hoc_phi_phai_nop)}
                           </td>
-                          <td className="py-3 px-3 text-right font-semibold text-amber-600">
+                          <td className="py-3 px-3 text-right font-semibold text-amber-600 whitespace-nowrap">
                             {parseFloat(t.so_tien_mien_giam || 0) > 0 ? formatNumber(t.so_tien_mien_giam) : '0'}
                           </td>
-                          <td className="py-3 px-3 text-right font-bold text-emerald-600">
+                          <td className="py-3 px-3 text-right font-bold text-emerald-600 whitespace-nowrap">
                             {formatNumber(t.so_tien_da_dong)}
                           </td>
-                          <td className="py-3 px-3 text-right font-bold text-rose-600">
+                          <td className="py-3 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
                             {parseFloat(t.so_tien_con_no || 0) > 0 ? formatNumber(t.so_tien_con_no) : '0'}
                           </td>
-                          <td className="py-3 px-3 text-center">
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
                             {t.trang_thai === 'DaHoanThanh' ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <CheckCircle2 className="w-3 h-3" />
@@ -1530,13 +1653,13 @@ export default function TuitionManagement() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-slate-600">
+                          <td className="py-3 px-3 text-center font-mono text-slate-600 whitespace-nowrap">
                             {t.so_bien_lai || '-'}
                           </td>
-                          <td className="py-3 px-3 text-center">
+                          <td className="py-3 px-3 text-center sticky right-0 bg-white group-hover:bg-slate-50 z-10 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
                             <button
                               onClick={() => handleOpenConfirm(t)}
-                              className="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-sm cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-[11px] shadow-sm cursor-pointer whitespace-nowrap"
                             >
                               Thu tiền
                             </button>
@@ -1702,141 +1825,143 @@ export default function TuitionManagement() {
           MODAL THU TIỀN / XÁC NHẬN NỘP HỌC PHÍ & XUẤT BIÊN LAI (MỤC III)
           ========================================================================= */}
       {showConfirmModal && selectedTuition && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-slate-900 text-base">Xác Nhận Thu Tiền & Xuất Biên Lai</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Receipt className="w-5 h-5 text-[#1B4498] shrink-0" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">Xác Nhận Thu Tiền & Xuất Biên Lai</h3>
               </div>
               <button
                 onClick={() => setShowConfirmModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs space-y-1">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Sinh viên:</span>
-                <strong className="text-slate-900">{selectedTuition.ho_ten} ({selectedTuition.ma_sv})</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Lớp / Khoa:</span>
-                <strong className="text-slate-800">{selectedTuition.ten_lop} • {selectedTuition.ten_khoa}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Khoản thu:</span>
-                <span className="font-semibold text-slate-800">{selectedTuition.khoan_thu} (Học kỳ {selectedTuition.hoc_ky_nien_khoa || 1})</span>
-              </div>
-              <div className="flex justify-between pt-1 border-t border-slate-200">
-                <span className="text-slate-500">Số tiền phải nộp ban đầu:</span>
-                <strong className="text-slate-900">{formatVND(selectedTuition.tong_hoc_phi_phai_nop)}</strong>
-              </div>
-            </div>
-
-            <form onSubmit={handleConfirmSubmit} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Miễn giảm chính sách (VNĐ)</label>
-                  <input
-                    type="number"
-                    value={confirmForm.so_tien_mien_giam}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, so_tien_mien_giam: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none font-bold text-amber-700"
-                    placeholder="VD: 4000000"
-                  />
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-5 flex-1">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs space-y-1">
+                <div className="flex flex-wrap justify-between gap-1">
+                  <span className="text-slate-500">Sinh viên:</span>
+                  <strong className="text-slate-900">{selectedTuition.ho_ten} ({selectedTuition.ma_sv})</strong>
                 </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Số tiền thực nộp đợt này (VNĐ)</label>
-                  <input
-                    type="number"
-                    value={confirmForm.so_tien_da_dong}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, so_tien_da_dong: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none font-bold text-emerald-700 text-sm"
-                    required
-                  />
+                <div className="flex flex-wrap justify-between gap-1">
+                  <span className="text-slate-500">Lớp / Khoa:</span>
+                  <strong className="text-slate-800">{selectedTuition.ten_lop} • {selectedTuition.ten_khoa}</strong>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1">
+                  <span className="text-slate-500">Khoản thu:</span>
+                  <span className="font-semibold text-slate-800">{selectedTuition.khoan_thu} (Học kỳ {selectedTuition.hoc_ky_nien_khoa || 1})</span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200">
+                  <span className="text-slate-500">Số tiền phải nộp ban đầu:</span>
+                  <strong className="text-slate-900">{formatVND(selectedTuition.tong_hoc_phi_phai_nop)}</strong>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleConfirmSubmit} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Miễn giảm chính sách (VNĐ)</label>
+                    <input
+                      type="number"
+                      value={confirmForm.so_tien_mien_giam}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, so_tien_mien_giam: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none font-bold text-amber-700 text-base sm:text-sm"
+                      placeholder="VD: 4000000"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Số tiền thực nộp đợt này (VNĐ)</label>
+                    <input
+                      type="number"
+                      value={confirmForm.so_tien_da_dong}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, so_tien_da_dong: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none font-bold text-emerald-700 text-base sm:text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Số phiếu / Mã giao dịch</label>
+                    <input
+                      type="text"
+                      value={confirmForm.so_bien_lai}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, so_bien_lai: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono font-bold text-slate-800 text-base sm:text-sm"
+                      placeholder="VD: 3876"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Số HĐ Điện tử</label>
+                    <input
+                      type="text"
+                      value={confirmForm.so_hd_dien_tu}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, so_hd_dien_tu: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono text-slate-800 text-base sm:text-sm"
+                      placeholder="VD: HD-00124 (tùy chọn)"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Hình thức thanh toán</label>
+                    <select
+                      value={confirmForm.hinh_thuc_thanh_toan}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, hinh_thuc_thanh_toan: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium text-base sm:text-sm"
+                    >
+                      <option value="ChuyenKhoan">Chuyển khoản Ngân hàng</option>
+                      <option value="TienMat">Tiền mặt tại Quầy kế toán</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase mb-1">Ngày nộp tiền</label>
+                    <input
+                      type="date"
+                      value={confirmForm.ngay_nop_tien}
+                      onChange={(e) => setConfirmForm({ ...confirmForm, ngay_nop_tien: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-sm"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Số phiếu / Mã giao dịch</label>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Ghi chú kế toán</label>
                   <input
                     type="text"
-                    value={confirmForm.so_bien_lai}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, so_bien_lai: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono font-bold text-slate-800"
-                    placeholder="VD: 3876"
-                    required
+                    value={confirmForm.ghi_chu_ke_toan}
+                    onChange={(e) => setConfirmForm({ ...confirmForm, ghi_chu_ke_toan: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-sm"
+                    placeholder="Ghi chú đối soát..."
                   />
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Số HĐ Điện tử</label>
-                  <input
-                    type="text"
-                    value={confirmForm.so_hd_dien_tu}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, so_hd_dien_tu: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono text-slate-800"
-                    placeholder="VD: HD-00124 (tùy chọn)"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Hình thức thanh toán</label>
-                  <select
-                    value={confirmForm.hinh_thuc_thanh_toan}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, hinh_thuc_thanh_toan: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium"
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmModal(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
                   >
-                    <option value="ChuyenKhoan">Chuyển khoản Ngân hàng</option>
-                    <option value="TienMat">Tiền mặt tại Quầy kế toán</option>
-                  </select>
+                    Hủy bỏ
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold cursor-pointer shadow-sm"
+                  >
+                    Xác nhận & Xuất biên lai
+                  </button>
                 </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Ngày nộp tiền</label>
-                  <input
-                    type="date"
-                    value={confirmForm.ngay_nop_tien}
-                    onChange={(e) => setConfirmForm({ ...confirmForm, ngay_nop_tien: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Ghi chú kế toán</label>
-                <input
-                  type="text"
-                  value={confirmForm.ghi_chu_ke_toan}
-                  onChange={(e) => setConfirmForm({ ...confirmForm, ghi_chu_ke_toan: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
-                  placeholder="Ghi chú đối soát..."
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer shadow-sm"
-                >
-                  Xác nhận & Xuất biên lai
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       )}
@@ -1845,17 +1970,17 @@ export default function TuitionManagement() {
           MODAL IN BIÊN LAI / HÓA ĐƠN ĐIỆN TỬ
           ========================================================================= */}
       {showInvoiceModal && selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 print:shadow-none print:border-none print:max-w-none print:w-full print:m-0">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl print:hidden">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-slate-800 text-sm">Hóa đơn điện tử / Biên lai thu tiền</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 print:shadow-none print:border-none print:max-w-none print:max-h-none print:w-full print:m-0">
+            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-t-2xl shrink-0 print:hidden">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-5 h-5 text-[#1B4498] shrink-0" />
+                <h3 className="font-bold text-slate-800 text-sm truncate">Hóa đơn điện tử / Biên lai thu tiền</h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold shadow-sm transition cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>In hóa đơn (PDF)</span>
@@ -1869,14 +1994,14 @@ export default function TuitionManagement() {
               </div>
             </div>
 
-            <div className="p-8 space-y-6 text-slate-800 font-serif print:p-6 print:text-black">
-              <div className="flex justify-between items-start border-b border-slate-300 pb-5">
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-6 text-slate-800 font-serif flex-1 print:p-6 print:text-black">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-3 border-b border-slate-300 pb-5">
                 <div>
                   <p className="text-xs uppercase font-sans font-bold text-slate-600 tracking-wider">BỘ GIÁO DỤC VÀ ĐÀO TẠO</p>
                   <p className="text-sm font-sans font-bold text-slate-900 tracking-wide">TRƯỜNG ĐẠI HỌC SMART EDU</p>
                   <p className="text-xs font-sans text-slate-500">Phòng Kế hoạch & Tài chính</p>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs font-sans text-slate-500">Mẫu số: <strong>01-BLHP/2025</strong></p>
                   <p className="text-xs font-sans text-slate-500">Số phiếu / Mã GD: <strong className="text-slate-900 font-mono text-sm">{selectedInvoice.receipt.so_phieu}</strong></p>
                   {selectedInvoice.receipt.so_hd_dien_tu && (
@@ -1886,14 +2011,14 @@ export default function TuitionManagement() {
               </div>
 
               <div className="text-center space-y-1">
-                <h2 className="text-xl font-bold uppercase tracking-wider text-slate-900">BIÊN LAI THU TIỀN HỌC PHÍ</h2>
+                <h2 className="text-lg sm:text-xl font-bold uppercase tracking-wider text-slate-900">BIÊN LAI THU TIỀN HỌC PHÍ</h2>
                 <p className="text-xs italic text-slate-600 font-sans">(Liên 2: Giao cho người nộp tiền)</p>
                 <p className="text-xs font-sans text-slate-600 pt-1">
                   Ngày lập biên lai: {selectedInvoice.receipt.ngay_thang ? String(selectedInvoice.receipt.ngay_thang).slice(0, 19).replace('T', ' ') : new Date().toLocaleDateString('vi-VN')}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-y-2 text-xs font-sans border border-slate-200 rounded-lg p-4 bg-slate-50/50">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 text-xs font-sans border border-slate-200 rounded-lg p-4 bg-slate-50/50">
                 <div>
                   <span className="text-slate-500">Họ và tên:</span>{' '}
                   <strong className="text-slate-900 uppercase">{selectedInvoice.svInfo.ho_ten}</strong>
@@ -1945,7 +2070,7 @@ export default function TuitionManagement() {
                 </table>
               </div>
 
-              <div className="pt-6 grid grid-cols-3 gap-4 text-center text-xs font-sans">
+              <div className="pt-4 sm:pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center text-xs font-sans">
                 <div>
                   <p className="font-bold text-slate-800">Người nộp tiền</p>
                   <p className="text-[11px] text-slate-400 italic">(Ký, ghi rõ họ tên)</p>
@@ -1980,22 +2105,22 @@ export default function TuitionManagement() {
           MODAL CẤU HÌNH ĐỊNH MỨC HỌC PHÍ KHOA (3 PHẦN)
           ========================================================================= */}
       {showRateModal && editingFaculty && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Settings className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-slate-900 text-base">Cấu Hình Định Mức Học Phí: {editingFaculty.ten_khoa}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Settings className="w-5 h-5 text-[#1B4498] shrink-0" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">Cấu Hình Định Mức Học Phí: {editingFaculty.ten_khoa}</h3>
               </div>
               <button
                 onClick={() => setShowRateModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveRate} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveRate} className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs flex-1">
               <div className="p-3 bg-sky-50 rounded-xl text-sky-900 space-y-1">
                 <strong>Quy định cấu hình:</strong> Định mức này sẽ áp dụng cho toàn bộ sinh viên thuộc {editingFaculty.ten_khoa} khi tạo đợt thu học kỳ.
               </div>
@@ -2006,20 +2131,20 @@ export default function TuitionManagement() {
                   type="number"
                   value={rateForm.hoc_phi_ky_chuan}
                   onChange={(e) => setRateForm({ ...rateForm, hoc_phi_ky_chuan: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-900 text-sm"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-900 text-base sm:text-sm"
                   required
                 />
                 <p className="text-[11px] text-slate-400 mt-1">VD: CNTT: 11,800,000đ • Kế toán: 10,800,000đ • Điện tử: 11,200,000đ</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Đơn giá 1 Tín chỉ (VNĐ)</label>
                   <input
                     type="number"
                     value={rateForm.don_gia_tin_chi}
                     onChange={(e) => setRateForm({ ...rateForm, don_gia_tin_chi: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium text-base sm:text-sm"
                     required
                   />
                 </div>
@@ -2030,7 +2155,7 @@ export default function TuitionManagement() {
                     type="number"
                     value={rateForm.phi_bhyt}
                     onChange={(e) => setRateForm({ ...rateForm, phi_bhyt: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium text-base sm:text-sm"
                     required
                   />
                 </div>
@@ -2042,12 +2167,12 @@ export default function TuitionManagement() {
                   rows={2}
                   value={rateForm.thong_tin_quy_dinh}
                   onChange={(e) => setRateForm({ ...rateForm, thong_tin_quy_dinh: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-sm"
                   placeholder="Hướng dẫn sinh viên chuyển khoản hoặc đóng tại trường..."
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowRateModal(false)}
@@ -2057,7 +2182,7 @@ export default function TuitionManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold cursor-pointer shadow-sm"
                 >
                   Lưu cấu hình mức thu
                 </button>
@@ -2071,28 +2196,28 @@ export default function TuitionManagement() {
           MODAL ÁP DỤNG ĐỊNH MỨC CHO LỚP / KHOA TRONG KỲ MỚI
           ========================================================================= */}
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <PlusCircle className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-slate-900 text-base">Áp Dụng Định Mức Thu Kỳ Mới</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <PlusCircle className="w-5 h-5 text-[#1B4498] shrink-0" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">Áp Dụng Định Mức Thu Kỳ Mới</h3>
               </div>
               <button
                 onClick={() => setShowApplyModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleApplyRateSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleApplyRateSubmit} className="overflow-y-auto p-4 sm:p-6 space-y-4 text-xs flex-1">
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Khoa áp dụng</label>
                 <select
                   value={applyForm.khoa_id}
                   onChange={(e) => setApplyForm({ ...applyForm, khoa_id: e.target.value, lop_id: 'all' })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium text-base sm:text-sm"
                   required
                 >
                   {faculties.map((f) => (
@@ -2108,7 +2233,7 @@ export default function TuitionManagement() {
                 <select
                   value={applyForm.lop_id}
                   onChange={(e) => setApplyForm({ ...applyForm, lop_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium text-base sm:text-sm"
                 >
                   <option value="all">Toàn bộ sinh viên trong Khoa này</option>
                   {applyClasses.map((c) => (
@@ -2121,7 +2246,7 @@ export default function TuitionManagement() {
 
               {/* Ô NHẬP MỨC THU CỤ THỂ CỦA KỲ */}
               <div className="bg-sky-50/70 p-3.5 rounded-xl border border-sky-100 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="block font-bold text-sky-900 uppercase">
                     Mức thu học phí áp dụng cho kỳ này (VNĐ)
                   </label>
@@ -2133,7 +2258,7 @@ export default function TuitionManagement() {
                   type="number"
                   value={applyForm.muc_thu_hoc_phi}
                   onChange={(e) => setApplyForm({ ...applyForm, muc_thu_hoc_phi: e.target.value })}
-                  className="w-full px-3 py-2 border border-sky-200 rounded-xl font-bold text-sky-800 text-sm bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  className="w-full px-3 py-2 border border-sky-200 rounded-xl font-bold text-sky-800 text-base sm:text-sm bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   placeholder="VD: 11800000"
                   required
                 />
@@ -2142,13 +2267,13 @@ export default function TuitionManagement() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Học kỳ hệ thống</label>
                   <select
                     value={applyForm.hoc_ky_id}
                     onChange={(e) => setApplyForm({ ...applyForm, hoc_ky_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium text-base sm:text-sm"
                     required
                   >
                     {semesters.map((s) => (
@@ -2164,7 +2289,7 @@ export default function TuitionManagement() {
                   <select
                     value={applyForm.hoc_ky_nien_khoa}
                     onChange={(e) => setApplyForm({ ...applyForm, hoc_ky_nien_khoa: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-medium text-base sm:text-sm"
                   >
                     <option value="1">Học kỳ 1</option>
                     <option value="2">Học kỳ 2</option>
@@ -2173,14 +2298,14 @@ export default function TuitionManagement() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Năm học niên khóa</label>
                   <input
                     type="text"
                     value={applyForm.nam_hoc_nien_khoa}
                     onChange={(e) => setApplyForm({ ...applyForm, nam_hoc_nien_khoa: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium text-base sm:text-sm"
                     placeholder="2025-2026"
                   />
                 </div>
@@ -2191,19 +2316,19 @@ export default function TuitionManagement() {
                     type="date"
                     value={applyForm.han_chot_nop}
                     onChange={(e) => setApplyForm({ ...applyForm, han_chot_nop: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-sm"
                   />
                 </div>
               </div>
 
               {/* TÙY CHỌN TÍNH LẠI TOÀN BỘ */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800 text-xs">
+                <label className="flex items-start gap-2 cursor-pointer font-bold text-slate-800 text-xs">
                   <input
                     type="checkbox"
                     checked={applyForm.cap_nhat_tat_ca}
                     onChange={(e) => setApplyForm({ ...applyForm, cap_nhat_tat_ca: e.target.checked })}
-                    className="w-4 h-4 text-sky-600 rounded accent-sky-600 cursor-pointer"
+                    className="w-4 h-4 mt-0.5 text-sky-600 rounded accent-sky-600 cursor-pointer shrink-0"
                   />
                   <span>Tính lại tổng phải nộp cho toàn bộ sinh viên (kể cả đã nộp hoặc chưa nộp)</span>
                 </label>
@@ -2212,7 +2337,7 @@ export default function TuitionManagement() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(false)}
@@ -2222,7 +2347,7 @@ export default function TuitionManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold cursor-pointer shadow-sm"
                 >
                   Xác nhận sinh công nợ
                 </button>

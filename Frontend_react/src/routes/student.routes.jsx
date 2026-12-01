@@ -16,11 +16,13 @@ const StudentAcademicWarnings = lazy(() => import('../pages/student/StudentAcade
 const FaceRegistration = lazy(() => import('../pages/student/FaceRegistration'));
 const ClassCheckin = lazy(() => import('../pages/student/ClassCheckin'));
 const ExamCheckin = lazy(() => import('../pages/student/ExamCheckin'));
+const NotificationsPage = lazy(() => import('../pages/common/NotificationsPage'));
 
 export const studentRoutes = (
   <Route element={<ProtectedRoute allowedRoles={['student']} />}>
     <Route path="/student" element={<StudentLayout />}>
       <Route index element={<StudentDashboard />} />
+      <Route path="notifications" element={<NotificationsPage />} />
       <Route path="resume" element={<StudentResume />} />
       <Route path="schedule" element={<StudentSchedule />} />
       <Route path="curriculum" element={<StudentCurriculum />} />

@@ -151,12 +151,12 @@ export default function FacultyManagerManagement() {
 
       {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-600">Lọc theo Khoa:</label>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <label className="text-xs font-semibold text-slate-600 shrink-0">Lọc theo Khoa:</label>
           <select
             value={selectedFaculty}
             onChange={(e) => setSelectedFaculty(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none focus:border-indigo-500 shadow-sm"
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-200 text-base sm:text-xs font-medium text-slate-700 bg-white outline-none focus:border-indigo-500 shadow-sm"
           >
             <option value="all">Toàn bộ các Khoa trong Trường</option>
             {faculties.map((f) => (
@@ -173,7 +173,7 @@ export default function FacultyManagerManagement() {
             placeholder="Tìm theo tên cán bộ, mã, email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-500 shadow-sm"
+            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-base sm:text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-500 shadow-sm"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </form>
@@ -270,20 +270,20 @@ export default function FacultyManagerManagement() {
 
       {/* Modal Thêm/Sửa Cán bộ Khoa */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-scale-up">
-            <h3 className="text-base font-bold text-slate-900 pb-2 border-b">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900 px-4 sm:px-6 py-4 border-b shrink-0">
               {editingId ? 'Chỉnh sửa Cán bộ Quản lý Khoa' : 'Bổ nhiệm Cán bộ Quản lý Khoa Mới'}
             </h3>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 overflow-y-auto flex-1">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Khoa phụ trách (*)</label>
                 <select
                   required
                   value={formData.khoa_id}
                   onChange={(e) => setFormData({ ...formData, khoa_id: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                 >
                   {faculties.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -293,7 +293,7 @@ export default function FacultyManagerManagement() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Mã Cán bộ (*)</label>
                   <input
@@ -302,7 +302,7 @@ export default function FacultyManagerManagement() {
                     placeholder="VD: CB_CNTT_02"
                     value={formData.ma_can_bo}
                     onChange={(e) => setFormData({ ...formData, ma_can_bo: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
@@ -312,7 +312,7 @@ export default function FacultyManagerManagement() {
                     placeholder="Trợ lý Giáo vụ Khoa"
                     value={formData.chuc_vu}
                     onChange={(e) => setFormData({ ...formData, chuc_vu: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -325,11 +325,11 @@ export default function FacultyManagerManagement() {
                   placeholder="Họ và tên cán bộ quản lý"
                   value={formData.ho_ten}
                   onChange={(e) => setFormData({ ...formData, ho_ten: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Email (*)</label>
                   <input
@@ -338,7 +338,7 @@ export default function FacultyManagerManagement() {
                     placeholder="email@smartedu.edu.vn"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
@@ -348,7 +348,7 @@ export default function FacultyManagerManagement() {
                     placeholder="0912..."
                     value={formData.so_dien_thoai}
                     onChange={(e) => setFormData({ ...formData, so_dien_thoai: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -356,10 +356,10 @@ export default function FacultyManagerManagement() {
               {!editingId && (
                 <div className="p-3 bg-slate-50 border rounded-xl space-y-3">
                   <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
+                    <KeyRound className="w-3.5 h-3.5 text-[#1B4498] shrink-0" />
                     <span>Tài khoản đăng nhập hệ thống (Role: faculty_manager)</span>
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Tên đăng nhập (*)</label>
                       <input
@@ -368,7 +368,7 @@ export default function FacultyManagerManagement() {
                         placeholder="VD: khoacntt02"
                         value={formData.username}
                         onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500 bg-white"
+                        className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500 bg-white"
                       />
                     </div>
                     <div>
@@ -379,24 +379,24 @@ export default function FacultyManagerManagement() {
                         placeholder="Mật khẩu ban đầu"
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-indigo-500 bg-white"
+                        className="w-full px-3 py-2 rounded-xl border text-base sm:text-sm outline-none focus:border-indigo-500 bg-white"
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md"
+                  className="px-5 py-2 bg-[#1B4498] hover:bg-[#15367A] text-white rounded-xl text-xs font-semibold shadow-md cursor-pointer"
                 >
                   {editingId ? 'Lưu thay đổi' : 'Bổ nhiệm Cán bộ'}
                 </button>

@@ -1,4 +1,8 @@
 const { pool } = require('../../config/db');
+const {
+  syncExpiredSchedulesAndExams,
+  enrichSessionLifecycle
+} = require('../../services/scheduleLifecycleService');
 
 /**
  * Controller Lịch học & Thời khóa biểu Sinh viên
@@ -12,6 +16,7 @@ const studentScheduleController = {
    */
   async getStudentSchedule(req, res) {
     try {
+      await syncExpiredSchedulesAndExams();
       const studentId = req.user.studentProfile?.id;
       if (!studentId) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
@@ -59,7 +64,7 @@ const studentScheduleController = {
           JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
           JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
           LEFT JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
-          LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+          LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
           LEFT JOIN lich_su_diem_danh my_dd ON my_dd.buoi_hoc_id = bh.id AND my_dd.sinh_vien_id = ?
           WHERE bh.is_deleted = FALSE
         `;
@@ -93,7 +98,7 @@ const studentScheduleController = {
           JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
           JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
           JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
-          LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+          LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
           LEFT JOIN lich_su_diem_danh my_dd ON my_dd.buoi_hoc_id = bh.id AND my_dd.sinh_vien_id = ?
           WHERE bh.is_deleted = FALSE AND k.id = ?
         `;
@@ -129,7 +134,7 @@ const studentScheduleController = {
           JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
           JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
           LEFT JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
-          LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+          LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
           LEFT JOIN lich_su_diem_danh dd ON dd.buoi_hoc_id = bh.id AND dd.sinh_vien_id = ?
           LEFT JOIN sinh_vien sv ON sv.id = ?
           LEFT JOIN lop l ON sv.lop_id = l.id
@@ -169,9 +174,14 @@ const studentScheduleController = {
         'SELECT id, ten_hoc_ky, nam_hoc, is_active FROM hoc_ky WHERE is_deleted = FALSE ORDER BY id DESC'
       );
 
+      const now = new Date();
       return res.status(200).json({
         success: true,
-        data: sessions,
+        data: sessions.map((s) => ({
+          ...enrichSessionLifecycle(s, now),
+          // Bảo toàn trường trạng thái điểm danh cá nhân của sinh viên (my_dd / dd)
+          trang_thai_diem_danh: s.trang_thai_diem_danh
+        })),
         myInfo,
         faculties,
         classes,
@@ -209,7 +219,7 @@ const studentScheduleController = {
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
         LEFT JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
-        LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         WHERE bh.id = ? AND bh.is_deleted = FALSE
       `;
       const [sessionRows] = await pool.execute(sessionQuery, [sessionId]);

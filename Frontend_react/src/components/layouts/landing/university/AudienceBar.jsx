@@ -1,78 +1,79 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, GraduationCap, BookOpen, School, Briefcase } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function AudienceBar() {
+  const audiences = [
+    {
+      title: 'Tôi là thí sinh',
+      desc: 'Ngành học & tuyển sinh 2026',
+      link: '/tuyensinh',
+      bgIcon: 'bg-blue-50 text-[#1B4498] border border-blue-100',
+      icon: GraduationCap,
+    },
+    {
+      title: 'Tôi là sinh viên',
+      desc: 'Cổng dịch vụ & điểm danh Face AI',
+      link: '/login/student',
+      bgIcon: 'bg-sky-50 text-sky-700 border border-sky-100',
+      icon: BookOpen,
+    },
+    {
+      title: 'Tôi là giảng viên',
+      desc: 'Lịch giảng dạy & nhập điểm học phần',
+      link: '/login/teacher',
+      bgIcon: 'bg-blue-50 text-blue-700 border border-blue-100',
+      icon: School,
+    },
+    {
+      title: 'Tôi là đối tác',
+      desc: 'Hợp tác & kết nối doanh nghiệp',
+      link: '/gioi-thieu',
+      bgIcon: 'bg-slate-100 text-slate-700 border border-slate-200',
+      icon: Briefcase,
+    },
+  ];
+
   return (
-    <section className="border-b border-gray-200 bg-white">
+    <section className="border-b border-slate-200 bg-white shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
-          {/* Audience Item 1 */}
-          <Link className="group py-6 sm:px-6 first:pl-0 flex items-start space-x-4 hover:bg-gray-50/50 transition" to="/tuyensinh">
-            <div className="p-2.5 rounded bg-orange-50 text-[#E85A2A] group-hover:scale-105 transition-transform">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center text-sm font-bold text-gray-900 group-hover:text-[#E85A2A]">
-                <span>Tôi là thí sinh</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-gray-400 group-hover:text-[#E85A2A]" />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Ngành học & tuyển sinh 2026</p>
-            </div>
-          </Link>
-
-          {/* Audience Item 2 */}
-          <Link className="group py-6 sm:px-6 flex items-start space-x-4 hover:bg-gray-50/50 transition" to="/login">
-            <div className="p-2.5 rounded bg-blue-50 text-blue-600 group-hover:scale-105 transition-transform">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center text-sm font-bold text-gray-900 group-hover:text-[#E85A2A]">
-                <span>Tôi là sinh viên</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-gray-400 group-hover:text-[#E85A2A]" />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Học vụ & dịch vụ sinh viên</p>
-            </div>
-          </Link>
-
-          {/* Audience Item 3 */}
-          <Link className="group py-6 sm:px-6 flex items-start space-x-4 hover:bg-gray-50/50 transition" to="/login">
-            <div className="p-2.5 rounded bg-emerald-50 text-emerald-600 group-hover:scale-105 transition-transform">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center text-sm font-bold text-gray-900 group-hover:text-[#E85A2A]">
-                <span>Tôi là giảng viên</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-gray-400 group-hover:text-[#E85A2A]" />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Giảng dạy & nghiên cứu</p>
-            </div>
-          </Link>
-
-          {/* Audience Item 4 */}
-          <Link className="group py-6 sm:px-6 last:pr-0 flex items-start space-x-4 hover:bg-gray-50/50 transition" to="/doi-song-sinh-vien">
-            <div className="p-2.5 rounded bg-purple-50 text-purple-600 group-hover:scale-105 transition-transform">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center text-sm font-bold text-gray-900 group-hover:text-[#E85A2A]">
-                <span>Tôi là đối tác</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-gray-400 group-hover:text-[#E85A2A]" />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Hợp tác & kết nối doanh nghiệp</p>
-            </div>
-          </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          {audiences.map((item, idx) => {
+            const Icon = item.icon;
+            const dividerClass = [
+              'border-b border-slate-100 last:border-b-0',
+              idx < 2 ? 'sm:border-b' : 'sm:border-b-0',
+              idx % 2 === 0 ? 'sm:border-r sm:border-slate-100' : 'sm:border-r-0',
+              'lg:border-b-0 lg:border-r lg:border-slate-100 lg:last:border-r-0',
+            ].join(' ');
+            return (
+              <ScrollReveal
+                key={idx}
+                animation="fade-up"
+                staggerIndex={idx + 1}
+                className={`w-full ${dividerClass}`}
+              >
+                <Link
+                  className="group py-5 sm:py-6 px-2 sm:px-5 flex items-start space-x-3.5 sm:space-x-4 hover:bg-blue-50/40 transition-all duration-200 h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  to={item.link}
+                >
+                  <div className={`p-2.5 rounded-xl ${item.bgIcon} group-hover:bg-[#1B4498] group-hover:text-white group-hover:border-[#1B4498] transition-colors duration-200 shrink-0`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center text-sm font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors">
+                      <span>{item.title}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-slate-400 group-hover:text-[#1B4498] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-snug">{item.desc}</p>
+                  </div>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
-

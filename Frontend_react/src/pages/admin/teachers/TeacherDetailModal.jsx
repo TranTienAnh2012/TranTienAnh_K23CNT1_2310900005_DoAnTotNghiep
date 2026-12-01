@@ -6,193 +6,93 @@ export default function TeacherDetailModal({ isOpen, onClose, teacher, onEdit })
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: '16px'
-      }}
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          width: '100%',
-          maxWidth: '560px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-          overflow: 'hidden'
-        }}
+        className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div
-          style={{
-            padding: '20px 24px',
-            borderBottom: '1px solid #f1f5f9',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            background: '#fafbfc'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                background: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center border border-[#1B4498]/15 shrink-0">
               <User size={20} />
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-slate-800 truncate">
                 Hồ sơ Giảng viên
               </h3>
-              <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
+              <p className="text-xs text-slate-500 font-mono">
                 Mã GV: {teacher.ma_gv}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              color: '#94a3b8',
-              padding: '4px',
-              borderRadius: '6px'
-            }}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Content */}
-        <div style={{ padding: '24px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '16px',
-              paddingBottom: '20px',
-              borderBottom: '1px solid #f1f5f9',
-              marginBottom: '20px'
-            }}
-          >
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                background: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.5rem',
-                fontWeight: 700,
-                border: '2px solid #e2e8f0'
-              }}
-            >
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+          <div className="flex items-center gap-4 pb-5 border-b border-slate-100 mb-5">
+            <div className="w-16 h-16 rounded-full bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center text-xl font-bold border-2 border-slate-200 shrink-0">
               {teacher.ho_ten ? teacher.ho_ten.charAt(0) : 'G'}
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+            <div className="flex-1 min-w-0">
+              <div className="text-lg font-bold text-slate-900 truncate">
                 {teacher.ho_ten}
               </div>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+              <div className="flex flex-wrap gap-2 mt-1.5">
                 <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    padding: '3px 10px',
-                    borderRadius: '9999px',
-                    background: teacher.is_active ? '#ecfdf5' : '#fef2f2',
-                    color: teacher.is_active ? '#059669' : '#dc2626'
-                  }}
+                  className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                    teacher.is_active
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}
                 >
                   {teacher.is_active ? 'Đang công tác' : 'Tạm nghỉ'}
                 </span>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    padding: '3px 10px',
-                    borderRadius: '9999px',
-                    background: '#eff6ff',
-                    color: '#2563eb'
-                  }}
-                >
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/15">
                   {teacher.ten_khoa || 'Chưa phân khoa'}
                 </span>
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Mã giảng viên</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>{teacher.ma_gv}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Mã giảng viên</span>
+              <span className="text-sm font-semibold text-slate-800 font-mono">{teacher.ma_gv}</span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Tài khoản đăng nhập</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Tài khoản đăng nhập</span>
+              <span className="text-sm font-semibold text-slate-800 font-mono">
                 @{teacher.username || teacher.ma_gv}
               </span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px', gridColumn: 'span 2' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Email công vụ</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>{teacher.email}</span>
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Email công vụ</span>
+              <span className="text-sm font-semibold text-slate-800 break-all">{teacher.email}</span>
             </div>
 
-            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '10px', gridColumn: 'span 2' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Khoa / Bộ môn công tác</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>{teacher.ten_khoa || 'Chưa xác định'}</span>
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Khoa / Bộ môn công tác</span>
+              <span className="text-sm font-semibold text-slate-800">{teacher.ten_khoa || 'Chưa xác định'}</span>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div
-          style={{
-            padding: '16px 24px',
-            borderTop: '1px solid #f1f5f9',
-            background: '#fafbfc',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px'
-          }}
-        >
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap justify-end gap-2.5 sm:gap-3 shrink-0">
           <button
             onClick={onClose}
-            style={{
-              padding: '9px 18px',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              background: '#ffffff',
-              color: '#475569',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '0.9rem'
-            }}
+            className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold text-sm hover:bg-slate-100 hover:text-slate-800 transition-colors shadow-sm"
           >
             Đóng
           </button>
@@ -201,16 +101,7 @@ export default function TeacherDetailModal({ isOpen, onClose, teacher, onEdit })
               onClose();
               if (onEdit) onEdit(teacher);
             }}
-            style={{
-              padding: '9px 18px',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#2563eb',
-              color: '#ffffff',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '0.9rem'
-            }}
+            className="px-4 py-2 rounded-xl bg-[#1B4498] text-white font-semibold text-sm hover:bg-[#15367A] transition-colors shadow-sm"
           >
             Chỉnh sửa
           </button>

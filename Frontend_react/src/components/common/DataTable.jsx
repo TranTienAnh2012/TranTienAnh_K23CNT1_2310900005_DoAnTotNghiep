@@ -12,28 +12,27 @@ export default function DataTable({ columns, data, keyField = 'id', emptyMessage
   });
 
   return (
-    <div>
-      <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ position: 'relative', width: '300px' }}>
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative w-full sm:w-72">
           <Search
             size={16}
-            style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
           />
           <input
             type="text"
-            className="form-input"
-            style={{ paddingLeft: '36px' }}
+            className="form-input pl-9 text-base sm:text-sm"
             placeholder="Tìm kiếm nhanh..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div style={{ fontSize: '13px', color: '#64748b' }}>
-          Hiển thị <b>{filteredData.length}</b> bản ghi
+        <div className="text-xs sm:text-sm text-slate-500">
+          Hiển thị <b className="text-slate-800">{filteredData.length}</b> bản ghi
         </div>
       </div>
 
-      <div className="table-container">
+      <div className="table-container overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>

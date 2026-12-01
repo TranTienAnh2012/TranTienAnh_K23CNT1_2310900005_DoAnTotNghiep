@@ -164,7 +164,7 @@ class FaceAiService {
 
     let teacherQuery = `
       SELECT id, user_id, ma_gv AS user_code, ho_ten, face_embedding, 'teacher' AS role 
-      FROM giang_vien 
+      FROM \`tk_khoa_&_giang_vien\` 
       WHERE face_embedding IS NOT NULL AND is_deleted = FALSE
     `;
     const teacherParams = [];

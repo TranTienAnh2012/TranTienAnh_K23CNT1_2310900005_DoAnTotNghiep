@@ -189,8 +189,8 @@ export default function FaceRegistrationManagement() {
   const [testResult, setTestResult] = useState(null);
   const [isTesting, setIsTesting] = useState(false);
   const isTestingRef = useRef(false);
-  const [autoVerifyEnabled, setAutoVerifyEnabled] = useState(true); // Mặc định bật tự động đối soát
-  const autoVerifyEnabledRef = useRef(true);
+  const [autoVerifyEnabled, setAutoVerifyEnabled] = useState(false); // Mặc định tắt tự động để người dùng chủ động bật hoặc đối soát thủ công
+  const autoVerifyEnabledRef = useRef(false);
   const lastVerifyTimeRef = useRef(0);
 
   // Sync refs
@@ -420,8 +420,8 @@ export default function FaceRegistrationManagement() {
           fpsRef.current.lastTime = now;
         }
 
-        // Query AI pose detection every ~250ms
-        if (!isQueryingPose && now - lastQueryTime > 250 && canvasRef.current) {
+        // Query AI pose detection every ~320ms (tạm dừng khi đang bận xử lý đối soát verify-face)
+        if (!isQueryingPose && !isTestingRef.current && now - lastQueryTime > 320 && canvasRef.current) {
           isQueryingPose = true;
           lastQueryTime = now;
           const ctx = canvasRef.current.getContext('2d');
@@ -1122,9 +1122,16 @@ export default function FaceRegistrationManagement() {
     if (!autoVerifyEnabledRef.current || isTestingRef.current || !selectedPerson) return;
     if (!data || !data.face_detected) return;
 
-    // Khoảng cách tối thiểu 1.8 giây giữa 2 lần đối soát tự động
+    // Khoảng cách tối thiểu 2.5 giây giữa 2 lần đối soát tự động
     const now = Date.now();
-    if (now - lastVerifyTimeRef.current < 1800) return;
+    if (now - lastVerifyTimeRef.current < 2500) return;
+
+    // Chỉ tự động đối soát khi mặt nhìn thẳng và ổn định
+    const pose = data.pose?.pose;
+    const yawDeg = Math.abs(data.pose?.yaw_deg ?? 0);
+    const pitchDeg = Math.abs(data.pose?.pitch_deg ?? 0);
+    const isFrontal = pose === 'STRAIGHT' || (yawDeg <= 10 && pitchDeg <= 8);
+    if (!isFrontal) return;
 
     handleTestFaceVerification('AUTO');
   };
@@ -1223,7 +1230,19 @@ export default function FaceRegistrationManagement() {
 
           if (res.ok) {
             const data = await res.json();
-            // data format: { success: true, is_match: bool, similarity_score: float, threshold: float, checkin_embedding?: [], message: str }
+            // data format: { success: bool, is_match: bool, similarity_score: float, threshold: float, checkin_embedding?: [], message: str }
+
+            if (!data.success) {
+              setTestResult({
+                success: false,
+                matched: false,
+                verifyType: verifyMode,
+                timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                snapshotUrl,
+                message: data.message || 'Không tìm thấy khuôn mặt rõ nét trong camera hoặc lỗi xử lý AI.',
+              });
+              return;
+            }
 
             // 1. Phân tích nhận diện chéo (Cross-check identity) với toàn bộ người dùng khác trong hệ thống
             let bestCrossMatch = null;
@@ -1366,10 +1385,10 @@ export default function FaceRegistrationManagement() {
   return (
     <div className="space-y-5 select-none">
       {/* Header & Thống kê */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-100 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1B4498] flex items-center justify-center shrink-0">
               <Camera size={20} />
             </div>
             Quản lý & Đăng ký Khuôn mặt–Face AI
@@ -1380,14 +1399,14 @@ export default function FaceRegistrationManagement() {
         </div>
 
         {/* Stats card */}
-        <div className="flex items-center gap-3">
-          <div className="px-4 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="px-3.5 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs flex-1 sm:flex-initial">
             <span className="text-slate-500 block">Sinh viên đã có Face:</span>
             <span className="font-bold text-slate-800 text-sm">
               {stats.stuFace}/{stats.totalStu} ({stats.stuPercent}%)
             </span>
           </div>
-          <div className="px-4 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs">
+          <div className="px-3.5 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs flex-1 sm:flex-initial">
             <span className="text-slate-500 block">Giảng viên đã có Face:</span>
             <span className="font-bold text-slate-800 text-sm">
               {stats.tchFace}/{stats.totalTch} ({stats.tchPercent}%)
@@ -1396,13 +1415,13 @@ export default function FaceRegistrationManagement() {
         </div>
       </div>
 
-      {/* Tabs chọn Đối tượng: Sinh viên hoặc Giảng viên (Giữ đúng hình 2) */}
-      <div className="flex border-b border-slate-200 gap-2">
+      {/* Tabs chọn Đối tượng: Sinh viên hoặc Giảng viên */}
+      <div className="flex flex-nowrap overflow-x-auto scrollbar-none border-b border-slate-200 gap-2">
         <button
           onClick={() => handleTabChange('student')}
-          className={`flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
+          className={`flex items-center gap-2 py-3 px-4 sm:px-5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'student'
-              ? 'border-blue-600 text-blue-600 bg-blue-50/50 rounded-t-xl'
+              ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -1411,9 +1430,9 @@ export default function FaceRegistrationManagement() {
         </button>
         <button
           onClick={() => handleTabChange('teacher')}
-          className={`flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
+          className={`flex items-center gap-2 py-3 px-4 sm:px-5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'teacher'
-              ? 'border-blue-600 text-blue-600 bg-blue-50/50 rounded-t-xl'
+              ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
@@ -1422,22 +1441,22 @@ export default function FaceRegistrationManagement() {
         </button>
       </div>
 
-      {/* Main Grid: CỘT TRÁI (DANH SÁCH HÌNH 2) & CỘT PHẢI (FORM TEACHER FACE REGISTRATION) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* CỘT TRÁI: DANH SÁCH & BỘ LỌC (GIỮ NGUYÊN 100% BỐ CỤC Ở HÌNH 2, CÓ THỂ THU GỌN) */}
+      {/* Main Grid: CỘT TRÁI (DANH SÁCH) & CỘT PHẢI (CAMERA) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+        {/* CỘT TRÁI: DANH SÁCH & BỘ LỌC */}
         <div
           className={`${
-            isListExpanded ? 'lg:col-span-5 flex flex-col h-[780px]' : 'hidden'
-          } bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs transition-all duration-300`}
+            isListExpanded ? 'lg:col-span-5 flex flex-col max-h-[460px] lg:max-h-none lg:h-[760px]' : 'hidden'
+          } bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm transition-all duration-300`}
         >
           <div className="space-y-3 pb-3 border-b border-slate-100">
             {/* Header thanh danh sách có nút thu gọn */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 {activeTab === 'student' ? (
-                  <GraduationCap size={15} className="text-blue-600" />
+                  <GraduationCap size={15} className="text-[#1B4498]" />
                 ) : (
-                  <Users size={15} className="text-blue-600" />
+                  <Users size={15} className="text-[#1B4498]" />
                 )}
                 <span>Danh sách {activeTab === 'student' ? 'Sinh viên' : 'Giảng viên'}</span>
                 <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
@@ -1463,19 +1482,19 @@ export default function FaceRegistrationManagement() {
                 placeholder={activeTab === 'student' ? 'Tìm theo tên, mã SV, email...' : 'Tìm theo tên, mã GV, email...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800 placeholder-slate-400"
+                className="w-full pl-9 pr-3.5 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800 placeholder-slate-400"
               />
             </div>
 
             {/* Filters Khoa & Lớp */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 value={selectedFaculty}
                 onChange={(e) => {
                   setSelectedFaculty(e.target.value);
                   setSelectedClass('');
                 }}
-                className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
+                className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
               >
                 <option value="">-- Tất cả Khoa --</option>
                 {faculties.map((f) => (
@@ -1489,7 +1508,7 @@ export default function FaceRegistrationManagement() {
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
+                  className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
                 >
                   <option value="">-- Tất cả Lớp --</option>
                   {classes
@@ -1504,7 +1523,7 @@ export default function FaceRegistrationManagement() {
                 <select
                   value={faceFilter}
                   onChange={(e) => setFaceFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
+                  className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
                 >
                   <option value="all">Tất cả trạng thái Face</option>
                   <option value="registered">Đã có Face AI</option>
@@ -1513,8 +1532,8 @@ export default function FaceRegistrationManagement() {
               )}
             </div>
 
-            {/* Quick status filter buttons (HÌNH 2) */}
-            <div className="flex gap-1.5 pt-1">
+            {/* Quick status filter buttons */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {[
                 { id: 'all', label: 'Tất cả' },
                 { id: 'unregistered', label: '⚠️ Chưa có Face' },
@@ -1523,9 +1542,9 @@ export default function FaceRegistrationManagement() {
                 <button
                   key={m.id}
                   onClick={() => setFaceFilter(m.id)}
-                  className={`flex-1 py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                  className={`flex-1 py-1.5 px-2 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                     faceFilter === m.id
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-[#1B4498] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -1603,11 +1622,11 @@ export default function FaceRegistrationManagement() {
           </div>
         </div>
 
-        {/* CỘT PHẢI: FORM ĐĂNG KÝ QUÉT 3D FACEID CỦA ROLE TEACHER DÀNH CHO ADMIN (MỞ RỘNG TOÀN DIỆN KHI THU DANH SÁCH) */}
+        {/* CỘT PHẢI: FORM ĐĂNG KÝ QUÉT 3D FACEID */}
         <div
           className={`${
             isListExpanded ? 'lg:col-span-7' : 'lg:col-span-12'
-          } bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col min-h-[780px] transition-all duration-300`}
+          } bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col min-h-[380px] lg:min-h-[720px] transition-all duration-300`}
         >
           {selectedPerson ? (
             <div className="space-y-4">
@@ -1646,7 +1665,7 @@ export default function FaceRegistrationManagement() {
                   <button
                     type="button"
                     onClick={() => setIsListExpanded(!isListExpanded)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-2xs transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-sm transition-all cursor-pointer ${
                       !isListExpanded
                         ? 'border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 ring-2 ring-blue-500/10'
                         : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
@@ -1676,7 +1695,7 @@ export default function FaceRegistrationManagement() {
                       type="button"
                       onClick={handleResetScanSession}
                       disabled={submitting}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                       title="Xóa 5 góc vừa chụp tạm thời để bắt đầu chụp lại từ đầu"
                     >
                       <RotateCcw size={13} />
@@ -1690,7 +1709,7 @@ export default function FaceRegistrationManagement() {
                       type="button"
                       onClick={handleResetFaceAI}
                       disabled={submitting}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                       title="Xóa vector 512D cũ và tiến hành đăng ký mới lại khuôn mặt"
                     >
                       <RotateCcw size={13} />
@@ -1731,7 +1750,7 @@ export default function FaceRegistrationManagement() {
               )}
 
               {/* 5-Angle Steps Banner (1. Chính Diện, 2. Nghiêng Trái, ...) */}
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                 {ANGLES_CONFIG.map((ang, idx) => {
                   const Icon = ang.icon;
                   const isDone = Boolean(capturedImages[ang.key]);
@@ -1764,13 +1783,13 @@ export default function FaceRegistrationManagement() {
 
               {/* Mode Selectors & Camera Toggles */}
               <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                <div className="flex gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setTabMode('camera')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       tabMode === 'camera'
-                        ? 'bg-white text-blue-600 shadow-xs'
+                        ? 'bg-white text-[#1B4498] shadow-sm'
                         : 'text-slate-600 hover:text-slate-800'
                     }`}
                   >
@@ -1779,9 +1798,9 @@ export default function FaceRegistrationManagement() {
                   <button
                     type="button"
                     onClick={() => setTabMode('upload')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       tabMode === 'upload'
-                        ? 'bg-white text-blue-600 shadow-xs'
+                        ? 'bg-white text-[#1B4498] shadow-sm'
                         : 'text-slate-600 hover:text-slate-800'
                     }`}
                   >
@@ -1790,9 +1809,9 @@ export default function FaceRegistrationManagement() {
                   <button
                     type="button"
                     onClick={() => setTabMode('test')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       tabMode === 'test'
-                        ? 'bg-white text-blue-600 shadow-xs'
+                        ? 'bg-white text-[#1B4498] shadow-sm'
                         : 'text-slate-600 hover:text-slate-800'
                     }`}
                   >
@@ -1801,7 +1820,7 @@ export default function FaceRegistrationManagement() {
                 </div>
 
                 {tabMode === 'camera' && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setShowMesh(!showMesh)}
@@ -1861,7 +1880,7 @@ export default function FaceRegistrationManagement() {
                       <canvas ref={canvasRef} className="hidden" />
 
                       {/* Instruction Banner at top */}
-                      <div className="absolute top-3 px-4 py-1.5 rounded-full bg-slate-900/85 border border-white/15 text-white text-[11px] sm:text-xs font-bold flex items-center gap-2 pointer-events-none backdrop-blur-xs max-w-[90%] truncate">
+                      <div className="absolute top-3 px-4 py-1.5 rounded-full bg-slate-900/85 border border-white/15 text-white text-[11px] sm:text-xs font-bold flex items-center gap-2 pointer-events-none backdrop-blur-sm max-w-[90%] truncate">
                         <currentAngleObj.icon size={15} color={telemetry.isTargetMet ? '#34d399' : '#38bdf8'} />
                         <span className="truncate">{telemetry.isTargetMet ? `Đúng vị trí! Giữ cố định ${telemetry.remainSec || '2.5'}s để tự chụp...` : currentAngleObj.instruction}</span>
                       </div>
@@ -1869,7 +1888,7 @@ export default function FaceRegistrationManagement() {
                       {/* Realtime Pose Status Pill at bottom right */}
                       <div className="absolute bottom-3 right-3 pointer-events-none">
                         <div
-                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold border backdrop-blur-xs ${
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold border backdrop-blur-sm ${
                             faceInFrame
                               ? telemetry.isTargetMet
                                 ? 'bg-emerald-900/90 text-emerald-300 border-emerald-500'
@@ -1882,7 +1901,7 @@ export default function FaceRegistrationManagement() {
                       </div>
 
                       {/* Telemetry Indicator Bars at bottom left */}
-                      <div className="absolute bottom-3 left-3 flex gap-2.5 bg-slate-900/85 px-3 py-1.5 rounded-xl border border-white/10 font-mono text-[10px] text-slate-400 pointer-events-none backdrop-blur-xs">
+                      <div className="absolute bottom-3 left-3 flex gap-2.5 bg-slate-900/85 px-3 py-1.5 rounded-xl border border-white/10 font-mono text-[10px] text-slate-400 pointer-events-none backdrop-blur-sm">
                         <span>Yaw: <b className="text-sky-300">{telemetry.yaw}°</b></span>
                         <span>Pitch: <b className="text-amber-300">{telemetry.pitch}°</b></span>
                       </div>
@@ -1908,7 +1927,7 @@ export default function FaceRegistrationManagement() {
 
                       {/* Snapshot thumbnail */}
                       {capturedImages[currentAngleObj.key] ? (
-                        <div className="p-3 bg-white rounded-2xl border border-slate-200 flex items-center gap-3.5 shadow-2xs">
+                        <div className="p-3 bg-white rounded-2xl border border-slate-200 flex items-center gap-3.5 shadow-sm">
                           <img
                             src={capturedImages[currentAngleObj.key]?.previewUrl}
                             alt={currentAngleObj.key}
@@ -1952,7 +1971,7 @@ export default function FaceRegistrationManagement() {
                         type="button"
                         onClick={triggerCaptureCurrentAngle}
                         disabled={!isCameraActive || isCheckingDuplicate}
-                        className="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-98 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
+                        className="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
                       >
                         {isCheckingDuplicate ? (
                           <>
@@ -1992,7 +2011,7 @@ export default function FaceRegistrationManagement() {
 
               {/* TAB 2: MANUAL UPLOAD 5 ANGLES */}
               {tabMode === 'upload' && (
-                <div className="grid grid-cols-5 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   {ANGLES_CONFIG.map((ang) => {
                     const Icon = ang.icon;
                     const imgData = capturedImages[ang.key];
@@ -2011,7 +2030,7 @@ export default function FaceRegistrationManagement() {
                           <img
                             src={imgData.previewUrl}
                             alt={ang.key}
-                            className="w-16 h-16 rounded-xl object-cover border-2 border-emerald-500 shadow-xs"
+                            className="w-16 h-16 rounded-xl object-cover border-2 border-emerald-500 shadow-sm"
                           />
                         ) : (
                           <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 font-bold">
@@ -2056,7 +2075,7 @@ export default function FaceRegistrationManagement() {
                         </div>
 
                         {/* TOGGLE SWITCH CHẾ ĐỘ TỰ ĐỘNG ĐỐI SOÁT */}
-                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">
                           <Zap size={14} className={autoVerifyEnabled ? 'text-amber-500 fill-amber-500' : 'text-slate-400'} />
                           <span className="text-[11px] font-bold text-slate-700">Tự động đối soát</span>
                           <button
@@ -2066,7 +2085,7 @@ export default function FaceRegistrationManagement() {
                               autoVerifyEnabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
                             }`}
                           >
-                            <span className="w-4 h-4 rounded-full bg-white shadow-xs block" />
+                            <span className="w-4 h-4 rounded-full bg-white shadow-sm block" />
                           </button>
                         </div>
                       </div>
@@ -2088,7 +2107,7 @@ export default function FaceRegistrationManagement() {
                       <canvas ref={canvasRef} className="hidden" />
 
                       {/* Header Badge */}
-                      <div className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-slate-900/85 border border-white/15 text-white text-[11px] font-bold flex items-center gap-1.5 pointer-events-none backdrop-blur-xs">
+                      <div className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-slate-900/85 border border-white/15 text-white text-[11px] font-bold flex items-center gap-1.5 pointer-events-none backdrop-blur-sm">
                         <ScanFace size={13} className="text-blue-400" />
                         <span>Đối soát: {selectedPerson.ho_ten}</span>
                       </div>
@@ -2096,11 +2115,11 @@ export default function FaceRegistrationManagement() {
                       {/* Mode Indicator Badge (Tự động / Thủ công) */}
                       <div className="absolute top-2.5 right-2.5 pointer-events-none">
                         {autoVerifyEnabled ? (
-                          <div className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/90 text-slate-950 border border-amber-300 backdrop-blur-xs flex items-center gap-1 shadow-xs animate-pulse">
+                          <div className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/90 text-slate-950 border border-amber-300 backdrop-blur-sm flex items-center gap-1 shadow-sm animate-pulse">
                             <Zap size={11} className="fill-slate-950" /> Tự động đối soát
                           </div>
                         ) : (
-                          <div className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900/80 text-slate-300 border border-white/15 backdrop-blur-xs flex items-center gap-1">
+                          <div className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900/80 text-slate-300 border border-white/15 backdrop-blur-sm flex items-center gap-1">
                             <Clock size={11} /> Chờ bấm thủ công
                           </div>
                         )}
@@ -2109,7 +2128,7 @@ export default function FaceRegistrationManagement() {
                       {/* Status Bottom Badge */}
                       <div className="absolute bottom-2.5 right-2.5 pointer-events-none">
                         <div
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border backdrop-blur-xs flex items-center gap-1.5 ${
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border backdrop-blur-sm flex items-center gap-1.5 ${
                             faceInFrame
                               ? testResult
                                 ? testResult.matched
@@ -2148,7 +2167,7 @@ export default function FaceRegistrationManagement() {
                         type="button"
                         onClick={() => handleTestFaceVerification('MANUAL')}
                         disabled={isTesting || !isCameraActive}
-                        className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-98 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+                        className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 transition-all cursor-pointer"
                       >
                         {isTesting ? <Loader2 size={16} className="spin" /> : <Fingerprint size={17} />}
                         <span>{isTesting ? 'Đang trích xuất & đối soát vector AI...' : '🔍 Bấm Đối Soát Thủ Công Ngay'}</span>
@@ -2187,7 +2206,7 @@ export default function FaceRegistrationManagement() {
                       </div>
 
                       {/* BẢNG SO SÁNH SIDE-BY-SIDE: ẢNH CAMERA THỰC TẾ VS HỒ SƠ ĐĂNG KÝ */}
-                      <div className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+                      <div className="p-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                         <div className="text-[11px] font-bold text-slate-600 mb-2 flex items-center justify-between">
                           <span>Đối chiếu hình ảnh thực tế:</span>
                           <span className="text-[10px] text-slate-400 font-normal">ArcFace SFace 512D</span>
@@ -2201,7 +2220,7 @@ export default function FaceRegistrationManagement() {
                               <img
                                 src={testResult.snapshotUrl}
                                 alt="Snapshot Camera"
-                                className="w-20 h-20 rounded-xl object-cover border-2 border-blue-400 shadow-2xs"
+                                className="w-20 h-20 rounded-xl object-cover border-2 border-blue-400 shadow-sm"
                               />
                             ) : (
                               <div className="w-20 h-20 rounded-xl bg-slate-200/60 border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 font-medium">
@@ -2224,10 +2243,10 @@ export default function FaceRegistrationManagement() {
                                     : `http://localhost:5000${selectedPerson.avatar_url}`
                                 }
                                 alt="Avatar CSDL"
-                                className="w-20 h-20 rounded-xl object-cover border-2 border-indigo-400 shadow-2xs"
+                                className="w-20 h-20 rounded-xl object-cover border-2 border-indigo-400 shadow-sm"
                               />
                             ) : (
-                              <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-2xs">
+                              <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
                                 {selectedPerson.ho_ten?.charAt(0).toUpperCase()}
                               </div>
                             )}
@@ -2251,7 +2270,7 @@ export default function FaceRegistrationManagement() {
                       {/* THẺ HIỂN THỊ KẾT QUẢ ĐỐI SOÁT AI */}
                       {testResult ? (
                         <div
-                          className={`p-3.5 rounded-2xl border flex flex-col gap-2.5 text-xs shadow-2xs transition-all ${
+                          className={`p-3.5 rounded-2xl border flex flex-col gap-2.5 text-xs shadow-sm transition-all ${
                             testResult.matched
                               ? 'bg-emerald-50/90 text-emerald-900 border-emerald-200'
                               : 'bg-rose-50/90 text-rose-900 border-rose-200'
@@ -2322,7 +2341,7 @@ export default function FaceRegistrationManagement() {
 
                       {/* CẢNH BÁO: TRÙNG LẶP HỒ SƠ KHUÔN MẶT TRONG CSDL (NGUYÊN NHÂN GÂY ĐỐI SOÁT NHẦM) */}
                       {testResult?.duplicateProfile && (
-                        <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl text-[11px] text-amber-900 flex flex-col gap-2 shadow-2xs">
+                        <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl text-[11px] text-amber-900 flex flex-col gap-2 shadow-sm">
                           <div className="flex items-center gap-1.5 font-bold text-amber-800">
                             <AlertTriangle size={15} className="text-amber-600 shrink-0" />
                             <span>Cảnh Báo: Hồ sơ này bị trùng vector mẫu trong CSDL!</span>
@@ -2333,7 +2352,7 @@ export default function FaceRegistrationManagement() {
                           <button
                             type="button"
                             onClick={handleResetFaceAI}
-                            className="self-start py-1 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                            className="self-start py-1 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-colors shadow-sm"
                           >
                             <RotateCcw size={11} /> Đặt Lại & Quét Lại Mặt Mới Cho {selectedPerson.ho_ten}
                           </button>
@@ -2342,7 +2361,7 @@ export default function FaceRegistrationManagement() {
 
                       {/* NHẬN DIỆN CHÉO: NẾU KHUÔN MẶT TRƯỚC CAMERA KHỚP VỚI NGƯỜI KHÁC TRONG HỆ THỐNG */}
                       {testResult?.crossMatch && !testResult.matched && (
-                        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-2xl text-[11px] text-indigo-900 flex flex-col gap-1.5 shadow-2xs">
+                        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-2xl text-[11px] text-indigo-900 flex flex-col gap-1.5 shadow-sm">
                           <div className="flex items-center gap-1.5 font-bold text-indigo-800">
                             <UserCheck size={15} className="text-indigo-600 shrink-0" />
                             <span>Hệ thống AI nhận diện danh tính thực tế:</span>
@@ -2404,7 +2423,7 @@ export default function FaceRegistrationManagement() {
                       type="button"
                       onClick={handleResetScanSession}
                       disabled={submitting}
-                      className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                       title="Đặt lại các góc ảnh vừa chụp tạm thời để chụp lại từ đầu"
                     >
                       <RotateCcw size={15} />
@@ -2416,7 +2435,7 @@ export default function FaceRegistrationManagement() {
                     type="button"
                     onClick={handleSaveFaceProfile}
                     disabled={submitting || capturedCount === 0}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 disabled:opacity-50 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
                   >
                     {submitting ? (
                       <>
@@ -2449,7 +2468,7 @@ export default function FaceRegistrationManagement() {
                 <button
                   type="button"
                   onClick={() => setIsListExpanded(true)}
-                  className="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-600/20 transition-all cursor-pointer"
                 >
                   <PanelLeftOpen size={16} />
                   <span>
@@ -2465,16 +2484,16 @@ export default function FaceRegistrationManagement() {
 
       {/* MODAL CẢNH BÁO TRÙNG LẶP KHUÔN MẶT */}
       {duplicateModal && duplicateModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 w-full max-w-lg overflow-hidden animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="p-5 bg-gradient-to-r from-rose-600 to-rose-700 text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-rose-600 to-rose-700 text-white flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
                   <AlertTriangle size={24} className="text-white" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-base tracking-wide">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-sm sm:text-base tracking-wide">
                     CẢNH BÁO TRÙNG LẶP KHUÔN MẶT
                   </h3>
                   <p className="text-xs text-rose-100">
@@ -2485,14 +2504,14 @@ export default function FaceRegistrationManagement() {
               <button
                 type="button"
                 onClick={() => setDuplicateModal(null)}
-                className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Body */}
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-800 leading-relaxed">
                 <span className="font-bold">⚠️ Quy chế bảo mật sinh trắc học:</span> Khuôn mặt hiện diện trước camera đã được đăng ký cho một tài khoản khác trong hệ thống. Một khuôn mặt <b>chỉ được gán cho duy nhất 1 tài khoản</b> (sinh viên hoặc giảng viên).
               </div>

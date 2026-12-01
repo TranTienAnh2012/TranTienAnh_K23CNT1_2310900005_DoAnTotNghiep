@@ -34,19 +34,20 @@ export default function Notification({ type = 'info', message, onClose }) {
 
   return (
     <div
-      className={`flex items-center justify-between p-3.5 px-4 border rounded-xl mb-4 text-xs sm:text-sm font-medium shadow-sm transition-all animate-in fade-in slide-in-from-top-1 duration-200 ${wrapper}`}
+      className={`flex items-start sm:items-center justify-between gap-2 p-3.5 px-4 border rounded-xl mb-4 text-xs sm:text-sm font-medium shadow-sm transition-all animate-fade-in ${wrapper}`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Icon size={18} className={`flex-shrink-0 ${iconColor}`} />
-        <span className="truncate">{message}</span>
+      <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+        <Icon size={18} className={`flex-shrink-0 mt-0.5 sm:mt-0 ${iconColor}`} />
+        <span className="line-clamp-3 sm:line-clamp-none break-words leading-relaxed">{message}</span>
       </div>
       {onClose && (
         <button
           type="button"
           onClick={onClose}
-          className={`p-1 rounded-lg ml-3 transition-colors ${closeBtn}`}
+          aria-label="Đóng thông báo"
+          className={`p-1.5 rounded-lg shrink-0 transition-colors cursor-pointer ${closeBtn}`}
         >
-          <X size={15} />
+          <X size={16} />
         </button>
       )}
     </div>

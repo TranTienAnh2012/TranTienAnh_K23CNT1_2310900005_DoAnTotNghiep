@@ -43,6 +43,11 @@ module.exports = {
   SIMILARITY_THRESHOLD: parseFloat(process.env.SIMILARITY_THRESHOLD) || 0.52,
   DUPLICATE_FACE_THRESHOLD: parseFloat(process.env.DUPLICATE_FACE_THRESHOLD) || 0.48,
 
+  // RAG Chat AI Microservice (Python FastAPI + ChromaDB)
+  RAG_AI_HOST: process.env.RAG_AI_HOST || '127.0.0.1',
+  RAG_AI_PORT: parseInt(process.env.RAG_AI_PORT, 10) || 8001,
+  RAG_AI_URL: process.env.RAG_AI_URL || `http://${process.env.RAG_AI_HOST || '127.0.0.1'}:${process.env.RAG_AI_PORT || 8001}`,
+
   // Email SMTP Gmail
   EMAIL_HOST: process.env.EMAIL_HOST || 'smtp.gmail.com',
   EMAIL_PORT: parseInt(process.env.EMAIL_PORT, 10) || 587,

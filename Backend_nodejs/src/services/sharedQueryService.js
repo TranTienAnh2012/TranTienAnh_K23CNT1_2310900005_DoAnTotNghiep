@@ -10,14 +10,14 @@ const sharedQueryService = {
   async getSessionById(sessionId) {
     const query = `
       SELECT 
-        bh.id, bh.lop_hoc_phan_id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active,
+        bh.id, bh.lop_hoc_phan_id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active, bh.trang_thai_diem_danh,
         lhp.ma_lhp, lhp.ten_lhp, lhp.giang_vien_id,
         mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
         gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien
       FROM buoi_hoc bh
       JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
       JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
-      LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+      LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
       WHERE bh.id = ? AND bh.is_deleted = FALSE
     `;
     const [rows] = await pool.execute(query, [sessionId]);
@@ -30,13 +30,15 @@ const sharedQueryService = {
   async getExamById(examId) {
     const query = `
       SELECT 
-        ct.id, ct.mon_hoc_id, ct.hoc_ky_id, ct.ngay_thi, ct.gio_bat_dau, ct.gio_ket_thuc, 
+        ct.id, ct.mon_hoc_id, ct.hoc_ky_id, ct.giang_vien_id, ct.ngay_thi, ct.gio_bat_dau, ct.gio_ket_thuc, 
         ct.phong_thi, ct.is_active,
         mh.ma_mon, mh.ten_mon,
-        hk.ten_hoc_ky, hk.nam_hoc
+        hk.ten_hoc_ky, hk.nam_hoc,
+        gv.ho_ten AS ten_giam_thi
       FROM ca_thi ct
       JOIN mon_hoc mh ON ct.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
       JOIN hoc_ky hk ON ct.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
+      LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON ct.giang_vien_id = gv.id AND gv.is_deleted = FALSE
       WHERE ct.id = ? AND ct.is_deleted = FALSE
     `;
     const [rows] = await pool.execute(query, [examId]);
@@ -75,7 +77,7 @@ const sharedQueryService = {
         (gv.face_embedding IS NOT NULL) AS has_face_registered,
         gv.is_active,
         k.ma_khoa, k.ten_khoa
-      FROM giang_vien gv
+      FROM \`tk_khoa_&_giang_vien\` gv
       JOIN khoa k ON gv.khoa_id = k.id AND k.is_deleted = FALSE
       WHERE ${column} = ? AND gv.is_deleted = FALSE
     `;
@@ -93,7 +95,7 @@ const sharedQueryService = {
         qlk.id, qlk.user_id, qlk.ma_can_bo, qlk.ho_ten, qlk.email, qlk.so_dien_thoai,
         qlk.khoa_id, qlk.chuc_vu, qlk.avatar_url, qlk.is_active,
         k.ma_khoa, k.ten_khoa
-      FROM quan_ly_khoa qlk
+      FROM \`tk_khoa_&_giang_vien\` qlk
       JOIN khoa k ON qlk.khoa_id = k.id AND k.is_deleted = FALSE
       WHERE ${column} = ? AND qlk.is_deleted = FALSE
     `;

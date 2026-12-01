@@ -28,7 +28,9 @@ export default function DataView({
   renderBoxItem = null,  // Custom render function cho chế độ 'box'
   emptyMessage = 'Không tìm thấy dữ liệu phù hợp.',
   actions = null, // Nút thao tác bổ sung trên thanh toolbar (vd: Nút Thêm mới)
+  actionButton = null, // Alias tương thích cho actions
   filters = null, // Dropdown lọc bổ sung
+  filterComponent = null, // Alias tương thích cho filters
   stats = null,   // Thống kê nhanh tóm tắt
   pageSize = 10,  // Số lượng phần tử trên mỗi trang khi đã xem thêm (mặc định 10)
   pageSizeOptions = [10, 20, 50, 100], // Tùy chọn số lượng trên mỗi trang
@@ -110,8 +112,8 @@ export default function DataView({
       {/* 2. Controls Toolbar: Search + Filters + View Switcher + Actions */}
       <div className="flex justify-between items-center flex-wrap gap-3 bg-white p-3 sm:px-4 rounded-xl border border-slate-200/90 shadow-sm">
         {/* Left: Search input & Filters */}
-        <div className="flex items-center gap-2.5 flex-wrap flex-1">
-          <div className="relative min-w-[200px] max-w-sm flex-1">
+        <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
+          <div className="relative w-full sm:w-auto sm:min-w-[200px] sm:max-w-sm flex-1">
             <Search
               size={15}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -121,7 +123,7 @@ export default function DataView({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 text-xs sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:bg-white transition-all"
+              className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1B4498] focus:bg-white transition-all"
             />
             {searchTerm && (
               <button
@@ -135,7 +137,7 @@ export default function DataView({
           </div>
 
           {/* Custom Filters (Dropdowns) */}
-          {filters}
+          {filters || filterComponent}
 
           {/* Quick status & Toggle button */}
           <div className="flex items-center gap-2 text-xs">
@@ -179,7 +181,7 @@ export default function DataView({
         </div>
 
         {/* Right: View Switcher (Table / List / Box) + Actions Button */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center flex-wrap gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
           {/* Segmented View Switcher */}
           <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
             <button
@@ -226,7 +228,7 @@ export default function DataView({
           </div>
 
           {/* Action buttons (Thêm mới, ...) */}
-          {actions}
+          {actions || actionButton}
         </div>
       </div>
 
@@ -255,7 +257,7 @@ export default function DataView({
                         key={idx}
                         className={`px-3 py-2.5 text-[11px] font-bold ${
                           isAction
-                            ? 'sticky right-0 bg-slate-50/95 backdrop-blur-xs shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap z-10'
+                            ? 'md:sticky md:right-0 bg-slate-50/95 md:backdrop-blur-sm md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap md:z-10'
                             : 'whitespace-nowrap'
                         } ${col.headerClassName || ''}`}
                         style={{ width: col.width || 'auto' }}
@@ -279,7 +281,7 @@ export default function DataView({
                           key={cIdx}
                           className={`px-3 py-2 align-middle text-slate-700 text-xs ${
                             isAction
-                              ? 'sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap z-10'
+                              ? 'md:sticky md:right-0 bg-white group-hover:bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] text-center whitespace-nowrap md:z-10'
                               : col.nowrap !== false
                               ? 'whitespace-nowrap'
                               : ''
@@ -324,10 +326,10 @@ export default function DataView({
             return (
               <div
                 key={item[keyField] || idx}
-                className="bg-white rounded-xl border border-slate-200 p-4 sm:px-5 flex items-center justify-between gap-4 shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-150"
+                className="bg-white rounded-xl border border-slate-200 p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-150"
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm flex-shrink-0 border border-blue-100">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] flex items-center justify-center font-bold text-sm flex-shrink-0 border border-blue-100">
                     {String(item.ten || item.ho_ten || item.ma || item.id || '#').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -343,7 +345,7 @@ export default function DataView({
                 </div>
 
                 {/* Right side items */}
-                <div className="flex items-center gap-2.5 flex-shrink-0">
+                <div className="flex items-center flex-wrap gap-2 justify-end flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                   {columns.slice(-2).map((col, cIdx) => (
                     <div key={cIdx}>{col.render ? col.render(item) : item[col.accessor]}</div>
                   ))}
@@ -484,13 +486,13 @@ export default function DataView({
           </div>
 
           {/* Right: Nút điều hướng số trang */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center flex-wrap justify-center gap-1">
             <button
               type="button"
               onClick={() => setCurrentPage(1)}
               disabled={validPage === 1}
               title="Về trang đầu tiên"
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <ChevronsLeft size={16} />
             </button>
@@ -500,16 +502,16 @@ export default function DataView({
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={validPage === 1}
               title="Trang trước"
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <ChevronLeft size={16} />
             </button>
 
             {/* Các nút bấm số trang */}
-            <div className="flex items-center gap-1 mx-1">
+            <div className="flex items-center flex-wrap justify-center gap-1 mx-0.5">
               {pageNumbers.map((p, idx) =>
                 p === '...' ? (
-                  <span key={`dots-${idx}`} className="px-2 py-1 text-slate-400 select-none font-bold">
+                  <span key={`dots-${idx}`} className="px-1.5 py-1 text-slate-400 select-none font-bold">
                     ...
                   </span>
                 ) : (
@@ -517,9 +519,9 @@ export default function DataView({
                     key={p}
                     type="button"
                     onClick={() => setCurrentPage(p)}
-                    className={`min-w-[32px] h-8 px-2 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                    className={`min-w-[34px] h-8 px-2 rounded-lg font-bold text-xs transition-all cursor-pointer ${
                       validPage === p
-                        ? 'bg-blue-600 text-white shadow-xs'
+                        ? 'bg-[#1B4498] text-white shadow-sm'
                         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -534,7 +536,7 @@ export default function DataView({
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={validPage === totalPages}
               title="Trang kế tiếp"
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <ChevronRight size={16} />
             </button>
@@ -544,7 +546,7 @@ export default function DataView({
               onClick={() => setCurrentPage(totalPages)}
               disabled={validPage === totalPages}
               title="Đến trang cuối cùng"
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <ChevronsRight size={16} />
             </button>

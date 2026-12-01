@@ -812,33 +812,33 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   const absentCount = attendees.length - presentCount;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-slate-900/80 backdrop-blur-md animate-fade-in">
+      <div className="relative w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* ── HEADER MODAL ────────────────────────────────────── */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-indigo-900/50">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400 shadow-inner">
-              <ScanFace size={24} className="animate-pulse" />
+        <div className="bg-gradient-to-r from-[#1B4498] via-[#153578] to-slate-900 text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-start sm:items-center justify-between gap-3 border-b border-blue-900/50 shrink-0">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-blue-200 shadow-inner shrink-0">
+              <ScanFace size={22} className="animate-pulse" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold tracking-tight text-white">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-lg font-bold tracking-tight text-white">
                   Xác Nhận Giờ Giảng Dạy & Trạm Điểm Danh AI
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
                   Realtime YuNet + ArcFace
                 </span>
               </div>
-              <p className="text-xs text-slate-300 flex items-center gap-2 mt-0.5">
+              <p className="text-[11px] sm:text-xs text-slate-200 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                 <span>{session.ma_mon ? `${session.ma_mon} - ${session.ten_mon}` : session.ten_mon}</span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <MapPin size={12} className="text-indigo-400" />
+                <span className="opacity-50">•</span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={12} className="text-blue-300 shrink-0" />
                   {session.phong_hoc || 'Phòng học NTU'}
                 </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Clock size={12} className="text-indigo-400" />
+                <span className="opacity-50">•</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock size={12} className="text-blue-300 shrink-0" />
                   {session.ca_hoc}
                 </span>
               </p>
@@ -848,30 +848,30 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* ── SUB-HEADER: TÙY CHỌN CHỨC NĂNG (GIỜ 1 VS GIỜ 2) & ACTION (CHECK-IN / CHECK-OUT) ── */}
-        <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        {/* ── SUB-HEADER: TÙY CHỌN CHỨC NĂNG & ACTION (CHECK-IN / CHECK-OUT) ── */}
+        <div className="bg-slate-50 px-4 sm:px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 sm:gap-3 shrink-0">
           {/* Tabs chuyển chế độ */}
-          <div className="flex items-center p-1 bg-slate-200/80 rounded-2xl gap-1">
+          <div className="flex flex-wrap items-center p-1 bg-slate-200/80 rounded-2xl gap-1 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('teacher');
                 handleResetForNext();
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'teacher'
-                  ? 'bg-white text-indigo-900 shadow-sm'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <UserCheck size={16} className={activeTab === 'teacher' ? 'text-indigo-600' : 'text-slate-400'} />
-              <span>1. Giảng viên vào giờ / tan ca</span>
+              <UserCheck size={15} className={activeTab === 'teacher' ? 'text-[#1B4498] shrink-0' : 'text-slate-400 shrink-0'} />
+              <span>1. Giảng viên vào / tan ca</span>
             </button>
 
             <button
@@ -880,47 +880,47 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 setActiveTab('student');
                 handleResetForNext();
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'student'
-                  ? 'bg-white text-indigo-900 shadow-sm'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Users size={16} className={activeTab === 'student' ? 'text-indigo-600' : 'text-slate-400'} />
-              <span>2. Điểm danh sinh viên gặp sự cố</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">
+              <Users size={15} className={activeTab === 'student' ? 'text-[#1B4498] shrink-0' : 'text-slate-400 shrink-0'} />
+              <span>2. Điểm danh SV sự cố</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 shrink-0">
                 {absentCount} vắng
               </span>
             </button>
           </div>
 
           {/* Toggle Check-in / Check-out */}
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-xs text-slate-500 font-semibold">Tác vụ:</span>
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2 bg-white px-3 py-1.5 rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto justify-between sm:justify-start">
+            <span className="text-xs text-slate-500 font-semibold shrink-0">Tác vụ:</span>
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => setActionType('checkin')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   actionType === 'checkin'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                <LogIn size={13} />
+                <LogIn size={13} className="shrink-0" />
                 <span>Check-in (Vào giờ)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActionType('checkout')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   actionType === 'checkout'
-                    ? 'bg-rose-600 text-white shadow-xs'
+                    ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                <LogOut size={13} />
+                <LogOut size={13} className="shrink-0" />
                 <span>Check-out (Tan ca)</span>
               </button>
             </div>
@@ -928,7 +928,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
         </div>
 
         {/* ── BODY NỘI DUNG 2 CỘT ───────────────────────────────── */}
-        <div className="p-5 flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="p-4 sm:p-5 flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* CỘT TRÁI: KHUNG CAMERA AI (Lg: 7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-3">
             {/* Viewport Camera & HUD */}
@@ -946,8 +946,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
 
               {/* Lớp thông báo khi chưa bật camera */}
               {!isCameraActive && !cameraLoading && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-slate-300 p-6 text-center">
-                  <Camera size={44} className="text-slate-500 mb-3" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-slate-300 p-4 sm:p-6 text-center">
+                  <Camera size={40} className="text-slate-500 mb-3" />
                   <p className="text-sm font-semibold text-white">Camera chưa được kích hoạt</p>
                   <p className="text-xs text-slate-400 mt-1 max-w-xs">
                     Vui lòng cho phép quyền truy cập webcam để kích hoạt trạm quét Face AI 60 FPS.
@@ -955,7 +955,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="mt-4 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 transition-all cursor-pointer flex items-center gap-2"
+                    className="mt-4 min-h-[42px] px-5 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white text-xs font-bold shadow-lg transition-all cursor-pointer flex items-center gap-2"
                   >
                     <Camera size={15} />
                     <span>Bật Camera ngay</span>
@@ -966,48 +966,46 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               {/* Lớp hiệu ứng loading camera */}
               {cameraLoading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-white">
-                  <Loader2 size={36} className="animate-spin text-indigo-400 mb-2" />
+                  <Loader2 size={36} className="animate-spin text-blue-400 mb-2" />
                   <p className="text-xs font-medium text-slate-300">Đang khởi tạo cảm biến nhận diện...</p>
                 </div>
               )}
 
-              {/* HUD Badge góc trên: Tư thế & Tọa độ */}
+              {/* HUD Top Bar: Gọn gàng không chồng đè trên mobile */}
               {isCameraActive && (
-                <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700 text-white text-xs font-medium shadow-md">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    <span>{currentPoseInfo.icon} {currentPoseInfo.text}</span>
+                <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2 z-10">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700 text-white text-[10px] sm:text-xs font-medium shadow-md max-w-[180px] sm:max-w-none truncate">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                      <span className="truncate">{currentPoseInfo.icon} {currentPoseInfo.text}</span>
+                    </div>
+
+                    <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700 text-[11px] text-slate-300 font-mono shrink-0">
+                      <span>YuNet: 85ms</span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700 text-[11px] text-slate-300 font-mono">
-                    <span>YuNet: 85ms</span>
-                  </div>
-                </div>
-              )}
-
-              {/* HUD Badge góc trên phải: Nút bật tắt lưới Mesh */}
-              {isCameraActive && (
-                <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setShowMesh(!showMesh)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1 ${
+                    className={`px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-semibold border backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1 shrink-0 ${
                       showMesh
                         ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
                         : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'
                     }`}
                   >
-                    <Sliders size={11} />
-                    <span>Lưới 3D Mesh</span>
+                    <Sliders size={11} className="shrink-0" />
+                    <span className="hidden sm:inline">Lưới 3D Mesh</span>
+                    <span className="sm:hidden">Mesh</span>
                   </button>
                 </div>
               )}
 
               {/* Thông báo trạng thái đáy camera */}
               {isCameraActive && (
-                <div className="absolute bottom-3 inset-x-3 z-10 flex items-center justify-between bg-slate-950/75 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-800/80 text-xs">
-                  <div className="flex items-center gap-2 truncate">
-                    <div className={`w-2 h-2 rounded-full ${
+                <div className="absolute bottom-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2 bg-slate-950/75 backdrop-blur-md px-3 py-1.5 sm:py-2 rounded-xl border border-slate-800/80 text-[11px] sm:text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`w-2 h-2 rounded-full shrink-0 ${
                       (activeTab === 'teacher' && !isTeacherFaceRegistered) || (activeTab === 'student' && selectedStudent && !isSelectedStudentFaceRegistered)
                         ? 'bg-rose-500 animate-bounce'
                         : faceDetected 
@@ -1025,7 +1023,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                     </span>
                   </div>
 
-                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${actionType === 'checkin' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                  <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${actionType === 'checkin' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
                     {actionType === 'checkin' ? '🟢 VÀO CA' : '🔴 TAN CA'}
                   </span>
                 </div>
@@ -1033,7 +1031,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
             </div>
 
             {/* Thanh điều khiển nút chụp & reset */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 disabled={
@@ -1043,7 +1041,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                   (activeTab === 'student' && selectedStudent && !isSelectedStudentFaceRegistered)
                 }
                 onClick={executeRecognition}
-                className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
                   (activeTab === 'teacher' && !isTeacherFaceRegistered) ||
                   (activeTab === 'student' && selectedStudent && !isSelectedStudentFaceRegistered)
                     ? 'bg-slate-400 cursor-not-allowed shadow-none'
@@ -1054,12 +1052,12 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin shrink-0" />
                     <span>Đang tự động đối soát dữ liệu AI...</span>
                   </>
                 ) : (
                   <>
-                    <ScanFace size={16} />
+                    <ScanFace size={16} className="shrink-0" />
                     <span>
                       {activeTab === 'teacher'
                         ? !isTeacherFaceRegistered
@@ -1080,9 +1078,9 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               <button
                 type="button"
                 onClick={isCameraActive ? stopCamera : startCamera}
-                className="py-3 px-3.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                className="min-h-[44px] py-3 px-3.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
               >
-                <Camera size={15} />
+                <Camera size={15} className="shrink-0" />
                 <span>{isCameraActive ? 'Tắt Cam' : 'Bật Cam'}</span>
               </button>
             </div>
@@ -1100,12 +1098,12 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
           <div className="lg:col-span-5 flex flex-col gap-4">
             {/* THÔNG BÁO THÀNH CÔNG (POPUP KẾT QUẢ) */}
             {successResult && (
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 shadow-sm animate-scaleIn">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 shadow-sm animate-fade-in">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md">
                     <CheckCircle2 size={20} />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="text-xs font-bold text-emerald-950 uppercase tracking-wide">
                       {successResult.actionType === 'checkin' ? 'Check-in thành công!' : 'Check-out thành công!'}
                     </h4>
@@ -1116,7 +1114,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 </div>
 
                 <div className="p-3 bg-white/80 rounded-xl border border-emerald-100 text-xs space-y-1.5 text-slate-700 mb-3">
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap justify-between gap-1">
                     <span className="text-slate-500">Đối tượng:</span>
                     <span className="font-bold text-slate-900">
                       {successResult.type === 'teacher'
@@ -1124,13 +1122,13 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                         : `Sinh viên ${successResult.student?.ho_ten} (${successResult.student?.ma_sv})`}
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-1">
                     <span className="text-slate-500">Độ tin cậy Face AI:</span>
                     <span className="font-bold text-emerald-700">
                       {((successResult.data?.similarityScore || 0.95) * 100).toFixed(1)}%
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-1">
                     <span className="text-slate-500">Thời gian:</span>
                     <span className="font-mono text-slate-800">
                       {new Date().toLocaleTimeString('vi-VN')}
@@ -1141,7 +1139,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 <button
                   type="button"
                   onClick={handleResetForNext}
-                  className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs text-center"
+                  className="w-full min-h-[40px] py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-sm text-center"
                 >
                   Tiếp tục thao tác
                 </button>
@@ -1153,25 +1151,25 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               <div className="space-y-4">
                 {/* Thẻ hồ sơ giảng viên */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-indigo-100 border border-indigo-200 text-indigo-700 font-extrabold text-base flex items-center justify-center shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-12 h-12 rounded-2xl bg-[#1B4498]/10 border border-[#1B4498]/20 text-[#1B4498] font-extrabold text-base flex items-center justify-center shadow-sm shrink-0">
                         {teacherProfile?.ho_ten ? teacherProfile.ho_ten.charAt(0) : 'GV'}
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900">
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-slate-900 truncate">
                           {teacherProfile?.ho_ten || 'Giảng viên'}
                         </h4>
                         <p className="text-xs text-slate-500">
                           Mã GV: <span className="font-mono font-semibold text-slate-700">{teacherProfile?.ma_gv || 'GV001'}</span>
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 truncate">
                           Email: {teacherProfile?.email || 'giangvien@daihoc.edu.vn'}
                         </p>
                       </div>
                     </div>
 
-                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${
                       isTeacherFaceRegistered
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-rose-50 text-rose-700 border-rose-200'
@@ -1182,7 +1180,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
 
                   {/* Cảnh báo nếu chưa đăng ký Face AI */}
                   {!isTeacherFaceRegistered && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5 animate-fadeIn">
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5 animate-fade-in">
                       <div className="font-bold flex items-center gap-1.5 text-rose-900">
                         <AlertTriangle size={15} className="text-rose-600 shrink-0" />
                         <span>Chưa có dữ liệu khuôn mặt trong cơ sở dữ liệu</span>
@@ -1192,7 +1190,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                       </p>
                       <a
                         href="/teacher/register-face"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 underline pt-0.5"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4498] hover:text-[#153578] underline pt-0.5"
                       >
                         <span>Đến trang Đăng ký khuôn mặt</span>
                         <ArrowRight size={13} />
@@ -1200,7 +1198,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-slate-200/80 grid grid-cols-2 gap-2 text-xs">
+                  <div className="pt-2 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                       <span className="text-[11px] text-slate-500 block">Check-in vào ca:</span>
                       <span className="font-bold text-slate-800">
@@ -1222,9 +1220,9 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 </div>
 
                 {/* Hướng dẫn nhận diện */}
-                <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100 text-xs text-indigo-950 space-y-2">
-                  <h5 className="font-bold flex items-center gap-1.5 text-indigo-900">
-                    <Sparkles size={14} className="text-indigo-600" />
+                <div className="p-4 rounded-2xl bg-[#1B4498]/5 border border-[#1B4498]/15 text-xs text-slate-900 space-y-2">
+                  <h5 className="font-bold flex items-center gap-1.5 text-[#1B4498]">
+                    <Sparkles size={14} className="text-[#1B4498] shrink-0" />
                     Chỉ dẫn nhận diện vào giờ giảng dạy
                   </h5>
                   <ul className="space-y-1.5 text-slate-600 list-disc list-inside">
@@ -1242,16 +1240,16 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               <div className="space-y-3 flex-1 flex flex-col min-h-0">
                 {/* Sinh viên đang được chọn */}
                 {selectedStudent ? (
-                  <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
+                  <div className="p-3 rounded-2xl bg-[#1B4498]/5 border border-[#1B4498]/20 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#1B4498] text-white font-bold text-xs flex items-center justify-center shrink-0">
                           {selectedStudent.ho_ten ? selectedStudent.ho_ten.charAt(0) : 'SV'}
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-indigo-950">{selectedStudent.ho_ten}</span>
-                            <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-white text-indigo-800 border border-indigo-200">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 truncate">{selectedStudent.ho_ten}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white text-[#1B4498] border border-[#1B4498]/20">
                               {selectedStudent.ma_sv}
                             </span>
                           </div>
@@ -1261,7 +1259,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                           isSelectedStudentFaceRegistered
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1293,8 +1291,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-2.5">
-                    <Sparkles size={16} className="shrink-0 text-indigo-600" />
+                  <div className="p-3 rounded-2xl bg-[#1B4498]/5 border border-[#1B4498]/20 text-slate-800 text-xs flex items-center gap-2.5">
+                    <Sparkles size={16} className="shrink-0 text-[#1B4498]" />
                     <span><b>Chế độ AI tự động:</b> Sinh viên đứng trước camera để nhận diện tự động, hoặc nhấp chọn sinh viên gặp sự cố trong danh sách bên dưới.</span>
                   </div>
                 )}
@@ -1308,11 +1306,11 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                       placeholder="Tìm tên hoặc MSSV sinh viên..."
                       value={studentSearchTerm}
                       onChange={(e) => setStudentSearchTerm(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-indigo-500 focus:bg-white transition-colors"
+                      className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs focus:outline-none focus:border-[#1B4498] focus:bg-white transition-colors"
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setStudentFilter('all')}
@@ -1347,7 +1345,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 <div className="flex-1 overflow-y-auto max-h-[220px] space-y-1.5 pr-1">
                   {loadingAttendees ? (
                     <div className="py-8 text-center text-slate-400 text-xs">
-                      <Loader2 size={20} className="animate-spin mx-auto mb-1 text-indigo-500" />
+                      <Loader2 size={20} className="animate-spin mx-auto mb-1 text-[#1B4498]" />
                       <span>Đang nạp danh sách sinh viên...</span>
                     </div>
                   ) : filteredStudents.length === 0 ? (
@@ -1363,23 +1361,23 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                         <div
                           key={sv.sinh_vien_id || sv.id}
                           onClick={() => handleSelectStudent(sv)}
-                          className={`p-2.5 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all ${
+                          className={`p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-all ${
                             isSelected
-                              ? 'bg-indigo-50/80 border-indigo-500 shadow-xs ring-1 ring-indigo-500'
+                              ? 'bg-[#1B4498]/5 border-[#1B4498] shadow-sm ring-1 ring-[#1B4498]'
                               : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${isPresent ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
                               {sv.ho_ten ? sv.ho_ten.charAt(0) : 'S'}
                             </div>
-                            <div>
-                              <div className="font-bold text-slate-900 leading-snug">{sv.ho_ten}</div>
-                              <div className="text-[11px] text-slate-500 font-mono">{sv.ma_sv} • {sv.ten_lop}</div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900 leading-snug truncate">{sv.ho_ten}</div>
+                              <div className="text-[11px] text-slate-500 font-mono truncate">{sv.ma_sv} • {sv.ten_lop}</div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <span
                               className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
                                 Boolean(sv.has_face_registered || sv.face_embedding)
@@ -1401,7 +1399,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                             </span>
 
                             {isSelected && (
-                              <CheckCircle2 size={16} className="text-indigo-600 shrink-0" />
+                              <CheckCircle2 size={16} className="text-[#1B4498] shrink-0" />
                             )}
                           </div>
                         </div>
@@ -1415,8 +1413,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
         </div>
 
         {/* ── FOOTER THÔNG TIN & TRẠNG THÁI CA HỌC ──────────────── */}
-        <div className="bg-slate-50 px-6 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-4 flex-wrap">
+        <div className="bg-slate-50 px-4 sm:px-6 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Đã có mặt: <b className="text-slate-800">{presentCount}</b>
@@ -1426,20 +1424,20 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               Chưa có mặt: <b className="text-slate-800">{absentCount}</b>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-indigo-500" />
-              Tổng số sinh viên: <b className="text-slate-800">{attendees.length}</b>
+              <span className="w-2 h-2 rounded-full bg-[#1B4498]" />
+              Tổng số SV: <b className="text-slate-800">{attendees.length}</b>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-teal-500" />
-              Đã có Face AI: <b className="text-slate-800">{attendees.filter(a => a.has_face_registered || a.face_embedding).length}</b>
+              Có Face AI: <b className="text-slate-800">{attendees.filter(a => a.has_face_registered || a.face_embedding).length}</b>
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold transition-colors cursor-pointer"
+              className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold transition-colors cursor-pointer"
             >
               Đóng cửa sổ
             </button>

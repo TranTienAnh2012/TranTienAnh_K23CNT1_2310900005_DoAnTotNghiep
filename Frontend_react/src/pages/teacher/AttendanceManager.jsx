@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { teacherService } from '../../services/teacherService';
 import Notification from '../../components/common/Notification';
+import TeacherFaceAttendanceModal from './TeacherFaceAttendanceModal';
 import {
   CheckCircle2,
   Clock,
@@ -14,7 +15,11 @@ import {
   Search,
   BookOpenCheck,
   MapPin,
-  Sparkles
+  Sparkles,
+  ScanFace,
+  Lock,
+  Unlock,
+  RefreshCw
 } from 'lucide-react';
 
 export default function AttendanceManager() {
@@ -29,6 +34,26 @@ export default function AttendanceManager() {
   const [notice, setNotice] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [showFaceModal, setShowFaceModal] = useState(false);
+
+  const teacherAttendanceMeta = useMemo(() => {
+    if (!sessionData) return { gateStatus: 'WAITING', checkinAt: null, checkoutAt: null };
+    let parsed = null;
+    try {
+      parsed = sessionData.ghi_chu ? JSON.parse(sessionData.ghi_chu) : null;
+    } catch (_) {
+      parsed = null;
+    }
+    const ta = parsed?.teacher_attendance || null;
+    const statusCol = sessionData.trang_thai_diem_danh || 'ChuaDiemDanh';
+    const isClosed = statusCol === 'DaDong' || (!sessionData.is_active && Boolean(ta?.checkout_at));
+    const isOpen = !isClosed && Boolean(sessionData.is_active) && statusCol === 'DangDiemDanh' && Boolean(ta?.checkin_at);
+    return {
+      gateStatus: isClosed ? 'CLOSED' : isOpen ? 'OPEN' : 'WAITING',
+      checkinAt: ta?.checkin_at || null,
+      checkoutAt: ta?.checkout_at || null
+    };
+  }, [sessionData]);
 
   useEffect(() => {
     async function loadSchedule() {
@@ -105,12 +130,20 @@ export default function AttendanceManager() {
   });
 
   return (
-    <div className="space-y-6 w-full animate-in fade-in duration-300">
+    <div className="space-y-6 w-full animate-fade-in">
       {notice && (
         <Notification
           type={notice.type}
           message={notice.message}
           onClose={() => setNotice(null)}
+        />
+      )}
+
+      {showFaceModal && sessionData && (
+        <TeacherFaceAttendanceModal
+          session={sessionData}
+          onClose={() => setShowFaceModal(false)}
+          onRefresh={() => loadAttendance(selectedSessionId)}
         />
       )}
 
@@ -137,7 +170,7 @@ export default function AttendanceManager() {
             <select
               value={selectedSessionId}
               onChange={(e) => setSelectedSessionId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] cursor-pointer"
             >
               {schedule.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -151,11 +184,75 @@ export default function AttendanceManager() {
 
       {/* Thông tin buổi học & KPI */}
       {sessionData && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+          {/* Banner Trạng Thái Mở Ca Điểm Danh Face AI của Giảng Viên */}
+          <div
+            className={`rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              teacherAttendanceMeta.gateStatus === 'OPEN'
+                ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                : teacherAttendanceMeta.gateStatus === 'CLOSED'
+                  ? 'bg-slate-100 border-slate-200 text-slate-700'
+                  : 'bg-amber-50/90 border-amber-200 text-amber-900'
+            }`}
+          >
+            <div className="flex items-start sm:items-center gap-2.5 text-xs">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  teacherAttendanceMeta.gateStatus === 'OPEN'
+                    ? 'bg-emerald-600 text-white'
+                    : teacherAttendanceMeta.gateStatus === 'CLOSED'
+                      ? 'bg-slate-500 text-white'
+                      : 'bg-amber-500 text-white'
+                }`}
+              >
+                {teacherAttendanceMeta.gateStatus === 'OPEN' ? <Unlock size={16} /> : <Lock size={16} />}
+              </div>
+              <div>
+                <div className="font-bold">
+                  {teacherAttendanceMeta.gateStatus === 'OPEN'
+                    ? 'Cổng điểm danh sinh viên ĐANG MỞ'
+                    : teacherAttendanceMeta.gateStatus === 'CLOSED'
+                      ? 'Ca học ĐÃ KẾT THÚC & ĐÓNG CỔNG điểm danh'
+                      : 'Chưa xác thực mở ca — Sinh viên CHƯA THỂ điểm danh'}
+                </div>
+                <div className="text-[11px] opacity-85 mt-0.5">
+                  {teacherAttendanceMeta.gateStatus === 'OPEN' && teacherAttendanceMeta.checkinAt
+                    ? `Giảng viên đã xác thực khuôn mặt mở ca lúc ${new Date(teacherAttendanceMeta.checkinAt).toLocaleTimeString('vi-VN')}. Sinh viên lớp này có thể điểm danh Face AI + GPS.`
+                    : teacherAttendanceMeta.gateStatus === 'CLOSED' && teacherAttendanceMeta.checkoutAt
+                      ? `Giảng viên đã xác thực kết thúc ca lúc ${new Date(teacherAttendanceMeta.checkoutAt).toLocaleTimeString('vi-VN')}.`
+                      : 'Vui lòng nhận diện khuôn mặt Giảng viên để bắt đầu ca học và mở cổng điểm danh cho sinh viên trong lớp.'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => loadAttendance(selectedSessionId)}
+                className="min-h-[40px] p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
+                title="Làm mới danh sách điểm danh"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin text-[#1B4498]' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFaceModal(true)}
+                className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <ScanFace size={15} className="shrink-0" />
+                <span>
+                  {teacherAttendanceMeta.gateStatus === 'OPEN'
+                    ? 'Xác thực Kết thúc ca / Hỗ trợ SV'
+                    : 'Nhận diện Khuôn mặt Mở ca'}
+                </span>
+              </button>
+            </div>
+          </div>
+
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/20">
                   {sessionData.ma_lhp}
                 </span>
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
@@ -167,18 +264,18 @@ export default function AttendanceManager() {
               </h2>
               <div className="text-xs text-slate-500 mt-1 flex items-center gap-4 flex-wrap">
                 <span className="flex items-center gap-1">
-                  <Calendar size={13} className="text-slate-400" />
+                  <Calendar size={13} className="text-slate-400 shrink-0" />
                   Ngày học: <strong className="text-slate-700">{sessionData.ngay_hoc}</strong>
                 </span>
                 <span className="flex items-center gap-1">
-                  <Clock size={13} className="text-slate-400" />
+                  <Clock size={13} className="text-slate-400 shrink-0" />
                   Ca học: <strong className="text-slate-700">{sessionData.ca_hoc}</strong>
                 </span>
               </div>
             </div>
 
             {/* Thống kê nhanh */}
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:flex-wrap">
               <div className="bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 text-center">
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Sĩ Số</div>
                 <div className="text-base font-black text-slate-900">{attendees.length}</div>
@@ -199,7 +296,7 @@ export default function AttendanceManager() {
           </div>
 
           {/* Thanh lọc & tìm kiếm */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
@@ -207,16 +304,16 @@ export default function AttendanceManager() {
                 placeholder="Tìm sinh viên theo tên, mã SV, lớp..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="w-full min-h-[42px] pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 self-end sm:self-auto flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-blue-600 text-white shadow-sm'
+                    ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -224,7 +321,7 @@ export default function AttendanceManager() {
               </button>
               <button
                 onClick={() => setStatusFilter('Present')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'Present'
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -234,7 +331,7 @@ export default function AttendanceManager() {
               </button>
               <button
                 onClick={() => setStatusFilter('Late')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'Late'
                     ? 'bg-amber-600 text-white shadow-sm'
                     : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -244,7 +341,7 @@ export default function AttendanceManager() {
               </button>
               <button
                 onClick={() => setStatusFilter('Absent')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'Absent'
                     ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -257,8 +354,127 @@ export default function AttendanceManager() {
         </div>
       )}
 
-      {/* Bảng danh sách sinh viên */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      {/* Mobile Card View (< md) với cụm nút trạng thái segmented full-width */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+            <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-[#1B4498] border-t-transparent"></div>
+            <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách sinh viên...</p>
+          </div>
+        ) : filteredAttendees.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+            <Users className="mx-auto mb-2 opacity-30" size={32} />
+            <p className="text-xs font-semibold text-slate-600">Không tìm thấy sinh viên nào phù hợp</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
+          </div>
+        ) : (
+          filteredAttendees.map((r) => {
+            const isPresent = r.trang_thai === 'Present';
+            const isLate = r.trang_thai === 'Late';
+            const isAbsent = r.trang_thai === 'Absent' || !r.trang_thai;
+
+            return (
+              <div key={r.sinh_vien_id} className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {r.captured_image_url ? (
+                      <img
+                        src={`http://localhost:5000${r.captured_image_url}`}
+                        alt="Check-in AI"
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] font-bold text-sm flex items-center justify-center shrink-0 border border-[#1B4498]/20">
+                        {r.ho_ten ? r.ho_ten.charAt(0).toUpperCase() : 'S'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 text-sm truncate">{r.ho_ten}</p>
+                      <p className="text-xs font-mono text-slate-500">
+                        {r.ma_sv} · <span className="font-sans font-semibold text-slate-700">{r.ten_lop || 'Chưa gán'}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    {isPresent ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 size={11} /> Có mặt
+                      </span>
+                    ) : isLate ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <Clock size={11} /> Muộn
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                        <XCircle size={11} /> Vắng
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+                  <span className="font-mono">Giờ: <strong className="text-slate-700">{r.thoi_gian_checkin || '---'}</strong></span>
+                  <div className="flex items-center gap-2">
+                    {r.similarity_score && (
+                      <span className="font-bold text-[#1B4498] font-mono">AI {(r.similarity_score * 100).toFixed(0)}%</span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        r.phuong_thuc === 'FaceAI'
+                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      <Sparkles size={10} />
+                      {r.phuong_thuc === 'FaceAI' ? 'FaceAI' : 'Thủ công'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Segmented Full-Width Controls */}
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => handleManualOverride(r.sinh_vien_id, 'Present')}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isPresent
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-white text-emerald-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    Có mặt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleManualOverride(r.sinh_vien_id, 'Late')}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isLate
+                        ? 'bg-amber-600 text-white shadow-sm'
+                        : 'bg-white text-amber-700 hover:bg-amber-50'
+                    }`}
+                  >
+                    Muộn
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleManualOverride(r.sinh_vien_id, 'Absent')}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isAbsent
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'bg-white text-rose-700 hover:bg-rose-50'
+                    }`}
+                  >
+                    Vắng
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Bảng danh sách sinh viên (md+) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -269,7 +485,7 @@ export default function AttendanceManager() {
                 <th className="py-2.5 px-2.5">Thời Gian</th>
                 <th className="py-2.5 px-2.5">Phương Thức</th>
                 <th className="py-2.5 px-2.5">Trạng Thái</th>
-                <th className="py-2.5 px-3 text-center sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Duyệt Thủ Công (Override)</th>
+                <th className="py-2.5 px-3 text-center md:sticky md:right-0 bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Duyệt Thủ Công (Override)</th>
               </tr>
             </thead>
 
@@ -277,7 +493,7 @@ export default function AttendanceManager() {
               {loading ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center text-slate-400">
-                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-blue-500 border-t-transparent"></div>
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-[#1B4498] border-t-transparent"></div>
                     <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách sinh viên...</p>
                   </td>
                 </tr>
@@ -300,7 +516,7 @@ export default function AttendanceManager() {
                       {/* Sinh viên */}
                       <td className="py-2 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
+                          <div className="w-7 h-7 rounded-full bg-[#1B4498]/10 text-[#1B4498] font-bold text-xs flex items-center justify-center shrink-0 border border-[#1B4498]/20 shadow-sm">
                             {r.ho_ten ? r.ho_ten.charAt(0).toUpperCase() : 'S'}
                           </div>
                           <div>
@@ -325,7 +541,7 @@ export default function AttendanceManager() {
                               className="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm"
                             />
                             {r.similarity_score && (
-                              <span className="text-[11px] font-bold text-blue-600 font-mono">
+                              <span className="text-[11px] font-bold text-[#1B4498] font-mono">
                                 {(r.similarity_score * 100).toFixed(0)}%
                               </span>
                             )}
@@ -374,7 +590,7 @@ export default function AttendanceManager() {
                       </td>
 
                       {/* Nút override */}
-                      <td className="py-2 px-3 whitespace-nowrap text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
+                      <td className="py-2 px-3 whitespace-nowrap text-center md:sticky md:right-0 bg-white group-hover:bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
                         <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => handleManualOverride(r.sinh_vien_id, 'Present')}

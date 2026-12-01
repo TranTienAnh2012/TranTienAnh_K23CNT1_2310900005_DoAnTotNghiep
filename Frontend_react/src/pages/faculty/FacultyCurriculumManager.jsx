@@ -387,12 +387,12 @@ export default function FacultyCurriculumManager() {
   }
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 sm:space-y-6 pb-12">
       {/* 1. Header Banner & Button Ban hành CTĐT mới */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1">
-            <BookOpenCheck className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1B4498] mb-1">
+            <BookOpenCheck className="w-4 h-4 shrink-0" />
             <span>Quản lý Khung Đào tạo Đại học</span>
           </div>
           <h1 className="text-xl font-bold text-slate-900">Chương trình Đào tạo theo Khóa</h1>
@@ -416,7 +416,7 @@ export default function FacultyCurriculumManager() {
             setCreateStep(1);
             setShowCreateModal(true);
           }}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-medium text-sm transition-all shadow-md shadow-indigo-500/20 active:scale-95 cursor-pointer"
+          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white font-medium text-sm transition-all shadow-md shadow-[#1B4498]/20 active:scale-95 cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Ban hành Khung CTĐT mới</span>
@@ -424,26 +424,26 @@ export default function FacultyCurriculumManager() {
       </div>
 
       {/* 2. Thanh lọc danh sách Khung CTĐT */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400" />
+      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             type="text"
             placeholder="Tìm theo mã CTĐT, tên CTĐT hoặc khóa (VD: K23, 2023)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full text-sm outline-none bg-transparent placeholder-slate-400 text-slate-700"
+            className="w-full min-h-[40px] text-base sm:text-sm outline-none bg-transparent placeholder-slate-400 text-slate-700"
           />
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <span className="text-xs font-medium text-slate-500 flex items-center gap-1 shrink-0">
             <Filter className="w-3.5 h-3.5" /> Ngành:
           </span>
           <select
             value={filterMajor}
             onChange={(e) => setFilterMajor(e.target.value)}
-            className="text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+            className="w-full sm:w-auto min-h-[40px] text-base sm:text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 outline-none focus:border-[#1B4498]"
           >
             <option value="ALL">Tất cả ngành đào tạo ({majors.length})</option>
             {majors.map((m) => (
@@ -520,29 +520,29 @@ export default function FacultyCurriculumManager() {
           4. MODAL CHI TIẾT KHUNG CTĐT (Chuẩn 100% Bảng Cổng Sinh Viên Trường)
          ========================================================================= */}
       {selectedCurriculum && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-2xl w-full max-w-7xl max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             
             {/* Top Modal Header */}
-            <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-800 uppercase tracking-wider">
+            <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#1B4498]/10 text-[#1B4498] uppercase tracking-wider shrink-0">
                     {curriculumDetail?.curriculum?.ma_ctdt || selectedCurriculum.ma_ctdt}
                   </span>
                   <span className="text-xs text-slate-500 font-medium">
                     Khóa tuyển sinh: <strong>{curriculumDetail?.curriculum?.khoa_tuyen_sinh || selectedCurriculum.khoa_tuyen_sinh}</strong>
                   </span>
                 </div>
-                <h2 className="text-lg font-bold text-slate-900 mt-1">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                   {curriculumDetail?.curriculum?.ten_ctdt || selectedCurriculum.ten_ctdt}
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   onClick={handleOpenAddCourse}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-sm transition-all cursor-pointer"
+                  className="min-h-[40px] flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white font-medium text-xs shadow-sm transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Thêm môn vào khung</span>
@@ -557,15 +557,15 @@ export default function FacultyCurriculumManager() {
             </div>
 
             {/* Sub-header Cổng Sinh Viên Style (Khớp 100% hình ảnh) */}
-            <div className="bg-slate-50 p-4 border-b border-slate-200">
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs">
+            <div className="bg-slate-50 p-3.5 sm:p-4 border-b border-slate-200 shrink-0">
+              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
                     <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
                       Chuyên Ngành Đào Tạo:
                     </span>
                     <select
-                      className="text-xs font-bold text-indigo-700 bg-transparent outline-none cursor-pointer"
+                      className="text-xs font-bold text-[#1B4498] bg-transparent outline-none cursor-pointer"
                       defaultValue="Chính"
                     >
                       <option value="Chính">
@@ -581,7 +581,7 @@ export default function FacultyCurriculumManager() {
                     <span className="text-slate-300">|</span>
                     <span>Chuyên Ngành: <strong className="text-slate-800">{curriculumDetail?.curriculum?.ten_nganh || 'Công nghệ thông tin'}</strong></span>
                     <span className="text-slate-300">|</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/20 shrink-0">
                       Thời gian: {(() => {
                         const maxSem = curriculumDetail?.courses?.reduce((max, c) => Math.max(max, c.hoc_ky_goi_y || 1), 8) || 8;
                         const years = (maxSem / 2).toFixed(1).replace('.0', '');
@@ -592,22 +592,22 @@ export default function FacultyCurriculumManager() {
                 </div>
 
                 {/* Filter bên trong bảng môn học */}
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-                    <Search className="w-3.5 h-3.5 text-slate-400" />
+                <div className="flex flex-wrap items-center gap-2 text-xs w-full lg:w-auto">
+                  <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 flex-1 sm:flex-none">
+                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <input
                       type="text"
                       placeholder="Tìm môn..."
                       value={tableSearch}
                       onChange={(e) => setTableSearch(e.target.value)}
-                      className="outline-none text-xs w-28 bg-transparent"
+                      className="outline-none text-base sm:text-xs w-full sm:w-32 bg-transparent"
                     />
                   </div>
 
                   <select
                     value={filterSemester}
                     onChange={(e) => setFilterSemester(e.target.value)}
-                    className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none font-semibold text-slate-700"
+                    className="w-full sm:w-auto min-h-[38px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none text-base sm:text-xs font-semibold text-slate-700"
                   >
                     <option value="ALL">Tất cả các kỳ & năm</option>
                     <optgroup label="── Lọc theo Năm học ──">
@@ -629,7 +629,7 @@ export default function FacultyCurriculumManager() {
                   <select
                     value={filterType}
                     onChange={(e) => setFilterType(e.target.value)}
-                    className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none font-medium text-slate-700"
+                    className="w-full sm:w-auto min-h-[38px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none text-base sm:text-xs font-medium text-slate-700"
                   >
                     <option value="ALL">Tất cả loại</option>
                     <option value="BatBuoc">Bắt buộc</option>
@@ -639,163 +639,251 @@ export default function FacultyCurriculumManager() {
               </div>
             </div>
 
-            {/* BẢNG 12 CỘT CHUẨN XÁC THEO HÌNH CỔNG SINH VIÊN */}
-            <div className="flex-1 overflow-auto p-4">
+            {/* BẢNG 13 CỘT CHUẨN XÁC + MOBILE CARD VIEW */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4">
               {loadingDetail ? (
                 <div className="flex items-center justify-center py-20">
-                  <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-8 h-8 border-4 border-[#1B4498] border-t-transparent rounded-full animate-spin"></div>
                 </div>
               ) : filteredDetailCourses.length === 0 ? (
                 <div className="text-center py-16 text-slate-400 text-sm">
                   Chưa có môn học nào trong danh sách. Bấm <strong>"Thêm môn vào khung"</strong> để bổ sung môn đào tạo.
                 </div>
               ) : (
-                <div className="border border-slate-300 rounded-lg overflow-hidden shadow-xs">
-                  <table className="w-full text-xs text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-300 divide-x divide-slate-300 uppercase tracking-tight text-[11px] text-center">
-                        <th className="py-2.5 px-3 min-w-[90px] whitespace-nowrap">MÃ HỌC PHẦN</th>
-                        <th className="py-2.5 px-3 min-w-[220px] text-left">TÊN HỌC PHẦN</th>
-                        <th className="py-2.5 px-3 min-w-[110px]">KHỐI KIẾN THỨC</th>
-                        <th className="py-2.5 px-2 min-w-[50px]">KỲ THỨ</th>
-                        <th className="py-2.5 px-2 min-w-[50px]">SỐ TÍN CHỈ</th>
-                        <th className="py-2.5 px-2 min-w-[50px]">SỐ TIẾT</th>
-                        <th className="py-2.5 px-3 min-w-[160px] text-left">ĐIỀU KIỆN TIÊN QUYẾT</th>
-                        <th className="py-2.5 px-2 min-w-[55px]">BẮT BUỘC</th>
-                        <th className="py-2.5 px-2 min-w-[55px]">TỰ CHỌN</th>
-                        <th className="py-2.5 px-2 min-w-[55px]">NHÓM</th>
-                        <th className="py-2.5 px-3 min-w-[100px]">GHI CHÚ</th>
-                        <th className="py-2.5 px-2 min-w-[65px]">ĐỀ CƯƠNG</th>
-                        <th className="py-2.5 px-2 min-w-[70px]">THAO TÁC</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {filteredDetailCourses.map((row, idx) => {
-                        const isBatBuoc = row.loai_hoc_phan === 'BatBuoc';
-                        const isTuChon = row.loai_hoc_phan === 'TuChon';
+                <>
+                  {/* Mobile Card View (< md) */}
+                  <div className="md:hidden space-y-3">
+                    {filteredDetailCourses.map((row, idx) => {
+                      const isBatBuoc = row.loai_hoc_phan === 'BatBuoc';
+                      const khoiLabels = {
+                        DaiCuong: 'Đại cương',
+                        CoSoNganh: 'Cơ sở ngành',
+                        ChuyenNganh: 'Chuyên ngành',
+                        TotNghiep: 'Tốt nghiệp'
+                      };
+                      const prerequisiteText =
+                        row.dieu_kien_tien_quyet ||
+                        (row.ma_mon_tien_quyet ? `Tiên quyết: ${row.ma_mon_tien_quyet} - ${row.ten_mon_tien_quyet}` : '');
 
-                        // Khối kiến thức tiếng Việt
-                        const khoiLabels = {
-                          DaiCuong: 'Đại cương',
-                          CoSoNganh: 'Cơ sở ngành',
-                          ChuyenNganh: 'Chuyên ngành',
-                          TotNghiep: 'Tốt nghiệp'
-                        };
+                      return (
+                        <div key={row.id || idx} className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                                  {row.ma_mon}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isBatBuoc ? 'bg-[#1B4498]/10 text-[#1B4498]' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                                  {isBatBuoc ? 'Bắt buộc' : `Tự chọn${row.nhom_tu_chon ? ` (Nhóm ${row.nhom_tu_chon})` : ''}`}
+                                </span>
+                              </div>
+                              <p className="font-bold text-sm text-slate-900">{row.ten_mon}</p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => handleOpenEditCourse(row)}
+                                className="p-2 text-slate-500 hover:text-[#1B4498] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                                title="Chỉnh sửa thông tin môn"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleRemoveCourse(row.id, row.ten_mon)}
+                                className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title="Xóa khỏi khung"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
 
-                        return (
-                          <tr
-                            key={row.id || idx}
-                            className="hover:bg-slate-50 transition-colors divide-x divide-slate-200 text-slate-800"
-                          >
-                            {/* 1. Mã học phần */}
-                            <td className="py-2 px-3 font-mono font-bold text-slate-700 text-center whitespace-nowrap">
-                              {row.ma_mon}
-                            </td>
-
-                            {/* 2. Tên học phần */}
-                            <td className="py-2 px-3 font-medium text-slate-900">
-                              {row.ten_mon}
-                            </td>
-
-                            {/* 3. Khối kiến thức */}
-                            <td className="py-2 px-3 text-center text-slate-600">
-                              {khoiLabels[row.khoi_kien_thuc] || row.khoi_kien_thuc || ''}
-                            </td>
-
-                            {/* 4. Kỳ thứ */}
-                            <td className="py-2 px-2 text-center whitespace-nowrap">
+                          <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Kỳ / Năm</span>
                               <span className="font-bold text-slate-800">Kỳ {row.hoc_ky_goi_y}</span>
-                              <span className="text-[10px] text-indigo-600 block font-medium">Năm {Math.ceil(row.hoc_ky_goi_y / 2)}</span>
-                            </td>
+                              <span className="text-[10px] text-[#1B4498] block">Năm {Math.ceil(row.hoc_ky_goi_y / 2)}</span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Tín chỉ / Tiết</span>
+                              <span className="font-bold text-[#1B4498]">{row.so_tin_chi} TC</span>
+                              <span className="text-[10px] text-slate-500 block">{row.so_tiet ?? (row.so_tin_chi * 15)} tiết</span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Khối KT</span>
+                              <span className="font-medium text-slate-700">{khoiLabels[row.khoi_kien_thuc] || row.khoi_kien_thuc || '—'}</span>
+                            </div>
+                          </div>
 
-                            {/* 5. Số tín chỉ */}
-                            <td className="py-2 px-2 text-center font-bold text-indigo-700">
-                              {row.so_tin_chi}
-                            </td>
-
-                            {/* 6. Số tiết */}
-                            <td className="py-2 px-2 text-center text-slate-700">
-                              {row.so_tiet ?? (row.so_tin_chi * 15)}
-                            </td>
-
-                            {/* 7. Điều kiện tiên quyết */}
-                            <td className="py-2 px-3 text-slate-600">
-                              {row.dieu_kien_tien_quyet || (row.ma_mon_tien_quyet ? `Tiên quyết : ${row.ma_mon_tien_quyet} - ${row.ten_mon_tien_quyet}` : '')}
-                            </td>
-
-                            {/* 8. Bắt buộc (X) */}
-                            <td className="py-2 px-2 text-center font-bold text-slate-900">
-                              {isBatBuoc ? 'X' : ''}
-                            </td>
-
-                            {/* 9. Tự chọn (X) */}
-                            <td className="py-2 px-2 text-center font-bold text-slate-900">
-                              {isTuChon ? 'X' : ''}
-                            </td>
-
-                            {/* 10. Nhóm */}
-                            <td className="py-2 px-2 text-center font-medium text-slate-700">
-                              {row.nhom_tu_chon || ''}
-                            </td>
-
-                            {/* 11. Ghi chú */}
-                            <td className="py-2 px-3 text-slate-500 text-[11px]">
-                              {row.ghi_chu || ''}
-                            </td>
-
-                            {/* 12. Đề cương */}
-                            <td className="py-2 px-2 text-center">
-                              {row.de_cuong_url ? (
+                          {(prerequisiteText || row.ghi_chu || row.de_cuong_url) && (
+                            <div className="text-xs text-slate-600 space-y-1 pt-1 border-t border-slate-100">
+                              {prerequisiteText && <p><span className="font-semibold text-slate-500">ĐK tiên quyết:</span> {prerequisiteText}</p>}
+                              {row.ghi_chu && <p><span className="font-semibold text-slate-500">Ghi chú:</span> {row.ghi_chu}</p>}
+                              {row.de_cuong_url && (
                                 <a
                                   href={row.de_cuong_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex text-indigo-600 hover:text-indigo-800"
-                                  title="Xem đề cương chi tiết"
+                                  className="inline-flex items-center gap-1 text-[#1B4498] font-semibold hover:underline"
                                 >
-                                  <FileText className="w-4 h-4 mx-auto" />
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Xem đề cương chi tiết</span>
                                 </a>
-                              ) : (
-                                <span className="text-slate-300">-</span>
                               )}
-                            </td>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                            {/* Thao tác Sửa / Xóa */}
-                            <td className="py-2 px-2 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  onClick={() => handleOpenEditCourse(row)}
-                                  className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
-                                  title="Chỉnh sửa thông tin môn"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => handleRemoveCourse(row.id, row.ten_mon)}
-                                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                                  title="Xóa khỏi khung"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                  {/* Tablet / Desktop Table (md+) */}
+                  <div className="hidden md:block border border-slate-300 rounded-lg overflow-x-auto shadow-sm">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-300 divide-x divide-slate-300 uppercase tracking-tight text-[11px] text-center">
+                          <th className="py-2.5 px-3 min-w-[95px] whitespace-nowrap sticky left-0 z-10 bg-slate-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)]">MÃ HỌC PHẦN</th>
+                          <th className="py-2.5 px-3 min-w-[220px] text-left">TÊN HỌC PHẦN</th>
+                          <th className="py-2.5 px-3 min-w-[110px]">KHỐI KIẾN THỨC</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">KỲ THỨ</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">SỐ TÍN CHỈ</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">SỐ TIẾT</th>
+                          <th className="py-2.5 px-3 min-w-[160px] text-left">ĐIỀU KIỆN TIÊN QUYẾT</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">BẮT BUỘC</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">TỰ CHỌN</th>
+                          <th className="py-2.5 px-2 min-w-[55px]">NHÓM</th>
+                          <th className="py-2.5 px-3 min-w-[100px]">GHI CHÚ</th>
+                          <th className="py-2.5 px-2 min-w-[65px]">ĐỀ CƯƠNG</th>
+                          <th className="py-2.5 px-2 min-w-[70px]">THAO TÁC</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {filteredDetailCourses.map((row, idx) => {
+                          const isBatBuoc = row.loai_hoc_phan === 'BatBuoc';
+                          const isTuChon = row.loai_hoc_phan === 'TuChon';
+
+                          // Khối kiến thức tiếng Việt
+                          const khoiLabels = {
+                            DaiCuong: 'Đại cương',
+                            CoSoNganh: 'Cơ sở ngành',
+                            ChuyenNganh: 'Chuyên ngành',
+                            TotNghiep: 'Tốt nghiệp'
+                          };
+
+                          return (
+                            <tr
+                              key={row.id || idx}
+                              className="hover:bg-slate-50 transition-colors divide-x divide-slate-200 text-slate-800 group"
+                            >
+                              {/* 1. Mã học phần */}
+                              <td className="py-2 px-3 font-mono font-bold text-slate-700 text-center whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                                {row.ma_mon}
+                              </td>
+
+                              {/* 2. Tên học phần */}
+                              <td className="py-2 px-3 font-medium text-slate-900">
+                                {row.ten_mon}
+                              </td>
+
+                              {/* 3. Khối kiến thức */}
+                              <td className="py-2 px-3 text-center text-slate-600">
+                                {khoiLabels[row.khoi_kien_thuc] || row.khoi_kien_thuc || ''}
+                              </td>
+
+                              {/* 4. Kỳ thứ */}
+                              <td className="py-2 px-2 text-center whitespace-nowrap">
+                                <span className="font-bold text-slate-800">Kỳ {row.hoc_ky_goi_y}</span>
+                                <span className="text-[10px] text-[#1B4498] block font-medium">Năm {Math.ceil(row.hoc_ky_goi_y / 2)}</span>
+                              </td>
+
+                              {/* 5. Số tín chỉ */}
+                              <td className="py-2 px-2 text-center font-bold text-[#1B4498]">
+                                {row.so_tin_chi}
+                              </td>
+
+                              {/* 6. Số tiết */}
+                              <td className="py-2 px-2 text-center text-slate-700">
+                                {row.so_tiet ?? (row.so_tin_chi * 15)}
+                              </td>
+
+                              {/* 7. Điều kiện tiên quyết */}
+                              <td className="py-2 px-3 text-slate-600">
+                                {row.dieu_kien_tien_quyet || (row.ma_mon_tien_quyet ? `Tiên quyết : ${row.ma_mon_tien_quyet} - ${row.ten_mon_tien_quyet}` : '')}
+                              </td>
+
+                              {/* 8. Bắt buộc (X) */}
+                              <td className="py-2 px-2 text-center font-bold text-slate-900">
+                                {isBatBuoc ? 'X' : ''}
+                              </td>
+
+                              {/* 9. Tự chọn (X) */}
+                              <td className="py-2 px-2 text-center font-bold text-slate-900">
+                                {isTuChon ? 'X' : ''}
+                              </td>
+
+                              {/* 10. Nhóm */}
+                              <td className="py-2 px-2 text-center font-medium text-slate-700">
+                                {row.nhom_tu_chon || ''}
+                              </td>
+
+                              {/* 11. Ghi chú */}
+                              <td className="py-2 px-3 text-slate-500 text-[11px]">
+                                {row.ghi_chu || ''}
+                              </td>
+
+                              {/* 12. Đề cương */}
+                              <td className="py-2 px-2 text-center">
+                                {row.de_cuong_url ? (
+                                  <a
+                                    href={row.de_cuong_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex text-[#1B4498] hover:text-[#153578]"
+                                    title="Xem đề cương chi tiết"
+                                  >
+                                    <FileText className="w-4 h-4 mx-auto" />
+                                  </a>
+                                ) : (
+                                  <span className="text-slate-300">-</span>
+                                )}
+                              </td>
+
+                              {/* Thao tác Sửa / Xóa */}
+                              <td className="py-2 px-2 text-center whitespace-nowrap">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    onClick={() => handleOpenEditCourse(row)}
+                                    className="p-1 text-slate-400 hover:text-[#1B4498] hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                    title="Chỉnh sửa thông tin môn"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleRemoveCourse(row.id, row.ten_mon)}
+                                    className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                    title="Xóa khỏi khung"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
 
             {/* Modal Footer tóm tắt */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between text-xs text-slate-600">
-              <div className="flex items-center gap-4">
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4">
                 <span>Tổng số môn: <strong className="text-slate-800">{curriculumDetail?.courses?.length || 0}</strong></span>
                 <span>•</span>
                 <span>
                   Tổng tín chỉ thực tế:{' '}
-                  <strong className="text-indigo-700">
+                  <strong className="text-[#1B4498]">
                     {curriculumDetail?.courses?.reduce((acc, cur) => acc + (cur.so_tin_chi || 0), 0) || 0}
                   </strong>{' '}
                   / {selectedCurriculum.tong_tin_chi_yeu_cau || 135} TC yêu cầu
@@ -803,7 +891,7 @@ export default function FacultyCurriculumManager() {
               </div>
               <button
                 onClick={() => setSelectedCurriculum(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-700 transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 Đóng lại
               </button>
@@ -816,15 +904,15 @@ export default function FacultyCurriculumManager() {
           5. MODAL BAN HÀNH KHUNG CTĐT MỚI (Step Wizard 2 Bước)
          ========================================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             
             {/* Header Modal */}
-            <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <div>
+            <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-indigo-600" />
-                  Ban hành Khung Chương trình Đào tạo Mới
+                  <Sparkles className="w-5 h-5 text-[#1B4498] shrink-0" />
+                  <span>Ban hành Khung Chương trình Đào tạo Mới</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Bước {createStep}/2: {createStep === 1 ? 'Thông tin cấu hình khung đào tạo' : 'Chọn danh mục môn học ban đầu đưa vào khung'}
@@ -833,24 +921,24 @@ export default function FacultyCurriculumManager() {
 
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Stepper Indicator */}
-            <div className="px-6 py-3 bg-slate-100/70 border-b border-slate-200 flex items-center justify-between text-xs">
+            <div className="px-4 sm:px-6 py-3 bg-slate-100/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
               <div
                 onClick={() => setCreateStep(1)}
                 className={`flex items-center gap-2 font-semibold cursor-pointer ${
-                  createStep === 1 ? 'text-indigo-600' : 'text-slate-500'
+                  createStep === 1 ? 'text-[#1B4498]' : 'text-slate-500'
                 }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${
                     createStep === 1
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-[#1B4498] text-white'
                       : 'bg-emerald-600 text-white'
                   }`}
                 >
@@ -859,10 +947,10 @@ export default function FacultyCurriculumManager() {
                 <span>1. Thông tin Khung CTĐT</span>
               </div>
 
-              <div className="flex-1 mx-4 h-0.5 bg-slate-200">
+              <div className="hidden sm:block flex-1 mx-4 h-0.5 bg-slate-200">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    createStep === 2 ? 'w-full bg-indigo-600' : 'w-0'
+                    createStep === 2 ? 'w-full bg-[#1B4498]' : 'w-0'
                   }`}
                 ></div>
               </div>
@@ -870,13 +958,13 @@ export default function FacultyCurriculumManager() {
               <div
                 onClick={() => setCreateStep(2)}
                 className={`flex items-center gap-2 font-semibold cursor-pointer ${
-                  createStep === 2 ? 'text-indigo-600' : 'text-slate-500'
+                  createStep === 2 ? 'text-[#1B4498]' : 'text-slate-500'
                 }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 ${
                     createStep === 2
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-[#1B4498] text-white'
                       : 'bg-slate-300 text-slate-700'
                   }`}
                 >
@@ -887,10 +975,10 @@ export default function FacultyCurriculumManager() {
             </div>
 
             {/* Form Content */}
-            <form onSubmit={handleSubmitCreateCurriculum} className="flex-1 overflow-y-auto p-6 space-y-4">
+            <form onSubmit={handleSubmitCreateCurriculum} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               {createStep === 1 ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Khoa Quản lý */}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -912,7 +1000,7 @@ export default function FacultyCurriculumManager() {
                             ten_ctdt: nextMajor ? `Chương trình Đào tạo Đại học Chính quy ngành ${nextMajor.ten_nganh} Khóa ${cohort}` : ''
                           }));
                         }}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-medium bg-white outline-none focus:border-[#1B4498]"
                       >
                         <option value="">-- Chọn Khoa Quản lý --</option>
                         {faculties.map((f) => (
@@ -932,7 +1020,7 @@ export default function FacultyCurriculumManager() {
                         required
                         value={createForm.nganh_hoc_id}
                         onChange={(e) => handleMajorOrCohortChange(e.target.value, createForm.khoa_tuyen_sinh)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-medium bg-white outline-none focus:border-[#1B4498]"
                       >
                         <option value="">-- Chọn Ngành đào tạo --</option>
                         {majors
@@ -951,7 +1039,7 @@ export default function FacultyCurriculumManager() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* Hệ đào tạo */}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -962,7 +1050,7 @@ export default function FacultyCurriculumManager() {
                         placeholder="VD: Đại học chính quy 25"
                         value={createForm.he_dao_tao}
                         onChange={(e) => setCreateForm({ ...createForm, he_dao_tao: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                       />
                     </div>
 
@@ -977,12 +1065,12 @@ export default function FacultyCurriculumManager() {
                         placeholder="VD: 2024 hoặc K24"
                         value={createForm.khoa_tuyen_sinh}
                         onChange={(e) => handleMajorOrCohortChange(createForm.nganh_hoc_id, e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500 font-semibold"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498] font-semibold"
                       />
                     </div>
 
                     {/* Chuyên ngành đào tạo */}
-                    <div>
+                    <div className="sm:col-span-2 lg:col-span-1">
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Chuyên ngành đào tạo
                       </label>
@@ -991,12 +1079,12 @@ export default function FacultyCurriculumManager() {
                         placeholder="VD: Chuyên Ngành Chính, Kỹ thuật phần mềm..."
                         value={createForm.chuyen_nganh}
                         onChange={(e) => setCreateForm({ ...createForm, chuyen_nganh: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* Mã CTĐT */}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -1008,7 +1096,7 @@ export default function FacultyCurriculumManager() {
                         placeholder="VD: CTDT_CNTT_2024"
                         value={createForm.ma_ctdt}
                         onChange={(e) => setCreateForm({ ...createForm, ma_ctdt: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-mono font-bold outline-none focus:border-[#1B4498]"
                       />
                     </div>
 
@@ -1021,12 +1109,12 @@ export default function FacultyCurriculumManager() {
                         type="number"
                         value={createForm.nam_ban_hanh}
                         onChange={(e) => setCreateForm({ ...createForm, nam_ban_hanh: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                       />
                     </div>
 
                     {/* Tổng tín chỉ yêu cầu */}
-                    <div>
+                    <div className="sm:col-span-2 lg:col-span-1">
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Tổng tín chỉ yêu cầu
                       </label>
@@ -1034,7 +1122,7 @@ export default function FacultyCurriculumManager() {
                         type="number"
                         value={createForm.tong_tin_chi_yeu_cau}
                         onChange={(e) => setCreateForm({ ...createForm, tong_tin_chi_yeu_cau: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500 font-bold text-indigo-700"
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498] font-bold text-[#1B4498]"
                       />
                     </div>
                   </div>
@@ -1050,7 +1138,7 @@ export default function FacultyCurriculumManager() {
                       placeholder="VD: Chương trình Đào tạo Đại học Chính quy ngành Công nghệ thông tin Khóa 2024"
                       value={createForm.ten_ctdt}
                       onChange={(e) => setCreateForm({ ...createForm, ten_ctdt: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                     />
                   </div>
 
@@ -1064,34 +1152,34 @@ export default function FacultyCurriculumManager() {
                       placeholder="VD: Quyết định số 128/QĐ-ĐHNT ký ngày 15/08/2024"
                       value={createForm.quyet_dinh_ban_hanh}
                       onChange={(e) => setCreateForm({ ...createForm, quyet_dinh_ban_hanh: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                     />
                   </div>
                 </div>
               ) : (
                 /* STEP 2: CHỌN MÔN HỌC BAN ĐẦU ĐƯA VÀO KHUNG */
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3 bg-indigo-50/70 p-3 rounded-xl border border-indigo-100">
-                    <div className="flex items-center gap-2 text-xs text-indigo-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1B4498]/5 p-3 rounded-xl border border-[#1B4498]/15">
+                    <div className="flex items-center gap-2 text-xs text-[#1B4498]">
                       <Info className="w-4 h-4 shrink-0" />
                       <span>
                         Tích chọn các môn học để đưa ngay vào khung CTĐT này (hoặc có thể bỏ qua và thêm sau).
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-indigo-700 whitespace-nowrap">
+                    <span className="text-xs font-bold text-[#1B4498] whitespace-nowrap shrink-0">
                       Đã chọn: {createForm.selectedCourses.length} môn
                     </span>
                   </div>
 
                   {/* Thanh tìm môn */}
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                    <Search className="w-4 h-4 text-slate-400" />
+                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
                     <input
                       type="text"
                       placeholder="Tìm kiếm môn học theo mã hoặc tên..."
                       value={courseSearchStep2}
                       onChange={(e) => setCourseSearchStep2(e.target.value)}
-                      className="w-full text-xs outline-none bg-transparent"
+                      className="w-full text-base sm:text-sm outline-none bg-transparent"
                     />
                   </div>
 
@@ -1113,33 +1201,33 @@ export default function FacultyCurriculumManager() {
                           <div
                             key={sub.id}
                             className={`p-3 transition-colors ${
-                              isChecked ? 'bg-indigo-50/50' : 'hover:bg-slate-50'
+                              isChecked ? 'bg-[#1B4498]/5' : 'hover:bg-slate-50'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-3">
-                              <label className="flex items-center gap-3 cursor-pointer flex-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => handleToggleCourseStep2(sub)}
-                                  className="w-4 h-4 text-indigo-600 rounded border-slate-300"
+                                  className="w-4 h-4 text-[#1B4498] rounded border-slate-300 shrink-0"
                                 />
-                                <div>
-                                  <span className="font-mono font-bold text-xs text-indigo-700 mr-2">
+                                <div className="min-w-0">
+                                  <span className="font-mono font-bold text-xs text-[#1B4498] mr-2">
                                     {sub.ma_mon}
                                   </span>
                                   <span className="text-xs font-medium text-slate-800">{sub.ten_mon}</span>
                                 </div>
                               </label>
 
-                              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
                                 {sub.so_tin_chi} Tín chỉ
                               </span>
                             </div>
 
                             {/* Cấu hình nhanh cho môn đã chọn */}
                             {isChecked && selectedItem && (
-                              <div className="mt-2.5 pt-2.5 border-t border-indigo-100/80 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                              <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                                 <div>
                                   <span className="text-[10px] text-slate-500 block mb-0.5">Kỳ học & Năm:</span>
                                   <select
@@ -1147,7 +1235,7 @@ export default function FacultyCurriculumManager() {
                                     onChange={(e) =>
                                       handleUpdateSelectedCourseStep2(sub.id, 'hoc_ky_goi_y', parseInt(e.target.value, 10))
                                     }
-                                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs outline-none font-semibold text-slate-700"
+                                    className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-200 rounded text-base sm:text-xs outline-none font-semibold text-slate-700"
                                   >
                                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (
                                       <option key={k} value={k}>
@@ -1164,7 +1252,7 @@ export default function FacultyCurriculumManager() {
                                     onChange={(e) =>
                                       handleUpdateSelectedCourseStep2(sub.id, 'loai_hoc_phan', e.target.value)
                                     }
-                                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs outline-none"
+                                    className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-200 rounded text-base sm:text-xs outline-none"
                                   >
                                     <option value="BatBuoc">Bắt buộc</option>
                                     <option value="TuChon">Tự chọn</option>
@@ -1179,7 +1267,7 @@ export default function FacultyCurriculumManager() {
                                     onChange={(e) =>
                                       handleUpdateSelectedCourseStep2(sub.id, 'so_tiet', parseInt(e.target.value, 10))
                                     }
-                                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs outline-none"
+                                    className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-200 rounded text-base sm:text-xs outline-none"
                                   />
                                 </div>
 
@@ -1195,7 +1283,7 @@ export default function FacultyCurriculumManager() {
                                       onChange={(e) =>
                                         handleUpdateSelectedCourseStep2(sub.id, 'nhom_tu_chon', e.target.value)
                                       }
-                                      className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs outline-none"
+                                      className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-200 rounded text-base sm:text-xs outline-none"
                                     />
                                   ) : (
                                     <select
@@ -1203,7 +1291,7 @@ export default function FacultyCurriculumManager() {
                                       onChange={(e) =>
                                         handleUpdateSelectedCourseStep2(sub.id, 'khoi_kien_thuc', e.target.value)
                                       }
-                                      className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs outline-none"
+                                      className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-200 rounded text-base sm:text-xs outline-none"
                                     >
                                       <option value="DaiCuong">Đại cương</option>
                                       <option value="CoSoNganh">Cơ sở ngành</option>
@@ -1221,25 +1309,25 @@ export default function FacultyCurriculumManager() {
               )}
 
               {/* Footer Modal Actions */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200">
                 {createStep === 2 ? (
                   <button
                     type="button"
                     onClick={() => setCreateStep(1)}
-                    className="flex items-center gap-1.5 px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    className="w-full sm:w-auto min-h-[42px] flex items-center justify-center gap-1.5 px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Quay lại Bước 1</span>
                   </button>
                 ) : (
-                  <div></div>
+                  <div className="hidden sm:block"></div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    className="w-full sm:w-auto min-h-[42px] px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     Hủy
                   </button>
@@ -1254,7 +1342,7 @@ export default function FacultyCurriculumManager() {
                         }
                         setCreateStep(2);
                       }}
-                      className="flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm cursor-pointer"
+                      className="w-full sm:w-auto min-h-[42px] flex items-center justify-center gap-1.5 px-5 py-2 bg-[#1B4498] hover:bg-[#153578] text-white rounded-xl text-xs font-semibold shadow-sm cursor-pointer"
                     >
                       <span>Tiếp tục chọn môn</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -1262,7 +1350,7 @@ export default function FacultyCurriculumManager() {
                   ) : (
                     <button
                       type="submit"
-                      className="flex items-center gap-1.5 px-5 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-semibold shadow-md cursor-pointer"
+                      className="w-full sm:w-auto min-h-[42px] flex items-center justify-center gap-1.5 px-5 py-2 bg-[#1B4498] hover:bg-[#153578] text-white rounded-xl text-xs font-semibold shadow-md cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Xác nhận Ban hành Khung CTĐT</span>
@@ -1279,185 +1367,187 @@ export default function FacultyCurriculumManager() {
           6. MODAL THÊM / CHỈNH SỬA MÔN HỌC VÀO KHUNG CTĐT
          ========================================================================= */}
       {showCourseModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 shrink-0">
               <h3 className="text-base font-bold text-slate-900">
                 {editingCourseId ? 'Chỉnh sửa Môn học trong Khung' : 'Thêm Môn học vào Khung CTĐT'}
               </h3>
               <button
                 onClick={() => setShowCourseModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveCourse} className="space-y-3.5">
-              {/* Chọn môn học */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Môn học (*)</label>
-                <select
-                  required
-                  disabled={!!editingCourseId}
-                  value={courseForm.mon_hoc_id}
-                  onChange={(e) => {
-                    const selId = e.target.value;
-                    const found = (curriculumDetail?.allCourses || allSubjects).find((m) => String(m.id) === String(selId));
-                    setCourseForm({
-                      ...courseForm,
-                      mon_hoc_id: selId,
-                      so_tiet: found ? (found.so_tin_chi || 3) * 15 : 45
-                    });
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
-                >
-                  <option value="">-- Chọn môn học từ danh mục --</option>
-                  {(curriculumDetail?.allCourses || allSubjects)
-                    .filter((m) => {
-                      const targetKhoaId = selectedCurriculum?.khoa_id;
-                      return !targetKhoaId || !m.khoa_id || String(m.khoa_id) === String(targetKhoaId) || m.loai_mon === 'DaiCuong';
-                    })
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.ma_mon} - {m.ten_mon} ({m.so_tin_chi} Tín chỉ)
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              {/* Kỳ học & Khối kiến thức */}
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveCourse} className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-5 overflow-y-auto space-y-3.5 flex-1">
+                {/* Chọn môn học */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Kỳ thứ gợi ý & Năm</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Môn học (*)</label>
                   <select
-                    value={courseForm.hoc_ky_goi_y}
-                    onChange={(e) => setCourseForm({ ...courseForm, hoc_ky_goi_y: parseInt(e.target.value, 10) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500 font-semibold"
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (
-                      <option key={k} value={k}>
-                        Kỳ {k} (Năm thứ {Math.ceil(k / 2)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Khối kiến thức</label>
-                  <select
-                    value={courseForm.khoi_kien_thuc}
-                    onChange={(e) => setCourseForm({ ...courseForm, khoi_kien_thuc: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500"
-                  >
-                    <option value="DaiCuong">Đại cương</option>
-                    <option value="CoSoNganh">Cơ sở ngành</option>
-                    <option value="ChuyenNganh">Chuyên ngành</option>
-                    <option value="TotNghiep">Tốt nghiệp</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Loại học phần & Số tiết */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Phân loại học phần</label>
-                  <select
-                    value={courseForm.loai_hoc_phan}
+                    required
+                    disabled={!!editingCourseId}
+                    value={courseForm.mon_hoc_id}
                     onChange={(e) => {
-                      const val = e.target.value;
+                      const selId = e.target.value;
+                      const found = (curriculumDetail?.allCourses || allSubjects).find((m) => String(m.id) === String(selId));
                       setCourseForm({
                         ...courseForm,
-                        loai_hoc_phan: val,
-                        nhom_tu_chon: val === 'BatBuoc' ? '' : courseForm.nhom_tu_chon
+                        mon_hoc_id: selId,
+                        so_tiet: found ? (found.so_tin_chi || 3) * 15 : 45
                       });
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm bg-white outline-none focus:border-[#1B4498] disabled:bg-slate-100 disabled:text-slate-500"
                   >
-                    <option value="BatBuoc">Bắt buộc</option>
-                    <option value="TuChon">Tự chọn</option>
+                    <option value="">-- Chọn môn học từ danh mục --</option>
+                    {(curriculumDetail?.allCourses || allSubjects)
+                      .filter((m) => {
+                        const targetKhoaId = selectedCurriculum?.khoa_id;
+                        return !targetKhoaId || !m.khoa_id || String(m.khoa_id) === String(targetKhoaId) || m.loai_mon === 'DaiCuong';
+                      })
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.ma_mon} - {m.ten_mon} ({m.so_tin_chi} Tín chỉ)
+                        </option>
+                      ))}
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Số tiết</label>
-                  <input
-                    type="number"
-                    value={courseForm.so_tiet}
-                    onChange={(e) => setCourseForm({ ...courseForm, so_tiet: parseInt(e.target.value, 10) })}
-                    placeholder="VD: 45, 75, 30..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500 font-semibold"
-                  />
-                </div>
-              </div>
+                {/* Kỳ học & Khối kiến thức */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Kỳ thứ gợi ý & Năm</label>
+                    <select
+                      value={courseForm.hoc_ky_goi_y}
+                      onChange={(e) => setCourseForm({ ...courseForm, hoc_ky_goi_y: parseInt(e.target.value, 10) })}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm bg-white outline-none focus:border-[#1B4498] font-semibold"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (
+                        <option key={k} value={k}>
+                          Kỳ {k} (Năm thứ {Math.ceil(k / 2)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              {/* Nhóm tự chọn (nếu là tự chọn) */}
-              {courseForm.loai_hoc_phan === 'TuChon' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Khối kiến thức</label>
+                    <select
+                      value={courseForm.khoi_kien_thuc}
+                      onChange={(e) => setCourseForm({ ...courseForm, khoi_kien_thuc: e.target.value })}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm bg-white outline-none focus:border-[#1B4498]"
+                    >
+                      <option value="DaiCuong">Đại cương</option>
+                      <option value="CoSoNganh">Cơ sở ngành</option>
+                      <option value="ChuyenNganh">Chuyên ngành</option>
+                      <option value="TotNghiep">Tốt nghiệp</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Loại học phần & Số tiết */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Phân loại học phần</label>
+                    <select
+                      value={courseForm.loai_hoc_phan}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCourseForm({
+                          ...courseForm,
+                          loai_hoc_phan: val,
+                          nhom_tu_chon: val === 'BatBuoc' ? '' : courseForm.nhom_tu_chon
+                        });
+                      }}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm bg-white outline-none focus:border-[#1B4498]"
+                    >
+                      <option value="BatBuoc">Bắt buộc</option>
+                      <option value="TuChon">Tự chọn</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Số tiết</label>
+                    <input
+                      type="number"
+                      value={courseForm.so_tiet}
+                      onChange={(e) => setCourseForm({ ...courseForm, so_tiet: parseInt(e.target.value, 10) })}
+                      placeholder="VD: 45, 75, 30..."
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498] font-semibold"
+                    />
+                  </div>
+                </div>
+
+                {/* Nhóm tự chọn (nếu là tự chọn) */}
+                {courseForm.loai_hoc_phan === 'TuChon' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1B4498] mb-1">
+                      Nhóm tự chọn (VD: 10, 2, Nhóm ngoại ngữ...)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Nhập mã nhóm (vd: 10, 2)"
+                      value={courseForm.nhom_tu_chon}
+                      onChange={(e) => setCourseForm({ ...courseForm, nhom_tu_chon: e.target.value })}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#1B4498]/30 bg-[#1B4498]/5 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
+                )}
+
+                {/* Điều kiện tiên quyết */}
                 <div>
-                  <label className="block text-xs font-semibold text-indigo-700 mb-1">
-                    Nhóm tự chọn (VD: 10, 2, Nhóm ngoại ngữ...)
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Điều kiện tiên quyết (Chuỗi text hiển thị trong bảng)
                   </label>
                   <input
                     type="text"
-                    placeholder="Nhập mã nhóm (vd: 10, 2)"
-                    value={courseForm.nhom_tu_chon}
-                    onChange={(e) => setCourseForm({ ...courseForm, nhom_tu_chon: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/30 text-xs outline-none focus:border-indigo-500"
-                  />
-                </div>
-              )}
-
-              {/* Điều kiện tiên quyết */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Điều kiện tiên quyết (Chuỗi text hiển thị trong bảng)
-                </label>
-                <input
-                  type="text"
-                  placeholder="VD: Tiên quyết : Toán cao cấp 1&2"
-                  value={courseForm.dieu_kien_tien_quyet}
-                  onChange={(e) => setCourseForm({ ...courseForm, dieu_kien_tien_quyet: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              {/* Ghi chú & Link Đề cương */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
-                  <input
-                    type="text"
-                    placeholder="Ghi chú thêm..."
-                    value={courseForm.ghi_chu}
-                    onChange={(e) => setCourseForm({ ...courseForm, ghi_chu: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
+                    placeholder="VD: Tiên quyết : Toán cao cấp 1&2"
+                    value={courseForm.dieu_kien_tien_quyet}
+                    onChange={(e) => setCourseForm({ ...courseForm, dieu_kien_tien_quyet: e.target.value })}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Link đề cương (URL)</label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={courseForm.de_cuong_url}
-                    onChange={(e) => setCourseForm({ ...courseForm, de_cuong_url: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500"
-                  />
+                {/* Ghi chú & Link Đề cương */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
+                    <input
+                      type="text"
+                      placeholder="Ghi chú thêm..."
+                      value={courseForm.ghi_chu}
+                      onChange={(e) => setCourseForm({ ...courseForm, ghi_chu: e.target.value })}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Link đề cương (URL)</label>
+                    <input
+                      type="url"
+                      placeholder="https://..."
+                      value={courseForm.de_cuong_url}
+                      onChange={(e) => setCourseForm({ ...courseForm, de_cuong_url: e.target.value })}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
+              <div className="flex flex-wrap justify-end gap-2 px-5 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowCourseModal(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[42px] px-4 py-2 border border-slate-300 bg-white rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm cursor-pointer"
+                  className="w-full sm:w-auto min-h-[42px] px-5 py-2 bg-[#1B4498] hover:bg-[#153578] text-white rounded-xl text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   {editingCourseId ? 'Cập nhật môn' : 'Thêm vào khung'}
                 </button>

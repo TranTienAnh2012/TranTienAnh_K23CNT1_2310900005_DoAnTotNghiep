@@ -187,32 +187,32 @@ export default function LocationSettings() {
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      {/* ── TOP HEADER ─────────────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* ── TOP HEADER (Clean White Minimalist) ────────────────────── */}
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shadow-inner">
-            <MapPin className="w-6 h-6 animate-pulse" />
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm shrink-0">
+            <MapPin className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-black tracking-tight text-white">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
                 Cấu Hình Vị Trí GPS Giảng Đường & Geofence Điểm Danh
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 ADMIN CONTROL
               </span>
             </div>
-            <p className="text-xs text-indigo-200/70 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Thiết lập tọa độ địa lý khuôn viên trường và bán kính cho phép sinh viên thực hiện điểm danh Face AI
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={fetchLocationSettings}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-white transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+            className="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold shadow-sm"
             title="Tải lại dữ liệu từ máy chủ"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -223,14 +223,14 @@ export default function LocationSettings() {
 
       {/* Thông báo Thành công / Thất bại */}
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200 shadow-xs">
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 animate-fade-in shadow-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200 shadow-xs">
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 animate-fade-in shadow-sm">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -240,8 +240,8 @@ export default function LocationSettings() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* CỘT TRÁI: FORM CẤU HÌNH VỊ TRÍ */}
         <div className="lg:col-span-7 flex flex-col gap-5">
-          <form onSubmit={handleSave} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <form onSubmit={handleSave} className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-emerald-600" />
                 Thông số Tọa độ & Phạm vi Bán kính
@@ -262,7 +262,7 @@ export default function LocationSettings() {
                 value={form.campusName}
                 onChange={(e) => setForm({ ...form, campusName: e.target.value })}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ví dụ: Trường Đại học Nguyễn Trãi - Cơ sở chính"
               />
             </div>
@@ -278,7 +278,7 @@ export default function LocationSettings() {
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ví dụ: Số 28A Lê Trọng Tấn, Hà Đông, Hà Nội"
               />
             </div>
@@ -298,7 +298,7 @@ export default function LocationSettings() {
                   value={form.latitude}
                   onChange={(e) => setForm({ ...form, latitude: parseFloat(e.target.value) || 0 })}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="21.028511"
                 />
               </div>
@@ -316,19 +316,19 @@ export default function LocationSettings() {
                   value={form.longitude}
                   onChange={(e) => setForm({ ...form, longitude: parseFloat(e.target.value) || 0 })}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="105.854444"
                 />
               </div>
             </div>
 
             {/* Nút Lấy Vị trí GPS hiện tại */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleGetCurrentLocation}
                 disabled={locating}
-                className="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
                 title="Sử dụng cảm biến GPS của thiết bị hiện tại để tự động điền tọa độ"
               >
                 {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5 text-sky-600" />}
@@ -338,7 +338,7 @@ export default function LocationSettings() {
               <button
                 type="button"
                 onClick={handleCopyCoords}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 title="Sao chép cặp tọa độ"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -348,7 +348,7 @@ export default function LocationSettings() {
 
             {/* Bán kính cho phép điểm danh */}
             <div className="space-y-2 pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-indigo-500" />
                   Bán kính Geofence hợp lệ (Radius):
@@ -371,7 +371,7 @@ export default function LocationSettings() {
                 className="w-full accent-emerald-600 cursor-pointer h-2 bg-slate-100 rounded-lg"
               />
 
-              <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 font-bold">
                 <span>20m (Phòng học cụ thể)</span>
                 <span>150m (Khuôn viên chuẩn)</span>
                 <span>500m (Toàn trường)</span>
@@ -388,17 +388,17 @@ export default function LocationSettings() {
                 rows="2"
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Ghi chú về việc điều chỉnh vị trí..."
               />
             </div>
 
             {/* Action Submit */}
-            <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-xs shadow-lg shadow-emerald-600/30 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-xs shadow-lg shadow-emerald-600/30 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>{saving ? 'Đang lưu cấu hình...' : 'Lưu Thay Đổi Vị Trí'}</span>
@@ -407,7 +407,7 @@ export default function LocationSettings() {
           </form>
 
           {/* Hộp Chọn Nhanh Mẫu Vị Trí (Presets) */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               Chọn Nhanh Mẫu Khuôn Viên / Giảng Đường:
@@ -441,8 +441,8 @@ export default function LocationSettings() {
         {/* CỘT PHẢI: BẢN ĐỒ TRỰC QUAN & THÔNG TIN ĐỐI CHIẾU */}
         <div className="lg:col-span-5 flex flex-col gap-5">
           {/* Card Bản đồ tương tác */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between">
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                 <Compass className="w-4 h-4 text-sky-600" />
                 Bản đồ Vệ tinh & Tọa độ Marker
@@ -459,7 +459,7 @@ export default function LocationSettings() {
             </div>
 
             {/* Iframe OpenStreetMap nhúng trực tiếp */}
-            <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
+            <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
               <iframe
                 title="Bản đồ giảng đường"
                 width="100%"
@@ -471,7 +471,7 @@ export default function LocationSettings() {
                 src={mapEmbedUrl}
                 className="w-full h-full"
               />
-              <div className="absolute bottom-2 left-2 bg-slate-900/85 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold flex items-center gap-1.5">
+              <div className="absolute bottom-2 left-2 bg-slate-900/85 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                 <span>Marker: {form.latitude.toFixed(4)}, {form.longitude.toFixed(4)}</span>
               </div>
@@ -479,23 +479,23 @@ export default function LocationSettings() {
 
             {/* Chi tiết Geofence */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-slate-500">Khuôn viên:</span>
                 <span className="font-bold text-slate-800 text-right">{form.campusName}</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-slate-500">Tọa độ tâm:</span>
                 <span className="font-mono font-bold text-emerald-700">
                   {form.latitude}, {form.longitude}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-slate-500">Bán kính quét hợp lệ:</span>
                 <span className="font-bold text-indigo-700 font-mono">
                   &lt;= {form.allowedRadius} mét
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-slate-500">Diện tích bao phủ:</span>
                 <span className="font-bold text-slate-700 font-mono">
                   ~{(Math.PI * Math.pow(form.allowedRadius, 2) / 10000).toFixed(2)} hecta
@@ -504,28 +504,30 @@ export default function LocationSettings() {
             </div>
           </div>
 
-          {/* Card Hướng Dẫn & Lưu Ý Quản Trị */}
-          <div className="bg-slate-900 text-white rounded-3xl p-5 border border-slate-800 shadow-md space-y-3">
-            <h3 className="text-xs font-black tracking-wider uppercase text-emerald-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Nguyên Lý Hoạt Động Của Geofence
+          {/* Card Hướng Dẫn & Lưu Ý Quản Trị (Clean White Minimalist) */}
+          <div className="bg-white text-slate-700 rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm space-y-3">
+            <h3 className="text-xs font-bold tracking-wider uppercase text-slate-900 flex items-center gap-2 pb-2 border-b border-slate-100">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/70">
+                <ShieldCheck className="w-3.5 h-3.5" />
+              </div>
+              <span>Nguyên Lý Hoạt Động Của Geofence</span>
             </h3>
-            <ul className="text-xs text-slate-300 space-y-2 leading-relaxed">
+            <ul className="text-xs text-slate-600 space-y-2.5 leading-relaxed">
               <li className="flex items-start gap-2">
-                <span className="text-emerald-400 font-bold shrink-0">1.</span>
+                <span className="text-emerald-600 font-bold shrink-0">1.</span>
                 <span>Khi sinh viên mở màn hình điểm danh, thiết bị sẽ tự động gửi tọa độ GPS thực tế.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-400 font-bold shrink-0">2.</span>
-                <span>Hệ thống dùng công thức <strong>Haversine</strong> để so khớp với tọa độ tâm trên bản đồ bạn đã lưu.</span>
+                <span className="text-emerald-600 font-bold shrink-0">2.</span>
+                <span>Hệ thống dùng công thức <strong className="text-slate-800">Haversine</strong> để so khớp với tọa độ tâm trên bản đồ bạn đã lưu.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-400 font-bold shrink-0">3.</span>
-                <span>Nếu sinh viên đứng ngoài bán kính ({form.allowedRadius}m), hệ thống <strong>khóa hoàn toàn</strong> Face AI và từ chối ghi nhận.</span>
+                <span className="text-emerald-600 font-bold shrink-0">3.</span>
+                <span>Nếu sinh viên đứng ngoài bán kính ({form.allowedRadius}m), hệ thống <strong className="text-slate-800">khóa hoàn toàn</strong> Face AI và từ chối ghi nhận.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-400 font-bold shrink-0">4.</span>
-                <span>Khi bạn nhấn <strong>"Lưu Thay Đổi Vị Trí"</strong>, toàn bộ các buổi học và ca thi đang diễn ra sẽ tự động áp dụng ngay lập tức mà không cần khởi động lại server.</span>
+                <span className="text-emerald-600 font-bold shrink-0">4.</span>
+                <span>Khi bạn nhấn <strong className="text-slate-800">"Lưu Thay Đổi Vị Trí"</strong>, toàn bộ các buổi học và ca thi đang diễn ra sẽ tự động áp dụng ngay lập tức mà không cần khởi động lại server.</span>
               </li>
             </ul>
           </div>

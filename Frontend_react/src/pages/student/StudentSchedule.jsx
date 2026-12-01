@@ -82,11 +82,15 @@ export default function StudentSchedule() {
     const days = [];
     const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
 
+    const toLocalYmd = (dt) =>
+      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const todayStr = toLocalYmd(new Date());
+
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      const dateStr = d.toISOString().split('T')[0];
-      const isToday = new Date().toISOString().split('T')[0] === dateStr;
+      const dateStr = toLocalYmd(d);
+      const isToday = todayStr === dateStr;
 
       days.push({
         name: dayNames[i],
@@ -247,207 +251,97 @@ export default function StudentSchedule() {
     });
   };
 
+  // Lấy toàn bộ các buổi học trong 1 ngày (dùng cho Mobile Day Agenda)
+  const getSessionsForDay = (dateStr) => {
+    return sessions
+      .filter((s) => {
+        const sDate = formatLocalDateStr(s.ngay_hoc);
+        if (sDate !== dateStr) return false;
+        if (subjectFilter !== 'all' && s.ten_mon !== subjectFilter) return false;
+        return true;
+      })
+      .sort((a, b) => getShiftIndex(a.ca_hoc) - getShiftIndex(b.ca_hoc));
+  };
+
   // Ngày hiện tại
   const todayStr = new Date().toISOString().split('T')[0];
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', paddingBottom: '60px' }}>
-      {/* 1. Header Banner */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
-          borderRadius: '16px',
-          padding: '28px 32px',
-          color: '#ffffff',
-          marginBottom: '24px',
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.3)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '20px'
-        }}
-      >
-        <div>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              borderRadius: '20px',
-              background: 'rgba(56, 189, 248, 0.15)',
-              border: '1px solid rgba(56, 189, 248, 0.3)',
-              color: '#38bdf8',
-              fontSize: '13px',
-              fontWeight: '700',
-              marginBottom: '10px'
-            }}
-          >
-            <CalendarDays size={16} /> THỜI KHÓA BIỂU & LỊCH HỌC SINH VIÊN
+    <div className="max-w-[1400px] mx-auto pb-14 space-y-5">
+      {/* 1. Header Banner (Clean White) */}
+      <div className="bg-white rounded-2xl p-4 sm:p-6 text-slate-900 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#1B4498] text-xs font-bold mb-2">
+            <CalendarDays size={15} /> THỜI KHÓA BIỂU &amp; LỊCH HỌC SINH VIÊN
           </div>
-          <h1 style={{ fontSize: '26px', fontWeight: '800', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
-            Lịch Học & Danh Sách Lớp Sinh Viên
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Lịch Học &amp; Danh Sách Lớp Sinh Viên
           </h1>
-          <p style={{ margin: 0, fontSize: '14px', color: '#94a3b8' }}>
-            Theo dõi thời khóa biểu học phần, tra cứu lịch học băm nhỏ theo Khoa & Lớp, xem danh sách sinh viên cùng học và trạng thái điểm danh.
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            Theo dõi thời khóa biểu học phần, tra cứu lịch học theo Khoa &amp; Lớp, xem danh sách sinh viên cùng học và trạng thái điểm danh.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             onClick={() => loadScheduleData(true)}
             disabled={loading || refreshing}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '10px 18px',
-              borderRadius: '10px',
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              backdropFilter: 'blur(8px)',
-              transition: 'all 0.2s'
-            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
           >
             <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-            Làm mới lịch
+            <span>Làm mới lịch</span>
           </button>
 
           <Link
             to="/student/checkin"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '10px 20px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)',
-              border: 'none',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: '700',
-              textDecoration: 'none',
-              boxShadow: '0 6px 15px -3px rgba(14, 165, 233, 0.4)'
-            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
           >
-            <Camera size={16} /> Điểm danh FaceAI + GPS
+            <Camera size={15} />
+            <span>Điểm danh FaceAI + GPS</span>
           </Link>
         </div>
       </div>
 
       {/* 2. Thanh Điều Khiển & Bộ Lọc Băm Nhỏ Theo Khoa -> Lớp */}
-      <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          padding: '20px 24px',
-          marginBottom: '24px',
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px'
-        }}
-      >
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col gap-4">
         {/* Hàng 1: Tabs chuyển chế độ xem */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            borderBottom: '1px solid #f1f5f9',
-            paddingBottom: '14px'
-          }}
-        >
-          {/* Switch Chế độ tra cứu: Lịch cá nhân vs Băm nhỏ theo Khoa -> Lớp */}
-          <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          {/* Switch Chế độ tra cứu: Lịch cá nhân */}
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setFilterMode('my_schedule')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                background: filterMode === 'my_schedule' ? '#0f172a' : '#f1f5f9',
-                color: filterMode === 'my_schedule' ? '#ffffff' : '#64748b',
-                fontWeight: '700',
-                fontSize: '13px',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl font-bold text-xs sm:text-sm cursor-pointer transition-colors ${
+                filterMode === 'my_schedule'
+                  ? 'bg-[#1B4498] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
             >
-              <UserCheck size={16} /> Lịch học của tôi ({myInfo?.ten_lop || 'Lớp của bạn'})
+              <UserCheck size={16} />
+              <span>Lịch học của tôi ({myInfo?.ten_lop || 'Lớp của bạn'})</span>
             </button>
-
-            {/* <button
-              onClick={() => setFilterMode('by_class')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                background: filterMode === 'by_class' ? '#0f172a' : '#f1f5f9',
-                color: filterMode === 'by_class' ? '#ffffff' : '#64748b',
-                fontWeight: '700',
-                fontSize: '13px',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
-            >
-              <Filter size={16} /> Tra cứu theo Khoa & Lớp
-            </button> */}
           </div>
 
           {/* Switch Kiểu hiển thị: Lưới Tuần vs Thẻ Danh Sách */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '600' }}>Chế độ xem:</span>
-            <div style={{ display: 'flex', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">Chế độ xem:</span>
+            <div className="flex bg-slate-100 p-1 rounded-xl">
               <button
                 onClick={() => setViewMode('grid')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: viewMode === 'grid' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'grid' ? '#0f172a' : '#64748b',
-                  fontWeight: '700',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  boxShadow: viewMode === 'grid' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg font-bold text-xs cursor-pointer transition-all ${
+                  viewMode === 'grid'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
               >
                 <LayoutGrid size={14} /> Lưới Tuần
               </button>
               <button
                 onClick={() => setViewMode('cards')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: viewMode === 'cards' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'cards' ? '#0f172a' : '#64748b',
-                  fontWeight: '700',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  boxShadow: viewMode === 'cards' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg font-bold text-xs cursor-pointer transition-all ${
+                  viewMode === 'cards'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
               >
                 <Calendar size={14} /> Thẻ Danh Sách
               </button>
@@ -456,26 +350,17 @@ export default function StudentSchedule() {
         </div>
 
         {/* Hàng 2: Bộ chọn chi tiết Khoa -> Lớp (khi ở chế độ băm nhỏ) */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           {filterMode === 'by_class' && (
             <>
               {/* Chọn Khoa */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Building2 size={16} color="#64748b" />
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>Khoa:</span>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Building2 size={16} className="text-slate-500 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 shrink-0">Khoa:</span>
                 <select
                   value={selectedFacultyId}
                   onChange={(e) => handleFacultyChange(e.target.value)}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '13px',
-                    fontWeight: '600',
-                    color: '#0f172a',
-                    outline: 'none',
-                    background: '#f8fafc'
-                  }}
+                  className="flex-1 sm:flex-initial px-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 outline-none bg-slate-50 focus:border-[#1B4498]"
                 >
                   <option value="">-- Tất cả các Khoa --</option>
                   {faculties.map((f) => (
@@ -487,23 +372,13 @@ export default function StudentSchedule() {
               </div>
 
               {/* Chọn Lớp sinh hoạt */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <GraduationCap size={16} color="#64748b" />
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>Lớp sinh viên:</span>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <GraduationCap size={16} className="text-slate-500 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 shrink-0">Lớp sinh viên:</span>
                 <select
                   value={selectedClassId}
                   onChange={(e) => setSelectedClassId(e.target.value)}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '13px',
-                    fontWeight: '600',
-                    color: '#0f172a',
-                    outline: 'none',
-                    background: '#f8fafc',
-                    minWidth: '180px'
-                  }}
+                  className="flex-1 sm:flex-initial sm:min-w-[180px] px-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 outline-none bg-slate-50 focus:border-[#1B4498]"
                 >
                   <option value="">-- Tất cả các Lớp --</option>
                   {filteredClasses.map((c) => (
@@ -517,21 +392,12 @@ export default function StudentSchedule() {
           )}
 
           {/* Chọn Học kỳ */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>Học kỳ:</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-bold text-slate-700 shrink-0">Học kỳ:</span>
             <select
               value={selectedSemesterId}
               onChange={(e) => setSelectedSemesterId(e.target.value)}
-              style={{
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px',
-                fontWeight: '600',
-                color: '#0f172a',
-                outline: 'none',
-                background: '#f8fafc'
-              }}
+              className="flex-1 sm:flex-initial px-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 outline-none bg-slate-50 focus:border-[#1B4498]"
             >
               <option value="all">Tất cả học kỳ</option>
               {semesters.map((hk) => (
@@ -544,22 +410,13 @@ export default function StudentSchedule() {
 
           {/* Lọc theo môn học */}
           {uniqueSubjects.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <BookOpen size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>Môn học:</span>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <BookOpen size={16} className="text-slate-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-700 shrink-0">Môn học:</span>
               <select
                 value={subjectFilter}
                 onChange={(e) => setSubjectFilter(e.target.value)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  color: '#0f172a',
-                  outline: 'none',
-                  background: '#f8fafc'
-                }}
+                className="flex-1 sm:flex-initial px-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 outline-none bg-slate-50 focus:border-[#1B4498]"
               >
                 <option value="all">Tất cả môn học ({uniqueSubjects.length})</option>
                 {uniqueSubjects.map((sub) => (
@@ -573,9 +430,9 @@ export default function StudentSchedule() {
 
           {/* Thông tin lớp hiện tại của sinh viên */}
           {myInfo && (
-            <div style={{ marginLeft: 'auto', fontSize: '12px', color: '#64748b' }}>
-              Lớp của bạn: <b style={{ color: '#0ea5e9' }}>{myInfo.ten_lop}</b> | Khoa:{' '}
-              <b style={{ color: '#0f172a' }}>{myInfo.ten_khoa}</b>
+            <div className="sm:ml-auto text-xs text-slate-500">
+              Lớp của bạn: <b className="text-[#1B4498]">{myInfo.ten_lop}</b> | Khoa:{' '}
+              <b className="text-slate-900">{myInfo.ten_khoa}</b>
             </div>
           )}
         </div>
@@ -583,106 +440,144 @@ export default function StudentSchedule() {
 
       {/* 3. Chế độ Xem Lưới Tuần (Weekly Grid View) */}
       {viewMode === 'grid' && (
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-            overflow: 'hidden',
-            marginBottom: '24px'
-          }}
-        >
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           {/* Thanh chuyển tuần */}
-          <div
-            style={{
-              padding: '16px 24px',
-              background: '#f8fafc',
-              borderBottom: '1px solid #e2e8f0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="p-4 sm:px-6 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setWeekOffset((prev) => prev - 1)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '7px 14px',
-                  borderRadius: '8px',
-                  background: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  color: '#334155',
-                  cursor: 'pointer'
-                }}
+                className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
               >
-                <ChevronLeft size={16} /> Tuần trước
+                <ChevronLeft size={16} /> <span>Tuần trước</span>
               </button>
 
               <button
                 onClick={() => setWeekOffset(0)}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: '8px',
-                  background: weekOffset === 0 ? '#0284c7' : '#ffffff',
-                  border: weekOffset === 0 ? 'none' : '1px solid #cbd5e1',
-                  color: weekOffset === 0 ? '#ffffff' : '#334155',
-                  fontSize: '13px',
-                  fontWeight: '700',
-                  cursor: 'pointer'
-                }}
+                className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                  weekOffset === 0
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
               >
                 Tuần hiện tại
               </button>
 
               <button
                 onClick={() => setWeekOffset((prev) => prev + 1)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '7px 14px',
-                  borderRadius: '8px',
-                  background: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  color: '#334155',
-                  cursor: 'pointer'
-                }}
+                className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
               >
-                Tuần tiếp theo <ChevronRight size={16} />
+                <span>Tuần tiếp theo</span> <ChevronRight size={16} />
               </button>
             </div>
 
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#0f172a' }}>
+            <div className="text-xs sm:text-sm font-bold text-slate-900">
               Từ {weekDays[0].dayNumber}/{weekDays[0].month} đến {weekDays[6].dayNumber}/
               {weekDays[6].month}/{new Date().getFullYear()}
             </div>
           </div>
 
-          {/* Bảng Lưới Thời Khóa Biểu 7 Ngày x 5 Ca */}
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1050px' }}>
+          {/* Mobile Day Agenda (< md) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {weekDays.map((day) => {
+              const daySessions = getSessionsForDay(day.dateStr);
+              return (
+                <div
+                  key={day.dateStr}
+                  className={`p-4 space-y-2.5 ${day.isToday ? 'bg-blue-50/40' : 'bg-white'}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-sm font-extrabold ${
+                          day.isToday ? 'text-[#1B4498]' : 'text-slate-900'
+                        }`}
+                      >
+                        {day.name}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {day.dayNumber}/{day.month}
+                      </span>
+                      {day.isToday && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B4498] text-white">
+                          Hôm nay
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      {daySessions.length > 0 ? `${daySessions.length} ca` : 'Trống'}
+                    </span>
+                  </div>
+
+                  {daySessions.length === 0 ? (
+                    <div className="text-xs text-slate-400 italic py-1">
+                      Không có lịch học trong ngày này.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {daySessions.map((s) => {
+                        const shiftObj = STANDARD_SHIFTS[getShiftIndex(s.ca_hoc)] || STANDARD_SHIFTS[0];
+                        return (
+                          <div
+                            key={s.buoi_hoc_id}
+                            onClick={() => openSessionDetail(s.buoi_hoc_id)}
+                            className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-sm space-y-1.5 cursor-pointer active:scale-[0.99] transition-transform"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-[#1B4498] border border-blue-200">
+                                <Clock size={11} /> {shiftObj.name} ({shiftObj.start} - {shiftObj.end})
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded text-white ${
+                                  s.trang_thai_diem_danh === 'Present' || s.trang_thai_diem_danh === 'Có mặt'
+                                    ? 'bg-emerald-600'
+                                    : s.trang_thai_diem_danh === 'Late' || s.trang_thai_diem_danh === 'Đi muộn'
+                                      ? 'bg-amber-500'
+                                      : 'bg-slate-400'
+                                }`}
+                              >
+                                {s.trang_thai_diem_danh || 'Chưa điểm danh'}
+                              </span>
+                            </div>
+
+                            <div className="text-sm font-extrabold text-emerald-950 leading-snug">
+                              {s.ten_mon}
+                            </div>
+
+                            <div className="text-xs text-emerald-800 font-semibold">
+                              {s.ma_lhp} {s.ten_lop ? `• ${s.ten_lop}` : ''}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-emerald-900">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin size={12} /> Phòng: <b>{s.phong_hoc || 'Chưa xếp'}</b>
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                                <Users size={12} /> {s.total_enrolled || 0} SV
+                              </span>
+                            </div>
+
+                            {s.ten_giang_vien && (
+                              <div className="text-[11px] text-emerald-800">
+                                GV: <b>{s.ten_giang_vien}</b>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bảng Lưới Thời Khóa Biểu 7 Ngày x 5 Ca (md trở lên) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full border-collapse min-w-[1050px]">
               <thead>
-                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
+                <tr className="bg-slate-100 border-b border-slate-200">
                   <th
-                    style={{
-                      width: '140px',
-                      padding: '14px 16px',
-                      textAlign: 'center',
-                      fontSize: '12px',
-                      fontWeight: '800',
-                      color: '#475569',
-                      borderRight: '1px solid #e2e8f0'
-                    }}
+                    className="sticky left-0 z-10 bg-white w-[140px] py-3.5 px-4 text-center text-xs font-extrabold text-slate-600 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]"
                   >
                     CA HỌC / THỜI GIAN
                   </th>
@@ -724,17 +619,12 @@ export default function StudentSchedule() {
                   <tr key={shift.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
                     {/* Cột Tên Ca */}
                     <td
-                      style={{
-                        padding: '14px 16px',
-                        background: '#f8fafc',
-                        borderRight: '1px solid #e2e8f0',
-                        textAlign: 'center'
-                      }}
+                      className="sticky left-0 z-10 bg-white py-3.5 px-4 border-r border-slate-200 text-center shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]"
                     >
-                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a' }}>
+                      <div className="text-[13px] font-extrabold text-slate-900">
                         {shift.name}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
                         {shift.start} - {shift.end}
                       </div>
                     </td>
@@ -906,13 +796,7 @@ export default function StudentSchedule() {
               </p>
             </div>
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
-                gap: '16px'
-              }}
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {sessions.map((s) => {
                 const sDate = formatLocalDateStr(s.ngay_hoc);
                 const isToday = sDate === todayStr;
@@ -1041,120 +925,68 @@ export default function StudentSchedule() {
       {/* 5. Modal Xem Chi Tiết Buổi Học & Danh Sách Sinh Viên Cùng Lớp */}
       {selectedSessionId && (
         <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(15, 23, 42, 0.7)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '20px'
-          }}
+          className="fixed inset-0 z-[9999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
         >
           <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              maxWidth: '850px',
-              width: '100%',
-              maxHeight: '90vh',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              animation: 'scaleIn 0.25s ease-out'
-            }}
+            className="bg-white rounded-2xl max-w-[850px] w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
           >
             {/* Modal Header */}
             <div
-              style={{
-                padding: '20px 24px',
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
+              className="p-4 sm:px-6 sm:py-5 bg-gradient-to-br from-[#0f172a] to-[#1B4498] text-white flex items-center justify-between gap-3 shrink-0"
             >
-              <div>
-                <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: '700', textTransform: 'uppercase' }}>
-                  CHI TIẾT BUỔI HỌC & DANH SÁCH SINH VIÊN
+              <div className="min-w-0">
+                <div className="text-[11px] text-sky-300 font-bold uppercase tracking-wider">
+                  CHI TIẾT BUỔI HỌC &amp; DANH SÁCH SINH VIÊN
                 </div>
-                <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '4px 0 0 0' }}>
+                <h3 className="text-base sm:text-lg font-extrabold mt-1 break-words">
                   {sessionDetail?.session?.ten_mon || 'Đang tải thông tin buổi học...'}
                 </h3>
               </div>
 
               <button
                 onClick={closeSessionDetail}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '36px',
-                  height: '36px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                  cursor: 'pointer'
-                }}
+                aria-label="Đóng"
+                className="bg-white/10 hover:bg-white/20 rounded-full w-9 h-9 flex items-center justify-center text-white cursor-pointer shrink-0 transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
               {loadingDetail ? (
-                <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748b' }}>
-                  <RefreshCw size={32} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
+                <div className="text-center py-10 text-slate-500">
+                  <RefreshCw size={32} className="animate-spin mx-auto mb-3 text-[#1B4498]" />
                   <div>Đang nạp danh sách sinh viên lớp học phần...</div>
                 </div>
               ) : sessionDetail ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div className="flex flex-col gap-5">
                   {/* Cụm thông tin buổi học */}
-                  <div
-                    style={{
-                      background: '#f8fafc',
-                      borderRadius: '12px',
-                      border: '1px solid #e2e8f0',
-                      padding: '16px 20px',
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                      gap: '12px',
-                      fontSize: '13px'
-                    }}
-                  >
+                  <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
                     <div>
-                      <div style={{ color: '#64748b', fontSize: '11px' }}>MÃ LỚP HỌC PHẦN</div>
-                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                      <div className="text-slate-500 text-[11px] font-semibold">MÃ LỚP HỌC PHẦN</div>
+                      <div className="font-bold text-slate-900 mt-0.5 break-words">
                         {sessionDetail.session.ma_lhp}
                       </div>
                     </div>
 
                     <div>
-                      <div style={{ color: '#64748b', fontSize: '11px' }}>GIẢNG VIÊN GIẢNG DẠY</div>
-                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                      <div className="text-slate-500 text-[11px] font-semibold">GIẢNG VIÊN GIẢNG DẠY</div>
+                      <div className="font-bold text-slate-900 mt-0.5 break-words">
                         {sessionDetail.session.ten_giang_vien || 'Chưa phân công'}
                       </div>
                     </div>
 
                     <div>
-                      <div style={{ color: '#64748b', fontSize: '11px' }}>PHÒNG HỌC & CA HỌC</div>
-                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                      <div className="text-slate-500 text-[11px] font-semibold">PHÒNG HỌC &amp; CA HỌC</div>
+                      <div className="font-bold text-slate-900 mt-0.5 break-words">
                         Phòng {sessionDetail.session.phong_hoc} ({formatCaHoc(sessionDetail.session.ca_hoc)})
                       </div>
                     </div>
 
                     <div>
-                      <div style={{ color: '#64748b', fontSize: '11px' }}>NGÀY HỌC</div>
-                      <div style={{ fontWeight: '700', color: '#0f172a' }}>
+                      <div className="text-slate-500 text-[11px] font-semibold">NGÀY HỌC</div>
+                      <div className="font-bold text-slate-900 mt-0.5">
                         {formatLocalDateStr(sessionDetail.session.ngay_hoc)}
                       </div>
                     </div>
@@ -1162,31 +994,31 @@ export default function StudentSchedule() {
 
                   {/* Thống kê sĩ số điểm danh */}
                   {sessionDetail.stats && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
-                      <div style={{ background: '#f1f5f9', padding: '12px', borderRadius: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b', fontWeight: '700' }}>TỔNG SỐ LỚP</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a' }}>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="bg-slate-100 p-3 rounded-xl text-center">
+                        <div className="text-[11px] text-slate-500 font-bold">TỔNG SỐ LỚP</div>
+                        <div className="text-xl font-extrabold text-slate-900 mt-0.5">
                           {sessionDetail.stats.total}
                         </div>
                       </div>
 
-                      <div style={{ background: '#dcfce7', padding: '12px', borderRadius: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '11px', color: '#15803d', fontWeight: '700' }}>CÓ MẶT</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#16a34a' }}>
+                      <div className="bg-emerald-100/80 p-3 rounded-xl text-center">
+                        <div className="text-[11px] text-emerald-700 font-bold">CÓ MẶT</div>
+                        <div className="text-xl font-extrabold text-emerald-700 mt-0.5">
                           {sessionDetail.stats.present}
                         </div>
                       </div>
 
-                      <div style={{ background: '#fef3c7', padding: '12px', borderRadius: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '11px', color: '#b45309', fontWeight: '700' }}>ĐI MUỘN</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#d97706' }}>
+                      <div className="bg-amber-100/80 p-3 rounded-xl text-center">
+                        <div className="text-[11px] text-amber-700 font-bold">ĐI MUỘN</div>
+                        <div className="text-xl font-extrabold text-amber-700 mt-0.5">
                           {sessionDetail.stats.late}
                         </div>
                       </div>
 
-                      <div style={{ background: '#fee2e2', padding: '12px', borderRadius: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '11px', color: '#b91c1c', fontWeight: '700' }}>VẮNG / CHƯA ĐD</div>
-                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#dc2626' }}>
+                      <div className="bg-rose-100/80 p-3 rounded-xl text-center">
+                        <div className="text-[11px] text-rose-700 font-bold">VẮNG / CHƯA ĐD</div>
+                        <div className="text-xl font-extrabold text-rose-600 mt-0.5">
                           {sessionDetail.stats.absent + sessionDetail.stats.pending}
                         </div>
                       </div>
@@ -1194,106 +1026,75 @@ export default function StudentSchedule() {
                   )}
 
                   {/* Thanh tìm kiếm sinh viên */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                    <div style={{ fontSize: '14px', fontWeight: '800', color: '#0f172a' }}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-sm font-extrabold text-slate-900">
                       DANH SÁCH SINH VIÊN CÙNG LỚP ({filteredStudents.length}/{sessionDetail.students.length})
                     </div>
 
-                    <div style={{ position: 'relative', width: '280px' }}>
-                      <Search size={15} style={{ position: 'absolute', left: '10px', top: '10px', color: '#94a3b8' }} />
+                    <div className="relative w-full sm:w-72">
+                      <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       <input
                         type="text"
                         placeholder="Tìm theo tên, mã SV, lớp..."
                         value={studentSearchTerm}
                         onChange={(e) => setStudentSearchTerm(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px 8px 32px',
-                          borderRadius: '8px',
-                          border: '1px solid #cbd5e1',
-                          fontSize: '12px',
-                          outline: 'none'
-                        }}
+                        className="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                       />
                     </div>
                   </div>
 
                   {/* Bảng Danh Sách Sinh Viên */}
-                  <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <table className="w-full min-w-[600px] border-collapse text-xs sm:text-[13px]">
                       <thead>
-                        <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', textAlign: 'left' }}>
-                          <th style={{ padding: '10px 14px', width: '50px' }}>STT</th>
-                          <th style={{ padding: '10px 14px' }}>Mã SV</th>
-                          <th style={{ padding: '10px 14px' }}>Họ và Tên</th>
-                          <th style={{ padding: '10px 14px' }}>Lớp Sinh Hoạt</th>
-                          <th style={{ padding: '10px 14px' }}>Trạng Thái</th>
-                          <th style={{ padding: '10px 14px' }}>Thời Gian</th>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+                          <th className="py-2.5 px-3.5 w-12">STT</th>
+                          <th className="py-2.5 px-3.5 whitespace-nowrap">Mã SV</th>
+                          <th className="py-2.5 px-3.5 whitespace-nowrap">Họ và Tên</th>
+                          <th className="py-2.5 px-3.5 whitespace-nowrap">Lớp Sinh Hoạt</th>
+                          <th className="py-2.5 px-3.5 whitespace-nowrap">Trạng Thái</th>
+                          <th className="py-2.5 px-3.5 whitespace-nowrap">Thời Gian</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredStudents.map((sv, idx) => (
                           <tr
                             key={sv.sinh_vien_id}
-                            style={{
-                              borderBottom: '1px solid #f1f5f9',
-                              background: sv.is_me ? 'rgba(14, 165, 233, 0.08)' : '#ffffff'
-                            }}
+                            className={`border-b border-slate-100 ${
+                              sv.is_me ? 'bg-blue-50/70' : 'bg-white'
+                            }`}
                           >
-                            <td style={{ padding: '10px 14px', color: '#64748b' }}>{idx + 1}</td>
-                            <td style={{ padding: '10px 14px', fontWeight: '700', color: '#0f172a' }}>
+                            <td className="py-2.5 px-3.5 text-slate-500">{idx + 1}</td>
+                            <td className="py-2.5 px-3.5 font-bold text-slate-900 whitespace-nowrap font-mono">
                               {sv.ma_sv}
                             </td>
-                            <td style={{ padding: '10px 14px' }}>
-                              <span style={{ fontWeight: '600', color: sv.is_me ? '#0284c7' : '#1e293b' }}>
+                            <td className="py-2.5 px-3.5 whitespace-nowrap">
+                              <span className={`font-semibold ${sv.is_me ? 'text-[#1B4498]' : 'text-slate-800'}`}>
                                 {sv.ho_ten}
                               </span>
                               {sv.is_me && (
-                                <span
-                                  style={{
-                                    marginLeft: '8px',
-                                    fontSize: '10px',
-                                    fontWeight: '800',
-                                    background: '#0284c7',
-                                    color: '#ffffff',
-                                    padding: '2px 6px',
-                                    borderRadius: '4px'
-                                  }}
-                                >
+                                <span className="ml-2 text-[10px] font-extrabold bg-[#1B4498] text-white px-1.5 py-0.5 rounded">
                                   TÔI
                                 </span>
                               )}
                             </td>
-                            <td style={{ padding: '10px 14px', color: '#475569' }}>{sv.ten_lop}</td>
-                            <td style={{ padding: '10px 14px' }}>
+                            <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{sv.ten_lop}</td>
+                            <td className="py-2.5 px-3.5 whitespace-nowrap">
                               <span
-                                style={{
-                                  fontSize: '11px',
-                                  fontWeight: '700',
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  background:
-                                    sv.trang_thai === 'Present' || sv.trang_thai === 'Có mặt'
-                                      ? '#dcfce7'
-                                      : sv.trang_thai === 'Late' || sv.trang_thai === 'Đi muộn'
-                                        ? '#fef3c7'
-                                        : sv.trang_thai === 'Absent' || sv.trang_thai === 'Vắng'
-                                          ? '#fee2e2'
-                                          : '#f1f5f9',
-                                  color:
-                                    sv.trang_thai === 'Present' || sv.trang_thai === 'Có mặt'
-                                      ? '#15803d'
-                                      : sv.trang_thai === 'Late' || sv.trang_thai === 'Đi muộn'
-                                        ? '#b45309'
-                                        : sv.trang_thai === 'Absent' || sv.trang_thai === 'Vắng'
-                                          ? '#b91c1c'
-                                          : '#64748b'
-                                }}
+                                className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                  sv.trang_thai === 'Present' || sv.trang_thai === 'Có mặt'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : sv.trang_thai === 'Late' || sv.trang_thai === 'Đi muộn'
+                                      ? 'bg-amber-100 text-amber-700'
+                                      : sv.trang_thai === 'Absent' || sv.trang_thai === 'Vắng'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-slate-100 text-slate-600'
+                                }`}
                               >
                                 {sv.trang_thai || 'Chưa điểm danh'}
                               </span>
                             </td>
-                            <td style={{ padding: '10px 14px', color: '#64748b', fontSize: '12px' }}>
+                            <td className="py-2.5 px-3.5 text-slate-500 text-xs whitespace-nowrap font-mono">
                               {sv.thoi_gian_checkin
                                 ? new Date(sv.thoi_gian_checkin).toLocaleTimeString('vi-VN', {
                                   hour: '2-digit',
@@ -1311,28 +1112,10 @@ export default function StudentSchedule() {
             </div>
 
             {/* Modal Footer */}
-            <div
-              style={{
-                padding: '16px 24px',
-                background: '#f8fafc',
-                borderTop: '1px solid #e2e8f0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
-            >
+            <div className="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <button
                 onClick={closeSessionDetail}
-                style={{
-                  padding: '8px 18px',
-                  borderRadius: '8px',
-                  background: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  color: '#475569',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                  cursor: 'pointer'
-                }}
+                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
               >
                 Đóng
               </button>
@@ -1342,20 +1125,7 @@ export default function StudentSchedule() {
                   onClick={() => {
                     navigate(`/student/checkin?sessionId=${sessionDetail.session.buoi_hoc_id}`);
                   }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '9px 20px',
-                    borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)',
-                    border: 'none',
-                    color: '#ffffff',
-                    fontWeight: '700',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 10px rgba(14, 165, 233, 0.3)'
-                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-sm transition-colors"
                 >
                   <Camera size={15} /> Điểm danh buổi học này ngay
                 </button>

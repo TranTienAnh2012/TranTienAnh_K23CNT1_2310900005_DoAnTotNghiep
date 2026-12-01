@@ -5,12 +5,12 @@ import CommunitySection from '../../../components/layouts/landing/university/Com
 
 export default function UniversityResearchPage() {
   return (
-    <div className="py-8 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
-        <nav className="flex items-center gap-2 text-xs text-gray-500 mb-4">
-          <Link to="/" className="hover:text-[#E85A2A]">Trang chủ</Link>
-          <span>/</span>
-          <span className="text-gray-800 font-semibold">Khoa học công nghệ & Đổi mới sáng tạo</span>
+    <div className="bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <Link to="/" className="hover:text-[#1B4498] transition-colors">Trang chủ</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900 font-semibold">Khoa học công nghệ &amp; Đổi mới sáng tạo</span>
         </nav>
       </div>
 

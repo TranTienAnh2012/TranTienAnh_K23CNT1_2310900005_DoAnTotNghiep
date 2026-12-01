@@ -12,7 +12,7 @@ const academicController = {
         SELECT 
           k.*,
           (SELECT COUNT(*) FROM lop l WHERE l.khoa_id = k.id AND l.is_deleted = FALSE) AS total_classes,
-          (SELECT COUNT(*) FROM giang_vien gv WHERE gv.khoa_id = k.id AND gv.is_deleted = FALSE) AS total_teachers,
+          (SELECT COUNT(*) FROM \`tk_khoa_&_giang_vien\` gv WHERE gv.khoa_id = k.id AND gv.is_deleted = FALSE) AS total_teachers,
           (SELECT COUNT(*) FROM sinh_vien sv JOIN lop l ON sv.lop_id = l.id WHERE l.khoa_id = k.id AND sv.is_deleted = FALSE) AS total_students
         FROM khoa k
         WHERE k.is_deleted = FALSE

@@ -80,33 +80,33 @@ export default function CourseEditModal({
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-800">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-slate-800 truncate">
               Cập nhật Lớp học phần
             </h3>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
-              Mã LHP: <span className="font-semibold text-blue-600">{course.ma_lhp}</span>
+            <p className="text-xs text-slate-500 font-mono mt-0.5 truncate">
+              Mã LHP: <span className="font-semibold text-[#1B4498]">{course.ma_lhp}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-xs sm:text-sm flex items-center gap-2">
                 <AlertCircle size={16} className="shrink-0" />
@@ -124,7 +124,7 @@ export default function CourseEditModal({
                 required
                 value={formData.ten_lhp}
                 onChange={(e) => setFormData({ ...formData, ten_lhp: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
               />
             </div>
 
@@ -138,7 +138,7 @@ export default function CourseEditModal({
                   required
                   value={formData.mon_hoc_id}
                   onChange={(e) => setFormData({ ...formData, mon_hoc_id: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
                 >
                   <option value="">-- Chọn môn học --</option>
                   {subjects.map((m) => (
@@ -157,7 +157,7 @@ export default function CourseEditModal({
                   required
                   value={formData.hoc_ky_id}
                   onChange={(e) => setFormData({ ...formData, hoc_ky_id: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
                 >
                   <option value="">-- Chọn học kỳ --</option>
                   {semesters.map((h) => (
@@ -172,7 +172,7 @@ export default function CourseEditModal({
             {/* PHẦN CHỌN VÀ SỬA GIẢNG VIÊN PHỤ TRÁCH (LỌC THEO KHOA) */}
             <div className="p-4 bg-blue-50/50 border border-blue-100 rounded-xl space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-blue-900 uppercase tracking-wider">
-                <UserCheck size={16} className="text-blue-600" />
+                <UserCheck size={16} className="text-[#1B4498]" />
                 <span>Giảng viên phụ trách giảng dạy</span>
               </div>
 
@@ -186,7 +186,6 @@ export default function CourseEditModal({
                     onChange={(e) => {
                       const newFacultyId = e.target.value;
                       setSelectedFacultyId(newFacultyId);
-                      // Nếu giảng viên hiện tại không thuộc khoa mới, reset chọn lại
                       if (newFacultyId && formData.giang_vien_id) {
                         const cur = teachers.find((t) => String(t.id) === String(formData.giang_vien_id));
                         if (cur && String(cur.khoa_id) !== String(newFacultyId)) {
@@ -194,7 +193,7 @@ export default function CourseEditModal({
                         }
                       }
                     }}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
                   >
                     <option value="">-- Tất cả các Khoa --</option>
                     {faculties.map((f) => (
@@ -212,7 +211,7 @@ export default function CourseEditModal({
                   <select
                     value={formData.giang_vien_id || ''}
                     onChange={(e) => setFormData({ ...formData, giang_vien_id: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
                   >
                     <option value="">-- Chưa phân công giảng viên --</option>
                     {filteredTeachers.map((g) => (
@@ -227,7 +226,7 @@ export default function CourseEditModal({
               {formData.giang_vien_id && (() => {
                 const curGV = teachers.find((t) => String(t.id) === String(formData.giang_vien_id));
                 return (
-                  <div className="text-xs text-blue-700 bg-white/80 p-2 rounded-lg border border-blue-200/60 flex items-center justify-between">
+                  <div className="text-xs text-blue-700 bg-white/80 p-2 rounded-lg border border-blue-200/60 flex flex-wrap items-center justify-between gap-1">
                     <span>
                       Đang phân công: <strong>{curGV?.ho_ten}</strong> ({curGV?.ma_gv || 'GV'})
                     </span>
@@ -250,7 +249,7 @@ export default function CourseEditModal({
                   placeholder="vd: P.301 - Nhà B"
                   value={formData.phong_hoc_mac_dinh}
                   onChange={(e) => setFormData({ ...formData, phong_hoc_mac_dinh: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
                 />
               </div>
 
@@ -261,7 +260,7 @@ export default function CourseEditModal({
                 <select
                   value={formData.is_active ? '1' : '0'}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.value === '1' })}
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
                 >
                   <option value="1">Đang mở giảng dạy</option>
                   <option value="0">Đã kết thúc / Đóng lớp</option>
@@ -271,7 +270,7 @@ export default function CourseEditModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
+          <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-wrap justify-end gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -283,7 +282,7 @@ export default function CourseEditModal({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
             >
               <Save size={16} />
               <span>{loading ? 'Đang lưu...' : 'Lưu thay đổi'}</span>

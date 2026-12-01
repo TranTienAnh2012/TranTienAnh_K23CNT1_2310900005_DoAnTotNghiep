@@ -23,21 +23,21 @@ export default function AdmissionsTuitionPage() {
   ];
 
   return (
-    <div className="py-8 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 mb-6">
-        <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6">
-          <Link to="/" className="hover:text-[#f05a22]">Trang chủ</Link>
-          <span>/</span>
-          <Link to="/tuyensinh" className="hover:text-[#f05a22]">Tuyển sinh 2026</Link>
-          <span>/</span>
-          <span className="text-slate-800 font-semibold">Chính sách Học phí & Học bổng 2026</span>
+    <div className="pt-6 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-6">
+          <Link to="/" className="hover:text-[#1B4498] transition-colors">Trang chủ</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/tuyensinh" className="hover:text-[#1B4498] transition-colors">Tuyển sinh 2026</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900 font-semibold">Chính sách Học phí &amp; Học bổng 2026</span>
         </nav>
 
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#f05a22] block mb-2">
-            CHÍNH SÁCH TÀI CHÍNH MINH BẠCH & ỔN ĐỊNH
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1B4498] block mb-2">
+            CHÍNH SÁCH TÀI CHÍNH MINH BẠCH &amp; ỔN ĐỊNH
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
             Đầu tư cho tri thức, an tâm vững bước
           </h1>
           <p className="text-sm text-slate-600 mt-3 leading-relaxed">
@@ -46,15 +46,20 @@ export default function AdmissionsTuitionPage() {
         </div>
 
         {/* Scholarships Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-12 md:mb-16">
           {scholarships.map((s, idx) => (
-            <div key={idx} className="p-8 rounded-2xl bg-orange-50/50 border border-orange-100 hover:border-[#f05a22] transition flex flex-col justify-between group">
+            <div
+              key={idx}
+              className={`p-6 sm:p-8 rounded-2xl bg-blue-50/50 border border-blue-100 hover:border-[#1B4498] hover:bg-white hover:shadow-md transition flex flex-col justify-between group ${
+                idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''
+              }`}
+            >
               <div>
-                <div className="w-12 h-12 rounded-xl bg-[#f05a22] text-white flex items-center justify-center mb-5">
+                <div className="w-12 h-12 rounded-xl bg-[#1B4498] text-white flex items-center justify-center mb-5 shadow-sm">
                   <Award className="w-6 h-6" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 mb-2">{s.name}</h3>
-                <div className="text-xl font-extrabold text-[#f05a22] mb-3">{s.value}</div>
+                <div className="text-xl font-extrabold text-[#1B4498] mb-3">{s.value}</div>
                 <p className="text-xs text-slate-600 leading-relaxed">{s.cond}</p>
               </div>
             </div>
@@ -62,18 +67,18 @@ export default function AdmissionsTuitionPage() {
         </div>
 
         {/* Tuition Commitment Note */}
-        <div className="p-8 rounded-2xl bg-slate-900 text-white mb-16 shadow-xl">
+        <div className="p-6 sm:p-8 rounded-2xl bg-[#0b192e] text-white mb-12 md:mb-16 shadow-xl border border-slate-800">
           <div className="flex items-center gap-3 mb-4">
-            <ShieldCheck className="w-6 h-6 text-emerald-400" />
-            <h3 className="text-xl font-bold">Cam kết học phí & Hỗ trợ tín dụng học tập</h3>
+            <ShieldCheck className="w-6 h-6 text-sky-300 shrink-0" />
+            <h3 className="text-lg sm:text-xl font-bold">Cam kết học phí &amp; Hỗ trợ tín dụng học tập</h3>
           </div>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl mb-4">
             Mức học phí thu theo số tín chỉ đăng ký từng học kỳ. Nhà trường liên kết với các ngân hàng lớn hỗ trợ sinh viên vay vốn học tập lãi suất 0% trong suốt quá trình theo học tại trường.
           </p>
-          <div className="flex flex-wrap gap-4 text-xs font-semibold text-emerald-400">
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Không tăng quá 10%/năm</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Ký túc xá tiện nghi, giá ưu đãi</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Hỗ trợ việc làm thêm linh hoạt</span>
+          <div className="flex flex-wrap gap-4 text-xs font-semibold text-sky-300">
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 shrink-0" /> Không tăng quá 10%/năm</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 shrink-0" /> Ký túc xá tiện nghi, giá ưu đãi</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 shrink-0" /> Hỗ trợ việc làm thêm linh hoạt</span>
           </div>
         </div>
       </div>

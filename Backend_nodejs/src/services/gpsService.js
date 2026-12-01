@@ -1,23 +1,28 @@
-const config = require('../config/env');
+const { pool } = require('../config/db');
 
+// Bộ nhớ đệm tạm thời trong RAM để phản hồi cực nhanh
 let currentCampusSettings = {
   campusName: 'Trường Đại học Nguyễn Trãi - Cơ sở chính',
   address: 'Số 28A Lê Trọng Tấn, Phường La Khê, Quận Hà Đông, TP. Hà Nội',
-  campusLat: config.CAMPUS_LAT,
-  campusLng: config.CAMPUS_LNG,
-  allowedRadius: config.ALLOWED_RADIUS_METERS,
+  campusLat: 21.028511,
+  campusLng: 105.854444,
+  allowedRadius: 150,
   note: 'Khuôn viên toàn bộ giảng đường, phòng máy thực hành và khu vực thi'
 };
 
-let isDbInitialized = false;
+let lastDbFetch = 0;
+const CACHE_TTL_MS = 2000; // Làm mới từ DB mỗi 2 giây để luôn đồng bộ tức thì
 
 /**
- * Tự động đồng bộ cấu hình GPS từ Database khi khởi động
+ * Tự động khởi tạo bảng cai_dat_he_thong và nạp cấu hình vị trí GPS từ DB
  */
-async function ensureDbInitialized() {
-  if (isDbInitialized) return;
+async function loadCampusLocationFromDb(force = false) {
+  const now = Date.now();
+  if (!force && now - lastDbFetch < CACHE_TTL_MS) {
+    return currentCampusSettings;
+  }
+
   try {
-    const { pool } = require('../config/db');
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS cai_dat_he_thong (
         khoa_cai_dat VARCHAR(100) PRIMARY KEY,
@@ -35,13 +40,16 @@ async function ensureDbInitialized() {
     if (rows.length > 0 && rows[0].gia_tri) {
       const parsed = JSON.parse(rows[0].gia_tri);
       currentCampusSettings = {
-        ...currentCampusSettings,
-        ...parsed,
+        campusName: parsed.campusName || currentCampusSettings.campusName,
+        address: parsed.address || currentCampusSettings.address,
         campusLat: parseFloat(parsed.campusLat ?? parsed.latitude ?? currentCampusSettings.campusLat),
         campusLng: parseFloat(parsed.campusLng ?? parsed.longitude ?? currentCampusSettings.campusLng),
-        allowedRadius: parseFloat(parsed.allowedRadius ?? currentCampusSettings.allowedRadius)
+        allowedRadius: parseFloat(parsed.allowedRadius ?? currentCampusSettings.allowedRadius),
+        note: parsed.note !== undefined ? parsed.note : currentCampusSettings.note,
+        updatedAt: parsed.updatedAt || new Date().toISOString()
       };
     } else {
+      // Nếu chưa có trong DB, lưu cấu hình ban đầu vào DB
       await pool.execute(
         `INSERT INTO cai_dat_he_thong (khoa_cai_dat, gia_tri, mo_ta) 
          VALUES (?, ?, ?) 
@@ -49,37 +57,42 @@ async function ensureDbInitialized() {
         ['CAMPUS_LOCATION', JSON.stringify(currentCampusSettings), 'Cấu hình tọa độ GPS khuôn viên giảng đường']
       );
     }
-    isDbInitialized = true;
+    lastDbFetch = now;
   } catch (err) {
-    console.warn('[gpsService] Không thể kết nối DB cấu hình GPS, dùng giá trị mặc định:', err.message);
+    console.warn('[gpsService] Chưa thể đọc từ DB cai_dat_he_thong, sử dụng bộ nhớ đệm:', err.message);
   }
+  return currentCampusSettings;
 }
 
-// Chạy khởi tạo ngầm
-ensureDbInitialized();
+// Khởi chạy nạp ngay khi khởi động
+loadCampusLocationFromDb(true);
 
 /**
- * Lấy cấu hình vị trí khuôn viên hiện tại
+ * Lấy cấu hình vị trí khuôn viên hiện tại (Bất đồng bộ - luôn đọc chuẩn từ DB)
  */
-function getCampusLocation() {
+async function getCampusLocation() {
+  await loadCampusLocationFromDb();
   return { ...currentCampusSettings };
 }
 
 /**
- * Cập nhật cấu hình vị trí khuôn viên do Admin đặt
+ * Lấy cấu hình vị trí khuôn viên đồng bộ (từ bộ nhớ đệm)
+ */
+function getCampusLocationSync() {
+  return { ...currentCampusSettings };
+}
+
+/**
+ * Cập nhật cấu hình vị trí khuôn viên do Admin đặt trong phân hệ GPS
  */
 async function updateCampusLocation(newSettings) {
-  await ensureDbInitialized();
-  const { pool } = require('../config/db');
-
   const lat = parseFloat(newSettings.campusLat ?? newSettings.latitude);
   const lng = parseFloat(newSettings.campusLng ?? newSettings.longitude);
   const radius = parseFloat(newSettings.allowedRadius);
 
   currentCampusSettings = {
-    ...currentCampusSettings,
-    campusName: newSettings.campusName?.trim() || currentCampusSettings.campusName,
-    address: newSettings.address?.trim() || currentCampusSettings.address,
+    campusName: newSettings.campusName ? newSettings.campusName.trim() : currentCampusSettings.campusName,
+    address: newSettings.address ? newSettings.address.trim() : currentCampusSettings.address,
     campusLat: !isNaN(lat) ? lat : currentCampusSettings.campusLat,
     campusLng: !isNaN(lng) ? lng : currentCampusSettings.campusLng,
     allowedRadius: !isNaN(radius) && radius > 0 ? radius : currentCampusSettings.allowedRadius,
@@ -94,8 +107,11 @@ async function updateCampusLocation(newSettings) {
        ON DUPLICATE KEY UPDATE gia_tri = VALUES(gia_tri), updated_at = CURRENT_TIMESTAMP`,
       ['CAMPUS_LOCATION', JSON.stringify(currentCampusSettings), 'Cấu hình tọa độ GPS khuôn viên giảng đường']
     );
+    lastDbFetch = Date.now();
+    console.log('[gpsService] Đã lưu cấu hình GPS mới vào Database thành công:', currentCampusSettings);
   } catch (err) {
-    console.warn('[gpsService] Lỗi lưu cấu hình GPS vào DB:', err.message);
+    console.error('[gpsService] Lỗi lưu cấu hình GPS vào DB:', err.message);
+    throw err;
   }
 
   return { ...currentCampusSettings };
@@ -108,7 +124,7 @@ function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
   const R = 6371000; // Bán kính Trái Đất (mét)
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  
+
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
@@ -123,10 +139,13 @@ function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
 /**
  * Kiểm tra xem vị trí của người dùng có nằm trong bán kính cho phép của giảng đường hay không
  */
-function verifyGpsLocation(userLat, userLng, targetLat, targetLng, allowedRadius) {
-  const centerLat = targetLat !== undefined ? parseFloat(targetLat) : currentCampusSettings.campusLat;
-  const centerLng = targetLng !== undefined ? parseFloat(targetLng) : currentCampusSettings.campusLng;
-  const maxRadius = allowedRadius !== undefined ? parseFloat(allowedRadius) : currentCampusSettings.allowedRadius;
+async function verifyGpsLocation(userLat, userLng, targetLat, targetLng, allowedRadius) {
+  // Luôn đảm bảo nạp dữ liệu mới nhất từ DB
+  await loadCampusLocationFromDb();
+
+  const centerLat = targetLat !== undefined && targetLat !== null ? parseFloat(targetLat) : currentCampusSettings.campusLat;
+  const centerLng = targetLng !== undefined && targetLng !== null ? parseFloat(targetLng) : currentCampusSettings.campusLng;
+  const maxRadius = allowedRadius !== undefined && allowedRadius !== null ? parseFloat(allowedRadius) : currentCampusSettings.allowedRadius;
 
   const lat = parseFloat(userLat);
   const lng = parseFloat(userLng);
@@ -167,5 +186,6 @@ module.exports = {
   calculateHaversineDistance,
   verifyGpsLocation,
   getCampusLocation,
+  getCampusLocationSync,
   updateCampusLocation
 };

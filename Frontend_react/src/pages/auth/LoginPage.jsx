@@ -17,26 +17,112 @@ import {
   GraduationCap,
   Shield,
   Building2,
-  ExternalLink
+  ExternalLink,
+  UserCheck
 } from 'lucide-react';
 import FaceCameraScanner from '../../components/auth/FaceCameraScanner';
 import ForgotPasswordModal from '../../components/auth/ForgotPasswordModal';
 
-export default function LoginPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+const PORTAL_CONFIG = {
+  student: {
+    role: 'student',
+    label: 'Cổng Sinh viên',
+    badge: 'CỔNG THÔNG TIN SINH VIÊN',
+    title: 'Đăng nhập Sinh viên',
+    subtitle: 'Tra cứu lịch học, điểm danh Face AI + GPS, xem điểm thi & học phí.',
+    defaultUser: 'sv01',
+    placeholder: 'Nhập Mã sinh viên hoặc Username (VD: sv01)',
+    icon: GraduationCap,
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    iconBgClass: 'bg-blue-600 text-white',
+    demoAccounts: [
+      { label: 'SV Mẫu (sv01)', user: 'sv01', pass: '123456' },
+      { label: 'Trần Tiến Anh', user: '2310900005', pass: '123456' }
+    ]
+  },
+  teacher: {
+    role: 'teacher',
+    label: 'Cổng Giảng viên',
+    badge: 'CỔNG LÀM VIỆC GIẢNG VIÊN',
+    title: 'Đăng nhập Giảng viên',
+    subtitle: 'Quản lý lịch giảng dạy, duyệt điểm danh lớp học và nhập điểm học phần.',
+    defaultUser: 'gv01',
+    placeholder: 'Nhập Mã giảng viên hoặc Username (VD: gv01)',
+    icon: UserCheck,
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    iconBgClass: 'bg-emerald-600 text-white',
+    demoAccounts: [
+      { label: 'TS. Hùng (gv01)', user: 'gv01', pass: '123456' },
+      { label: 'GV Lê Trọng Nhất', user: 'TrongNhat', pass: '123456' }
+    ]
+  },
+  faculty_manager: {
+    role: 'faculty_manager',
+    label: 'Cổng Quản lý Khoa',
+    badge: 'CỔNG BAN CHỦ NHIỆM KHOA',
+    title: 'Đăng nhập Quản lý Khoa',
+    subtitle: 'Kiểm duyệt bảng điểm, quản lý chương trình đào tạo & hồ sơ sinh viên Khoa.',
+    defaultUser: 'chungtrinh',
+    placeholder: 'Nhập tài khoản Cán bộ Khoa (VD: chungtrinh)',
+    icon: Building2,
+    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    iconBgClass: 'bg-indigo-600 text-white',
+    demoAccounts: [
+      { label: 'Trịnh Văn Chung', user: 'chungtrinh', pass: '123456' },
+      { label: 'Giáo vụ Khoa', user: 'khoacntt', pass: '123456' }
+    ]
+  },
+  admin: {
+    role: 'admin',
+    label: 'Cổng Quản trị (Admin)',
+    badge: 'CỔNG QUẢN TRỊ TRUNG TÂM',
+    title: 'Đăng nhập Quản trị (Admin)',
+    subtitle: 'Điều hành toàn diện hệ thống đào tạo, khóa sổ điểm & cấu hình GPS/Face AI.',
+    defaultUser: 'admin',
+    placeholder: 'Nhập tài khoản Quản trị viên (VD: admin)',
+    icon: Shield,
+    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+    iconBgClass: 'bg-slate-900 text-white',
+    demoAccounts: [
+      { label: 'Quản trị viên (admin)', user: 'admin', pass: '123456' }
+    ]
+  }
+};
+
+const ROLE_LABELS = {
+  student: 'Sinh viên',
+  teacher: 'Giảng viên',
+  faculty_manager: 'Quản lý Khoa',
+  admin: 'Quản trị viên (Admin)'
+};
+
+export default function LoginPage({ portalRole = null }) {
+  const [searchParams] = useSearchParams();
+  const activeRole = portalRole || searchParams.get('role') || null;
+  const portal = activeRole ? PORTAL_CONFIG[activeRole] : null;
+  const PortalIcon = portal?.icon || GraduationCap;
+
   const initialMode = searchParams.get('mode') === 'face' ? 'face' : 'account';
   const [activeTab, setActiveTab] = useState(initialMode);
   const [showForgotModal, setShowForgotModal] = useState(false);
 
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('123456');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
+  const [ssoNotice, setSsoNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { user, login } = useAuth();
+  const { user, login, clearSession } = useAuth();
   const navigate = useNavigate();
+
+  // Reset form khi chuyển cổng đăng nhập để người dùng tự nhập
+  useEffect(() => {
+    setUsername('');
+    setPassword('');
+    setError('');
+  }, [activeRole]);
 
   // Tự động chuyển hướng nếu người dùng đã có phiên đăng nhập
   useEffect(() => {
@@ -61,7 +147,16 @@ export default function LoginPage() {
     try {
       const res = await login(username, password);
       if (res?.success) {
-        navigateByRole(res.data.user.role);
+        const loggedUserRole = res.data.user.role;
+        // Nếu đang ở cổng dành riêng cho 1 role, kiểm tra đúng role mới cho vào
+        if (activeRole && loggedUserRole !== activeRole) {
+          clearSession();
+          setError(
+            `Tài khoản "${res.data.user.username}" thuộc quyền ${ROLE_LABELS[loggedUserRole] || loggedUserRole}. Vui lòng đăng nhập đúng tại cổng dành cho vai trò của bạn.`
+          );
+          return;
+        }
+        navigateByRole(loggedUserRole);
       } else {
         setError(res?.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.');
       }
@@ -74,6 +169,13 @@ export default function LoginPage() {
 
   const handleFaceSuccess = (userData) => {
     setError('');
+    if (activeRole && userData.role !== activeRole) {
+      clearSession();
+      setError(
+        `Khuôn mặt được nhận diện thuộc về ${ROLE_LABELS[userData.role] || userData.role}. Vui lòng sử dụng đúng cổng đăng nhập dành cho vai trò của bạn.`
+      );
+      return;
+    }
     navigateByRole(userData.role);
   };
 
@@ -87,21 +189,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#faf8ff] text-slate-800 antialiased overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#f8fafc] text-slate-800 antialiased overflow-x-clip">
       {/* ========================================================= */}
       {/* NỬA TRÁI (LEFT HERO SECTION ~ 52%)                       */}
       {/* ========================================================= */}
       <div className="relative hidden lg:flex lg:w-[52%] xl:w-[54%] flex-col justify-between p-8 xl:p-12 text-white overflow-hidden select-none min-h-screen">
-        {/* Background Campus Image */}
+        {/* Background Campus Image (Local asset) */}
         <div className="absolute inset-0 z-0">
           <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuARYoCPDZs7fVmpYsYoDP0V8E_4OFv4qSVlskdlS85gY4plF4HZLeVlfJ9QKwXZ5w956CJFiUqPhmpUaIGP7_DnyOPzGiiI-tZLRaSa3--3NCC00RZWc9IW0uA-z2mEj7jVL8gdEtz3PZqbwMbx99oUEIbS8X4IS6NmGzjedWuQVIW_r3uv4vjhCmSy_rCQB-Quonv98bNZ8HHvQReL_2pdROcEOWGjcpZ4vi-oDJ2HAOIY9WNm5R2zyA"
+            src="/images/landing/hero-campus.jpg"
             alt="Khuôn viên Đại học Nguyễn Trãi"
             className="w-full h-full object-cover object-center filter brightness-[0.75] contrast-[1.05]"
           />
           {/* Deep Navy Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#06193a]/95 via-[#0b2b62]/85 to-[#164893]/75" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(37,99,235,0.35)_0%,transparent_70%)]" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#06193a]/95 via-[#0f2f6d]/85 to-[#1B4498]/75" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(27,68,152,0.35)_0%,transparent_70%)]" />
         </div>
 
         {/* Top Header: Brand Badge & Return Home */}
@@ -202,87 +304,131 @@ export default function LoginPage() {
       {/* ========================================================= */}
       {/* NỬA PHẢI (RIGHT AUTHENTICATION FORM AREA ~ 48%)          */}
       {/* ========================================================= */}
-      <div className="flex-1 flex flex-col justify-between px-6 sm:px-12 xl:px-20 py-8 bg-[#faf8ff] min-h-screen overflow-y-auto">
-        {/* Mobile Header (hiển thị trên màn hình nhỏ) */}
-        <div className="lg:hidden flex items-center justify-between pb-6 border-b border-slate-200/80 mb-4">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 p-1 bg-white rounded-xl shadow-sm flex items-center justify-center border border-slate-200">
+      <div className="flex-1 flex flex-col justify-between px-4 sm:px-8 xl:px-16 py-6 sm:py-8 bg-[#f8fafc] min-h-screen overflow-y-auto">
+        {/* Mobile & Tablet Header (hiển thị trên < lg với nút Về trang chủ) */}
+        <div className="lg:hidden flex items-center justify-between gap-2 pb-4 border-b border-slate-200/80 mb-4">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 p-1 bg-white rounded-xl shadow-sm flex items-center justify-center border border-slate-200 shrink-0">
               <img
                 src="/logo-smartedu2.png"
                 alt="SmartEdu Logo"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div>
-              <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wide">TRƯỜNG ĐH NGUYỄN TRÃI</h2>
-              <p className="text-[11px] text-slate-500">Face Attendance Platform</p>
+            <div className="min-w-0">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide truncate">TRƯỜNG ĐH NGUYỄN TRÃI</h2>
+              <p className="text-[11px] text-slate-500 truncate">SmartEdu Face AI Platform</p>
             </div>
           </Link>
-          <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-medium border border-emerald-200">
-            Trực tuyến
-          </span>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#1B4498] text-xs font-semibold text-[#1B4498] shadow-sm shrink-0 transition-colors"
+          >
+            <ArrowLeft size={14} className="text-[#E85A2A]" />
+            <span>Về trang chủ</span>
+          </Link>
         </div>
 
         {/* Centered Form Container */}
-        <div className="w-full max-w-[430px] mx-auto my-auto py-4">
+        <div className="w-full max-w-[440px] mx-auto my-auto py-2 sm:py-4">
+          {/* Tablet Compact Hero Strip (768px - 1023px) */}
+          <div className="hidden sm:flex lg:hidden items-center justify-between gap-3 px-4 py-3 mb-5 rounded-2xl bg-gradient-to-r from-[#0b192e] to-[#1B4498] text-white shadow-sm">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-sky-200">
+                SmartEdu x Đại học Nguyễn Trãi
+              </p>
+              <p className="text-xs font-semibold text-white mt-0.5">
+                Hệ thống Quản lý Đào tạo &amp; Điểm danh Face AI
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-white/10 px-2.5 py-1 rounded-full shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Trực tuyến
+            </span>
+          </div>
+
           {/* Login Card Header */}
-          <div className="text-center mb-6">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#001944] tracking-tight">
-              {activeTab === 'face' ? 'Đăng nhập Face AI' : 'Đăng nhập'}
+          <div className="text-center mb-5 sm:mb-6">
+            {portal && (
+              <div className="flex items-center justify-center mb-2.5">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${portal.badgeClass}`}>
+                  <PortalIcon size={13} />
+                  <span>{portal.badge}</span>
+                </span>
+              </div>
+            )}
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0b192e] tracking-tight">
+              {activeTab === 'face'
+                ? (portal ? `${portal.title} (Face AI)` : 'Đăng nhập Face AI')
+                : (portal ? portal.title : 'Đăng nhập')}
             </h2>
             <p className="text-xs sm:text-[13px] text-slate-500 mt-2">
               {activeTab === 'face'
                 ? 'Chào mừng bạn đến với hệ thống nhận diện khuôn mặt thông minh.'
-                : 'Chào mừng bạn đến với hệ thống quản lý đào tạo và khảo thí.'}
+                : (portal ? portal.subtitle : 'Chào mừng bạn đến với hệ thống quản lý đào tạo và khảo thí.')}
             </p>
           </div>
 
           {/* Main Container Card */}
-          <div className="bg-white rounded-2xl shadow-[0_4px_25px_rgba(0,25,68,0.06)] border border-slate-100 p-6 sm:p-7">
+          <div className="bg-white rounded-2xl shadow-[0_4px_25px_rgba(0,25,68,0.06)] border border-slate-200/80 p-5 sm:p-7">
             {/* Toggle Tabs: Tài khoản vs Khuôn mặt */}
             <div className="grid grid-cols-2 p-1 bg-slate-100/90 rounded-xl mb-6 text-xs sm:text-sm font-semibold border border-slate-200/60" role="tablist">
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'account'}
                 onClick={() => {
                   setActiveTab('account');
                   setError('');
+                  setSsoNotice('');
                 }}
-                className={`py-2.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTab === 'account'
-                    ? 'bg-white text-[#0f3168] font-bold shadow-sm'
+                    ? 'bg-white text-[#1B4498] font-bold shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <User size={15} className={activeTab === 'account' ? 'text-[#0f3168]' : 'text-slate-500'} />
+                <User size={15} className={activeTab === 'account' ? 'text-[#1B4498]' : 'text-slate-500'} />
                 <span>Tài khoản</span>
               </button>
 
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'face'}
                 onClick={() => {
                   setActiveTab('face');
                   setError('');
+                  setSsoNotice('');
                 }}
-                className={`py-2.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTab === 'face'
-                    ? 'bg-white text-[#0B2356] font-bold shadow-sm border border-slate-200/80'
+                    ? 'bg-white text-[#1B4498] font-bold shadow-sm border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Camera size={15} className={activeTab === 'face' ? 'text-orange-500' : 'text-slate-500'} />
+                <Camera size={15} className={activeTab === 'face' ? 'text-[#E85A2A]' : 'text-slate-500'} />
                 <span>Khuôn mặt</span>
               </button>
             </div>
 
             {/* Error Message */}
             {error && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs mb-4 animate-in fade-in">
+              <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs mb-4 animate-fade-in">
                 <AlertCircle size={15} className="flex-shrink-0 text-red-600" />
-                <span className="font-medium text-[11px] sm:text-xs leading-normal">{error}</span>
+                <span className="font-medium text-xs leading-normal">{error}</span>
               </div>
             )}
 
-            {/* TAB 1: FORM ĐĂNG NHẬP MẬT KHẨU (Mẫu mauTrangLogin) */}
+            {/* Inline SSO Notice (thay thế alert) */}
+            {ssoNotice && (
+              <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-xl text-[#1B4498] text-xs mb-4 animate-fade-in">
+                <CheckCircle2 size={15} className="flex-shrink-0 text-[#1B4498]" />
+                <span className="font-medium text-xs leading-normal">{ssoNotice}</span>
+              </div>
+            )}
+
+            {/* TAB 1: FORM ĐĂNG NHẬP MẬT KHẨU */}
             {activeTab === 'account' && (
               <form onSubmit={handleStandardLogin} className="space-y-4">
                 {/* Username / Email Field */}
@@ -300,8 +446,8 @@ export default function LoginPage() {
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Nhập email / mã SV / mã GV"
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#144893] focus:ring-2 focus:ring-[#144893]/15 transition"
+                      placeholder={portal?.placeholder || 'Nhập email / mã SV / mã GV'}
+                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
                     />
                   </div>
                 </div>
@@ -315,7 +461,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(true)}
-                      className="text-xs font-medium text-[#164893] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#1B4498] hover:underline cursor-pointer py-1"
                     >
                       Quên mật khẩu?
                     </button>
@@ -331,15 +477,15 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••"
-                      className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#144893] focus:ring-2 focus:ring-[#144893]/15 transition"
+                      className="w-full min-h-[44px] pl-10 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
                     />
                     <button
                       type="button"
-                      aria-label="Hiện hoặc ẩn mật khẩu"
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                      className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4498] rounded-r-xl cursor-pointer"
                     >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
                 </div>
@@ -351,7 +497,7 @@ export default function LoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#164893] border-slate-300 focus:ring-[#164893]/30 cursor-pointer"
+                    className="w-4 h-4 rounded accent-[#1B4498] border-slate-300 cursor-pointer"
                   />
                   <label htmlFor="rememberMe" className="ml-2 text-xs text-slate-600 select-none cursor-pointer">
                     Ghi nhớ đăng nhập
@@ -362,7 +508,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-2 py-3 px-4 bg-[#144893] hover:bg-[#0f3773] active:bg-[#0b2854] text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-900/15 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+                  className="w-full min-h-[46px] mt-2 py-3 px-4 bg-[#1B4498] hover:bg-[#15367A] active:bg-[#0f295c] text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-900/15 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
                 >
                   {loading ? (
                     <span>Đang xác thực...</span>
@@ -389,49 +535,16 @@ export default function LoginPage() {
                 {/* Portal / SSO Button */}
                 <button
                   type="button"
-                  onClick={() => alert('Cổng SSO Cán bộ & Sinh viên NTU đang hoạt động đồng bộ.')}
-                  className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-xs flex items-center justify-center gap-2.5 transition cursor-pointer"
+                  onClick={() =>
+                    setSsoNotice(
+                      'Cổng SSO Cán bộ & Sinh viên NTU đang đồng bộ trực tiếp với tài khoản SmartEdu. Vui lòng nhập Mã SV/GV và mật khẩu ở phía trên.'
+                    )
+                  }
+                  className="w-full min-h-[44px] py-2.5 px-4 bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-[#1B4498]/40 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition cursor-pointer"
                 >
-                  <GraduationCap size={16} className="text-[#144893]" />
-                  <span>Đăng nhập qua Cổng thông tin NTU / HCMUT</span>
+                  <GraduationCap size={16} className="text-[#1B4498] shrink-0" />
+                  <span>Đăng nhập qua Cổng thông tin NTU</span>
                 </button>
-
-                {/* Quick Demo Account Pills */}
-                <div className="mt-5 pt-3 border-t border-slate-200/70 text-center">
-                  <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mb-2">
-                    Đăng nhập kiểm thử (Demo)
-                  </p>
-                  <div className="grid grid-cols-4 gap-1.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => fillDemo('admin', '123456')}
-                      className="py-1 px-1 bg-white hover:bg-blue-50 hover:text-[#144893] border border-slate-200 rounded-lg text-slate-600 transition cursor-pointer shadow-2xs font-medium"
-                    >
-                      Admin
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fillDemo('chungtrinh', '123456')}
-                      className="py-1 px-1 bg-white hover:bg-blue-50 hover:text-[#144893] border border-slate-200 rounded-lg text-slate-600 transition cursor-pointer shadow-2xs font-medium"
-                    >
-                      QL Khoa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fillDemo('gv01', '123456')}
-                      className="py-1 px-1 bg-white hover:bg-blue-50 hover:text-[#144893] border border-slate-200 rounded-lg text-slate-600 transition cursor-pointer shadow-2xs font-medium"
-                    >
-                      Giảng viên
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fillDemo('sv01', '123456')}
-                      className="py-1 px-1 bg-white hover:bg-blue-50 hover:text-[#144893] border border-slate-200 rounded-lg text-slate-600 transition cursor-pointer shadow-2xs font-medium"
-                    >
-                      Sinh viên
-                    </button>
-                  </div>
-                </div>
               </form>
             )}
 
@@ -444,7 +557,6 @@ export default function LoginPage() {
                   setActiveTab('account');
                   setError('');
                 }}
-                onSelectDemo={(user, pass) => fillDemo(user, pass)}
               />
             )}
           </div>

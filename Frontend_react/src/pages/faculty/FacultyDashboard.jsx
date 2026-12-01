@@ -49,7 +49,7 @@ export default function FacultyDashboard() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-10 h-10 border-4 border-[#1B4498] border-t-transparent rounded-full animate-spin"></div>
           <p className="text-slate-600 font-medium text-xs">Đang tải Dashboard Khoa...</p>
         </div>
       </div>
@@ -128,28 +128,25 @@ export default function FacultyDashboard() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-300">
-      {/* 1. TOP HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 md:p-8 text-white shadow-xl border border-slate-800">
-        <div className="absolute -right-16 -top-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in">
+      {/* 1. TOP HERO BANNER (Clean White Minimalist) */}
+      <div className="relative overflow-hidden rounded-2xl bg-white p-4 sm:p-6 md:p-7 border border-slate-200/90 shadow-sm">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-indigo-300 backdrop-blur-md border border-white/10">
-                <Building2 size={13} className="text-indigo-400" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/20 shrink-0">
+                <Building2 size={13} className="text-[#1B4498] shrink-0" />
                 Phân hệ Ban Chủ Nhiệm Khoa
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">
                 Học kỳ 1 · 2024 - 2025
               </span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
               {khoa?.ten_khoa || 'Khoa Công nghệ Thông tin'}
             </h1>
-            <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs md:text-sm text-slate-500 leading-relaxed">
               Quản lý chuyên sâu hồ sơ sơ yếu lý lịch sinh viên, chuẩn hóa khung chương trình đào tạo theo khóa, giám sát công nợ học phí và xử lý cảnh báo học vụ kịp thời.
             </p>
           </div>
@@ -158,16 +155,16 @@ export default function FacultyDashboard() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               to="/faculty/students"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-md transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white text-xs font-semibold shadow-sm transition shrink-0"
             >
-              <Users size={13} />
+              <Users size={13} className="shrink-0" />
               <span>Tra cứu SV</span>
             </Link>
             <Link
               to="/faculty/warnings"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white text-xs font-bold shadow-md shadow-rose-500/20 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition shrink-0"
             >
-              <AlertTriangle size={13} />
+              <AlertTriangle size={13} className="shrink-0" />
               <span>Lập QĐ Cảnh báo</span>
             </Link>
           </div>
@@ -181,9 +178,9 @@ export default function FacultyDashboard() {
           return (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between group"
+              className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-3 group"
             >
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   {card.title}
                 </span>
@@ -194,7 +191,7 @@ export default function FacultyDashboard() {
                 {card.link && (
                   <Link
                     to={card.link}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 pt-1 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4498] hover:text-[#153578] pt-1 transition-colors"
                   >
                     <span>Truy cập</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -212,27 +209,27 @@ export default function FacultyDashboard() {
       {/* 3. ROW 2: TÌNH TRẠNG HỌC VỤ & PHÂN BỔ KHÓA HỌC */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Tình trạng học tập & Cảnh báo (7 cols) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+        <div className="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle size={16} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900">Giám Sát Rủi Ro Học Vụ Khoa</h3>
                 <p className="text-[11px] text-slate-400">Tỷ lệ chuyên cần và điểm tổng kết GPA</p>
               </div>
             </div>
-            <Link to="/faculty/warnings" className="text-xs font-semibold text-rose-600 hover:text-rose-700">
+            <Link to="/faculty/warnings" className="text-xs font-semibold text-rose-600 hover:text-rose-700 shrink-0">
               Chi tiết →
             </Link>
           </div>
 
           <div className="space-y-3 pt-1">
             <div className="space-y-1">
-              <div className="flex justify-between text-xs">
+              <div className="flex justify-between gap-2 text-xs">
                 <span className="font-semibold text-slate-700">Sinh viên đạt chuẩn học vụ bình thường</span>
-                <span className="font-bold text-emerald-600">92%</span>
+                <span className="font-bold text-emerald-600 shrink-0">92%</span>
               </div>
               <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: '92%' }}></div>
@@ -240,9 +237,9 @@ export default function FacultyDashboard() {
             </div>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-xs">
+              <div className="flex justify-between gap-2 text-xs">
                 <span className="font-semibold text-slate-700">Cảnh báo học vụ Mức 1 (GPA &lt; 2.0 hoặc vắng &gt; 20%)</span>
-                <span className="font-bold text-amber-600">5%</span>
+                <span className="font-bold text-amber-600 shrink-0">5%</span>
               </div>
               <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div className="h-full bg-amber-500 rounded-full" style={{ width: '5%' }}></div>
@@ -250,9 +247,9 @@ export default function FacultyDashboard() {
             </div>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-xs">
+              <div className="flex justify-between gap-2 text-xs">
                 <span className="font-semibold text-slate-700">Cảnh báo học vụ Mức 2 (Nguy cơ buộc thôi học)</span>
-                <span className="font-bold text-rose-600">3%</span>
+                <span className="font-bold text-rose-600 shrink-0">3%</span>
               </div>
               <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div className="h-full bg-rose-500 rounded-full" style={{ width: '3%' }}></div>
@@ -260,8 +257,8 @@ export default function FacultyDashboard() {
             </div>
           </div>
 
-          <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/80 flex items-center justify-between text-xs text-amber-900">
-            <div className="flex items-center gap-2">
+          <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+            <div className="flex items-center gap-2 min-w-0">
               <Sparkles size={14} className="text-amber-600 shrink-0" />
               <span>Hệ thống tự động phát hiện sinh viên vắng quá số buổi quy định từ CSDL Face AI.</span>
             </div>
@@ -272,14 +269,14 @@ export default function FacultyDashboard() {
         </div>
 
         {/* Right: Phân bổ sinh viên các khóa (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between gap-4">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center shrink-0">
                   <Layers size={16} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900">Phân Bổ Theo Khóa Đào Tạo</h3>
                   <p className="text-[11px] text-slate-400">Cơ cấu sinh viên chính quy</p>
                 </div>
@@ -287,32 +284,32 @@ export default function FacultyDashboard() {
             </div>
 
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div className="min-w-0">
                   <span className="font-bold text-slate-900 block">Khóa K23 (Năm 2)</span>
                   <span className="text-[11px] text-slate-500">Giai đoạn kiến thức Cơ sở ngành</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1B4498]/10 text-[#1B4498] shrink-0">
                   {stats.totalStudents || 47} SV
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div className="min-w-0">
                   <span className="font-bold text-slate-900 block">Khóa K22 (Năm 3)</span>
                   <span className="text-[11px] text-slate-500">Giai đoạn Chuyên ngành & Đồ án</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 shrink-0">
                   Chuẩn bị mở
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div className="min-w-0">
                   <span className="font-bold text-slate-900 block">Khóa K24 (Năm 1)</span>
                   <span className="text-[11px] text-slate-500">Giai đoạn Khối Đại cương</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 shrink-0">
                   Tuyển sinh
                 </span>
               </div>
@@ -320,7 +317,7 @@ export default function FacultyDashboard() {
           </div>
 
           <div className="pt-3 border-t border-slate-100 text-right">
-            <Link to="/faculty/curriculums" className="text-xs font-bold text-sky-600 hover:text-sky-700">
+            <Link to="/faculty/curriculums" className="text-xs font-bold text-[#1B4498] hover:text-[#153578]">
               Xem chi tiết CTĐT theo khóa →
             </Link>
           </div>
@@ -330,27 +327,27 @@ export default function FacultyDashboard() {
       {/* 4. CHỨC NĂNG NGHIỆP VỤ TRỌNG TÂM KHOA */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-          <BookOpenCheck size={15} className="text-indigo-600" />
+          <BookOpenCheck size={15} className="text-[#1B4498] shrink-0" />
           <span>Nghiệp Vụ Quản Trị Trọng Tâm Khoa</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             to="/faculty/curriculums"
-            className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-indigo-400 hover:shadow-md transition-all group flex flex-col justify-between"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-[#1B4498]/50 hover:shadow-md transition-all group flex flex-col justify-between"
           >
             <div>
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center mb-3">
                 <BookOpenCheck className="w-5 h-5" />
               </div>
-              <h3 className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+              <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors">
                 Khung Chương trình đào tạo
               </h3>
               <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                 Thiết lập danh mục môn học, phân bổ kỳ 1-8, cấu hình môn tiên quyết và song hành.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 mt-3">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1B4498] mt-3">
               <span>Cấu hình CTĐT</span>
               <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
             </span>
@@ -358,7 +355,7 @@ export default function FacultyDashboard() {
 
           <Link
             to="/faculty/students"
-            className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-sky-400 hover:shadow-md transition-all group flex flex-col justify-between"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-sky-400 hover:shadow-md transition-all group flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-3">
@@ -379,7 +376,7 @@ export default function FacultyDashboard() {
 
           <Link
             to="/faculty/warnings"
-            className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-rose-400 hover:shadow-md transition-all group flex flex-col justify-between"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-rose-400 hover:shadow-md transition-all group flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
@@ -400,7 +397,7 @@ export default function FacultyDashboard() {
 
           <Link
             to="/faculty/tuition"
-            className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-cyan-400 hover:shadow-md transition-all group flex flex-col justify-between"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-cyan-400 hover:shadow-md transition-all group flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-3">

@@ -1,76 +1,90 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function EssentialInfoSection() {
+  const quickLinks = [
+    {
+      tag: 'TUYỂN SINH',
+      tagStyle: 'bg-blue-50 text-[#1B4498] border-blue-200',
+      title: 'Tra cứu đề án và thông báo tuyển sinh hiện hành',
+      link: '/tuyensinh',
+    },
+    {
+      tag: 'HỌC VỤ',
+      tagStyle: 'bg-sky-50 text-sky-800 border-sky-200',
+      title: 'Chương trình đào tạo, lịch học và hướng dẫn đăng ký học phần',
+      link: '/dao-tao',
+    },
+    {
+      tag: 'SINH VIÊN',
+      tagStyle: 'bg-blue-50 text-blue-700 border-blue-200',
+      title: 'Cổng Sinh viên SmartEdu: điểm danh Face AI, xem điểm & học phí',
+      link: '/login/student',
+    },
+    {
+      tag: 'GIẢNG VIÊN',
+      tagStyle: 'bg-slate-100 text-slate-700 border-slate-200',
+      title: 'Cổng Giảng viên: lịch giảng dạy, duyệt điểm danh & nhập điểm',
+      link: '/login/teacher',
+    },
+  ];
+
   return (
-    <section id="essential-info" className="py-16 bg-gray-50 border-y border-gray-100">
+    <section id="essential-info" className="py-12 md:py-16 bg-slate-50 border-y border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
           {/* Left Heading */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-[#E85A2A]">
-              <span className="w-2 h-0.5 bg-[#E85A2A]"></span>
-              <span>THÔNG TIN CẦN BIẾT</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
-              Đúng thông tin.<br />
-              Đúng thời điểm.
-            </h2>
-            <p className="text-sm text-gray-600 leading-relaxed max-w-sm">
-              Lối vào các thông báo chính thức, giúp bạn chủ động trong học tập và công việc.
-            </p>
-            <Link className="inline-flex items-center text-sm font-semibold text-[#E85A2A] hover:underline pt-2" to="/tin-tuc">
-              <span>Xem tất cả thông báo</span>
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Link>
+            <ScrollReveal animation="fade-up" delay={50}>
+              <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[#1B4498]">
+                <span className="w-2.5 h-0.5 bg-[#1B4498]" aria-hidden="true"></span>
+                <span>THÔNG TIN CẦN BIẾT</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mt-2">
+                Đúng thông tin.<br />
+                Đúng thời điểm.
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed max-w-sm mt-3">
+                Lối vào các thông báo chính thức, giúp bạn chủ động trong học tập và công việc.
+              </p>
+              <Link
+                className="inline-flex items-center min-h-[44px] text-sm font-semibold text-[#1B4498] hover:text-[#15367A] hover:underline pt-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                to="/tin-tuc"
+              >
+                <span>Xem tất cả thông báo</span>
+                <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </ScrollReveal>
           </div>
 
-          {/* Right Quick Portal Links List */}
-          <div className="lg:col-span-7 bg-white rounded-xl shadow-sm border border-gray-200/80 divide-y divide-gray-100">
-            <Link className="p-5 flex items-center justify-between hover:bg-orange-50/40 transition group" to="/tuyensinh">
-              <div className="flex items-center space-x-6">
-                <span className="text-xs font-bold text-orange-600 uppercase tracking-wider w-20 shrink-0">TUYỂN SINH</span>
-                <span className="text-sm font-semibold text-gray-900 group-hover:text-[#E85A2A]">
-                  Tra cứu đề án và thông báo tuyển sinh hiện hành
-                </span>
+          {/* Right Quick Portal Links List (Không truncate trên mobile để đọc đủ chữ) */}
+          <div className="lg:col-span-7">
+            <ScrollReveal animation="fade-up" delay={150}>
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200/90 divide-y divide-slate-100 overflow-hidden">
+                {quickLinks.map((item, idx) => (
+                  <Link
+                    key={idx}
+                    className="p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-blue-50/50 transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                    to={item.link}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 min-w-0">
+                      <span className={`inline-flex items-center justify-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border w-fit sm:w-24 shrink-0 ${item.tagStyle}`}>
+                        {item.tag}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-900 group-hover:text-[#1B4498] transition-colors leading-snug">
+                        {item.title}
+                      </span>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#1B4498] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                  </Link>
+                ))}
               </div>
-              <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-[#E85A2A] shrink-0" />
-            </Link>
-
-            <Link className="p-5 flex items-center justify-between hover:bg-orange-50/40 transition group" to="/login">
-              <div className="flex items-center space-x-6">
-                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider w-20 shrink-0">HỌC VỤ</span>
-                <span className="text-sm font-semibold text-gray-900 group-hover:text-[#E85A2A]">
-                  Lịch học, lịch thi và hướng dẫn đăng ký học phần
-                </span>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-[#E85A2A] shrink-0" />
-            </Link>
-
-            <Link className="p-5 flex items-center justify-between hover:bg-orange-50/40 transition group" to="/login">
-              <div className="flex items-center space-x-6">
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider w-20 shrink-0">SINH VIÊN</span>
-                <span className="text-sm font-semibold text-gray-900 group-hover:text-[#E85A2A]">
-                  Hướng dẫn thủ tục và các dịch vụ hỗ trợ người học
-                </span>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-[#E85A2A] shrink-0" />
-            </Link>
-
-            <Link className="p-5 flex items-center justify-between hover:bg-orange-50/40 transition group" to="/login">
-              <div className="flex items-center space-x-6">
-                <span className="text-xs font-bold text-purple-600 uppercase tracking-wider w-20 shrink-0">GIẢNG VIÊN</span>
-                <span className="text-sm font-semibold text-gray-900 group-hover:text-[#E85A2A]">
-                  Lịch công tác và thông tin điều hành
-                </span>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-[#E85A2A] shrink-0" />
-            </Link>
+            </ScrollReveal>
           </div>
         </div>
       </div>
     </section>
   );
 }
-

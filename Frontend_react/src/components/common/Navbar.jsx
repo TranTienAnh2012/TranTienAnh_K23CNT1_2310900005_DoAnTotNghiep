@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { LogOut, User, Bell, Shield, GraduationCap, BookOpen, Building2, KeyRound } from 'lucide-react';
+import { LogOut, Shield, GraduationCap, BookOpen, Building2, KeyRound, Menu } from 'lucide-react';
 import ChangePasswordModal from '../auth/ChangePasswordModal';
+import NotificationBell from '../notifications/NotificationBell';
+import HeaderThemeSwitch from '../library/HeaderThemeSwitch';
 
-export default function Navbar() {
+export default function Navbar({ onToggleMobileMenu }) {
   const { user, logout } = useAuth();
   const [showChangePassModal, setShowChangePassModal] = useState(false);
 
@@ -11,31 +13,31 @@ export default function Navbar() {
     switch (role) {
       case 'admin':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm">
-            <Shield size={13} /> Quản trị viên
+          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm shrink-0">
+            <Shield size={12} /> <span className="hidden sm:inline">Quản trị viên</span><span className="sm:hidden">Admin</span>
           </span>
         );
       case 'faculty_manager':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 shadow-sm">
-            <Building2 size={13} /> Quản lý Khoa
+          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-blue-50 text-[#1B4498] border border-blue-200 shadow-sm shrink-0">
+            <Building2 size={12} /> <span className="hidden sm:inline">Quản lý Khoa</span><span className="sm:hidden">Khoa</span>
           </span>
         );
       case 'teacher':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm">
-            <GraduationCap size={13} /> Giảng viên
+          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm shrink-0">
+            <GraduationCap size={12} /> <span className="hidden sm:inline">Giảng viên</span><span className="sm:hidden">GV</span>
           </span>
         );
       case 'student':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shadow-sm">
-            <BookOpen size={13} /> Sinh viên
+          <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-blue-50 text-[#1B4498] border border-blue-200 shadow-sm shrink-0">
+            <BookOpen size={12} /> <span className="hidden sm:inline">Sinh viên</span><span className="sm:hidden">SV</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
             {role}
           </span>
         );
@@ -45,17 +47,38 @@ export default function Navbar() {
   const displayName = user?.profile?.ho_ten || user?.username || 'Người dùng';
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm shrink-0">
-      <div className="flex items-center gap-4">
-        <h2 className="text-base font-bold text-slate-800 tracking-tight">
-          SmartEdu Management
+    <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-sm shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Nút mở Sidebar Drawer cho Mobile & Tablet (< lg) */}
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            onClick={onToggleMobileMenu}
+            aria-label="Mở menu điều hướng"
+            className="lg:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl text-slate-600 hover:text-[#1B4498] hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <Menu size={22} />
+          </button>
+        )}
+
+        <h2 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight truncate">
+          <span className="sm:hidden">SmartEdu</span>
+          <span className="hidden sm:inline">SmartEdu Management</span>
         </h2>
         {getRoleBadge(user?.role)}
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center border border-slate-200 overflow-hidden shadow-inner text-sm">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {/* Nút Đổi giao diện Sáng / Tối trực tiếp trên Header (dành riêng cho Giáo viên) */}
+        {user?.role === 'teacher' && <HeaderThemeSwitch />}
+
+        {/* Chuông Thông Báo Toàn Hệ Thống FCM */}
+        <NotificationBell />
+
+        <div className="hidden sm:block h-5 w-px bg-slate-200" />
+
+        <div className="hidden sm:flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center border border-slate-200 overflow-hidden shadow-inner text-sm shrink-0">
             {user?.profile?.avatar_url ? (
               <img
                 src={`http://localhost:5000${user.profile.avatar_url}`}
@@ -66,28 +89,32 @@ export default function Navbar() {
               displayName.charAt(0).toUpperCase()
             )}
           </div>
-          <div className="hidden sm:block">
-            <div className="text-xs font-bold text-slate-800">{displayName}</div>
+          <div className="hidden md:block">
+            <div className="text-xs font-bold text-slate-800 max-w-[140px] truncate">{displayName}</div>
             <div className="text-[11px] font-mono text-slate-400">@{user?.username}</div>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={() => setShowChangePassModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#144893] hover:bg-blue-50 hover:border-blue-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#1B4498] hover:bg-blue-50 hover:border-blue-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
           title="Đổi mật khẩu tài khoản qua OTP"
+          aria-label="Đổi mật khẩu"
         >
-          <KeyRound size={14} className="text-[#144893]" />
-          <span className="hidden sm:inline">Đổi mật khẩu</span>
+          <KeyRound size={15} className="text-[#1B4498] shrink-0" />
+          <span className="hidden md:inline">Đổi mật khẩu</span>
         </button>
 
         <button
+          type="button"
           onClick={logout}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition-all shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
           title="Đăng xuất"
+          aria-label="Đăng xuất"
         >
-          <LogOut size={15} />
-          <span className="hidden sm:inline">Thoát</span>
+          <LogOut size={15} className="shrink-0" />
+          <span className="hidden md:inline">Thoát</span>
         </button>
       </div>
 

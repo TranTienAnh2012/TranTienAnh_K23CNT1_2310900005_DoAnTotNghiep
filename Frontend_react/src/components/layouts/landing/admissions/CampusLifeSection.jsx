@@ -1,84 +1,98 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function CampusLifeSection() {
   return (
-    <section className="py-20 bg-white" data-purpose="campus-life" id="campus-life">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="mb-12">
-          <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
-            — THANH XUÂN CÓ BẠN, CÓ ĐẠI HỌC NGUYỄN TRÃI
-          </span>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Hơn một giảng đường. Một phần tuổi trẻ.
-          </h2>
-          <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
-            Những người bạn cùng chí hướng, một hoạt động mới, một đam mê vừa tìm thấy. Trải nghiệm đại học được viết nên từ cả những điều ngoài trang sách.
-          </p>
-        </div>
+    <section className="py-12 md:py-20 bg-white" data-purpose="campus-life" id="campus-life">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ScrollReveal animation="fade-up" delay={50}>
+          <div className="mb-8 sm:mb-12">
+            <span className="text-[#1B4498] text-xs font-bold uppercase tracking-wider block mb-2">
+              — THANH XUÂN CÓ BẠN, CÓ ĐẠI HỌC NGUYỄN TRÃI
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Hơn một giảng đường. Một phần tuổi trẻ.
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
+              Những người bạn cùng chí hướng, một hoạt động mới, một đam mê vừa tìm thấy. Trải nghiệm đại học được viết nên từ cả những điều ngoài trang sách.
+            </p>
+          </div>
+        </ScrollReveal>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Big Left Photo Card */}
-          <div className="lg:col-span-7 flex flex-col">
-            <div className="relative rounded-2xl overflow-hidden shadow-sm h-72 sm:h-96 w-full">
-              <img
-                alt="Sinh viên hòa mình trong các hoạt động phong trào"
-                className="w-full h-full object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQaJjALQG2JQJxREf5xG_xQ4G1kkmKjC9RkrcarOeBmFdlXFnVaixTXv6lsLGnFQfeV-gAhFGjAFEukn8U0p9NxqAaAc-t99SKUCqYUCqwHqjN8m-x_JpCB7PuFliXtL601LdqB7TR-Y6Dr1TPhDPXH1UHgNRcSjZ6SUxuxWUkJqkjHBNELyuIRwGy3xeP64XFodP-uvbO_7RYwgpWU5GRF8Iaz3tqlkHIyUzTBV_L"
-              />
-            </div>
-            <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 mt-4 flex justify-between items-center">
-              <div>
-                <Link className="text-base font-bold text-slate-900 hover:text-[#f05a22] transition-colors flex items-center gap-1" to="/doi-song-sinh-vien">
-                  <span>Tìm thấy cộng đồng của riêng bạn</span>
-                  <span className="text-[#f05a22] text-xs font-semibold">— ĐẠI HỌC NGUYỄN TRÃI</span>
-                </Link>
-                <p className="text-xs text-slate-500 mt-1">
-                  Hơn 30 câu lạc bộ học thuật, hoạt động tình nguyện và những kết nối đáng nhớ.
-                </p>
+          <ScrollReveal animation="fade-up" delay={80} className="lg:col-span-7 flex flex-col">
+            <div className="group h-full flex flex-col">
+              <div className="relative rounded-2xl overflow-hidden shadow-sm h-60 sm:h-80 lg:h-96 w-full bg-slate-100">
+                <img
+                  alt="Sinh viên hòa mình trong các hoạt động phong trào"
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                  src="/images/landing/campus-life.jpg"
+                />
+              </div>
+              <div className="human-card p-5 sm:p-6 bg-slate-50 rounded-2xl border border-slate-200/80 mt-4 flex justify-between items-center shadow-sm">
+                <div>
+                  <Link className="text-base font-bold text-slate-900 hover:text-[#1B4498] transition-colors flex flex-wrap items-center gap-x-1.5 gap-y-0.5" to="/doi-song-sinh-vien">
+                    <span>Tìm thấy cộng đồng của riêng bạn</span>
+                    <span className="text-[#1B4498] text-xs font-semibold">— ĐẠI HỌC NGUYỄN TRÃI</span>
+                  </Link>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    Hơn 30 câu lạc bộ học thuật, hoạt động tình nguyện và những kết nối đáng nhớ.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Right Side Photos & Banner */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="rounded-xl overflow-hidden h-40">
-                  <img
-                    alt="CLB Sinh viên"
-                    className="w-full h-full object-cover"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1uz3al6g0i2Z6YtTv03ustjYewl3Xgu4mGAmygYyCw3nckJ_PL9R0ZdZvoKnDTIlop24z32zfnUTT3d6th9jz-8jeJrD3yQ4IvcJWEzMZ_wSOuyHdUodtA4MStwCObX_t9sN43_2zygZYweb2VtqRwVbRLAlgo_ecobC7DwvCWSxS5JZg9D8Cvn0z095fS_bHtmh7-PE1BakKOfT5yyowR5UzjNaypKbpHwwOm3oe"
-                  />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <ScrollReveal animation="fade-up" staggerIndex={1}>
+                <div className="group">
+                  <div className="rounded-2xl overflow-hidden h-44 sm:h-40 shadow-sm bg-slate-100">
+                    <img
+                      alt="CLB Sinh viên Đại học Nguyễn Trãi"
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      src="/images/landing/news-admissions.jpg"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800 mt-2">Năng lượng từ đam mê</p>
                 </div>
-                <p className="text-xs font-bold text-slate-800 mt-2">Năng lượng từ đam mê</p>
-              </div>
-              <div>
-                <div className="rounded-xl overflow-hidden h-40">
-                  <img
-                    alt="Không gian thư viện"
-                    className="w-full h-full object-cover"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAobQArH_a4cGPbrqfQzrEP93ttvYdZ-YRu19fLwck1KXV5ZZzmbwAE7CQeudWmB36184uW9LtJefyP8GNRCqufU_xYwdg2GKpvEjK4H_MumvLQZ0IYZi-F1RbA97BNH-sVbHtJtnSj2NnuiRQpYkEHFf87bWb5G9K1NmrTlPa-SIXPmFSzzAbmztNHmv60VotuhNy7EjZMNk5rfTMkX1S35RVZ1IcUUkr94q_3Rhwm"
-                  />
+              </ScrollReveal>
+
+              <ScrollReveal animation="fade-up" staggerIndex={2}>
+                <div className="group">
+                  <div className="rounded-2xl overflow-hidden h-44 sm:h-40 shadow-sm bg-slate-100">
+                    <img
+                      alt="Không gian học thuật và thư viện Đại học Nguyễn Trãi"
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      src="/images/landing/news-conference.jpg"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800 mt-2">Một góc để tập trung</p>
                 </div>
-                <p className="text-xs font-bold text-slate-800 mt-2">Một góc để tập trung</p>
-              </div>
+              </ScrollReveal>
             </div>
 
-            <div className="bg-orange-50 border border-orange-200/60 p-6 rounded-2xl flex flex-col justify-between">
-              <h4 className="text-base font-bold text-[#0b2046] mb-2">
-                Đến để học. Ở lại trong những kỷ niệm.
-              </h4>
-              <Link className="inline-flex items-center text-xs font-bold text-[#f05a22] hover:underline" to="/doi-song-sinh-vien">
-                <span>Khám phá đời sống sinh viên</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </Link>
-            </div>
+            <ScrollReveal animation="fade-up" delay={180}>
+              <div className="human-card bg-blue-50/70 border border-blue-200/70 p-5 sm:p-6 rounded-2xl flex flex-col justify-between shadow-sm">
+                <h4 className="text-base font-bold text-[#0b192e] mb-2">
+                  Đến để học. Ở lại trong những kỷ niệm.
+                </h4>
+                <Link className="human-interactive inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] hover:underline" to="/doi-song-sinh-vien">
+                  <span>Khám phá đời sống sinh viên</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Link>
+              </div>
+            </ScrollReveal>
           </div>
         </div>
       </div>
     </section>
   );
 }
-

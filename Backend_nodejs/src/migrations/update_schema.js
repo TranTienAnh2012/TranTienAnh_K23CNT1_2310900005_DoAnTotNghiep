@@ -107,11 +107,22 @@ async function migrate() {
     `);
 
     // Gán giảng viên coi thi cho các ca thi hiện có nếu chưa có
-    const [existingGv] = await pool.query('SELECT id FROM giang_vien LIMIT 1');
+    const [existingGv] = await pool.query('SELECT id FROM `tk_khoa_&_giang_vien` LIMIT 1');
     if (existingGv.length > 0) {
       await pool.query('UPDATE ca_thi SET giang_vien_id = ? WHERE giang_vien_id IS NULL', [existingGv[0].id]);
+    }
     // Đảm bảo buoi_hoc.ca_hoc là VARCHAR(100) để lưu đúng tên ca học và giờ học
     await pool.query("ALTER TABLE buoi_hoc MODIFY COLUMN ca_hoc VARCHAR(100) NOT NULL DEFAULT 'Ca 1 (07:00 - 09:15)'");
+
+    // 4. Đảm bảo bảng buoi_hoc có cột trang_thai_diem_danh phục vụ quy trình GV mở ca bằng Face AI
+    const [colsBuoiHoc] = await pool.query('SHOW COLUMNS FROM buoi_hoc');
+    const colNamesBuoiHoc = colsBuoiHoc.map((c) => c.Field);
+    if (!colNamesBuoiHoc.includes('trang_thai_diem_danh')) {
+      await pool.query(
+        "ALTER TABLE buoi_hoc ADD COLUMN trang_thai_diem_danh ENUM('ChuaDiemDanh', 'DangDiemDanh', 'DaDong') NOT NULL DEFAULT 'ChuaDiemDanh' AFTER ghi_chu"
+      );
+      console.log('Added trang_thai_diem_danh to buoi_hoc');
+    }
 
     console.log('Migration completed successfully!');
     process.exit(0);

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="760" viewBox="0 0 1140 760">
+  <rect width="1140" height="760" fill="#ffffff" />
+  
+  <text x="28" y="23" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">WIREFRAME: CỔNG THÔNG TIN TRANG CHỦ SMARTEDU (DESKTOP 1440px)</text>
+  
+    <rect x="28" y="36" width="900" height="700" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <rect x="28" y="36" width="900" height="32" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="29" y="58" width="898" height="10" fill="#e2e8f0" />
+    <line x1="28" y1="68" x2="928" y2="68" stroke="#94a3b8" stroke-width="1.2" />
+    <circle cx="46" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="62" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="78" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <rect x="104" y="43" width="748" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+    <text x="478.0" y="55" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">https://smartedu.ntu.edu.vn/  -  UniversityLayout (Lưới 12 cột Responsive)</text>
+    
+
+  
+  <rect x="28" y="68" width="900" height="32" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="48" y="88" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Đơn vị đào tạo:  Khoa CNTT &amp; AI  |  Khoa Kinh tế  |  Khoa Kiến trúc  |  Xem thêm v</text>
+  <text x="908" y="88" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Thư viện   |   Cổng thông tin SmartEdu v</text>
+
+  
+  <rect x="28" y="100" width="900" height="56" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+  
+    <rect x="48" y="110" width="36" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="50" y1="112" x2="82" y2="144" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="82" y1="112" x2="50" y2="144" stroke="#cbd5e1" stroke-width="1" />
+    
+    
+  <text x="94" y="126" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#334155">ĐẠI HỌC NGUYỄN TRÃI</text>
+  <text x="94" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">SmartEdu Digital Campus</text>
+
+  <text x="312" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Giới thiệu</text>
+  <text x="382" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Đào tạo</text>
+  <text x="444" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Tuyển sinh</text>
+  <text x="520" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Nghiên cứu</text>
+  <text x="602" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Đời sống SV</text>
+  <text x="686" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Tin tức</text>
+
+  <circle cx="760" cy="128" r="13" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <circle cx="758" cy="126" r="4.5" fill="none" stroke="#475569" stroke-width="1.4" /><line x1="761.5" y1="129.5" x2="765.5" y2="133.5" stroke="#475569" stroke-width="1.5" />
+  <rect x="784" y="114" width="124" height="28" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="846" y="132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Đăng nhập Portal</text>
+
+  
+  
+    <rect x="48" y="168" width="860" height="172" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="50" y1="170" x2="906" y2="338" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="906" y1="170" x2="50" y2="338" stroke="#cbd5e1" stroke-width="1" />
+    
+    
+  <rect x="558" y="242" width="260" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+  <text x="688" y="258" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Hero Banner Image (16:9 - Parallax nhẹ)</text>
+  <rect x="70" y="188" width="376" height="132" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <rect x="86" y="202" width="150" height="18" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="161" y="215" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">TUYỂN SINH &amp; ĐÀO TẠO SỐ</text>
+  <rect x="86" y="228" width="326" height="13" rx="3" fill="#94a3b8" />
+  <rect x="86" y="248" width="268" height="9" rx="3" fill="#cbd5e1" />
+  <rect x="86" y="263" width="218" height="9" rx="3" fill="#cbd5e1" />
+  <rect x="86" y="282" width="136" height="26" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="154" y="299" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Khám phá ngành học</text>
+  <rect x="232" y="282" width="124" height="26" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+  <text x="294" y="299" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Cổng Sinh viên →</text>
+
+  
+  <text x="48" y="360" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">THANH ĐIỀU HƯỚNG ĐỐI TƯỢNG (AUDIENCE BAR — 4 CỘT)</text>
+  <rect x="48" y="368" width="206" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="60" y="381" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="96" y="393" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Tân sinh viên</text><text x="96" y="408" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Tra cứu tuyển sinh</text><rect x="266" y="368" width="206" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="278" y="381" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="314" y="393" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Sinh viên NTU</text><text x="314" y="408" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Điểm danh Face AI</text><rect x="484" y="368" width="206" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="496" y="381" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="532" y="393" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Giảng viên</text><text x="532" y="408" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lịch dạy &amp; Nhập điểm</text><rect x="702" y="368" width="206" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="714" y="381" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="750" y="393" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Quản trị / Khoa</text><text x="750" y="408" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Điều hành đào tạo</text>
+
+  
+  <text x="48" y="444" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">TIN TỨC NỔI BẬT &amp; CHƯƠNG TRÌNH ĐÀO TẠO (LƯỚI NỘI DUNG CHÍNH)</text>
+  
+  <rect x="48" y="452" width="420" height="184" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="62" y="470" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Tin tức &amp; Sự kiện</text>
+  
+    <rect x="62" y="480" width="180" height="110" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="64" y1="482" x2="240" y2="588" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="240" y1="482" x2="64" y2="588" stroke="#cbd5e1" stroke-width="1" />
+    <rect x="102.4" y="525.0" width="99.2" height="20" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8" /><text x="152.0" y="539.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Ảnh tin chính</text>
+    
+  <rect x="62" y="598" width="175" height="9" rx="2" fill="#94a3b8" />
+  <rect x="62" y="614" width="135" height="8" rx="2" fill="#cbd5e1" />
+
+  
+    <rect x="254" y="480" width="56" height="40" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="256" y1="482" x2="308" y2="518" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="308" y1="482" x2="256" y2="518" stroke="#cbd5e1" stroke-width="1" />
+    
+    <rect x="318" y="486" width="136" height="9" rx="2" fill="#94a3b8" /><rect x="318" y="502" width="102" height="7" rx="2" fill="#cbd5e1" />
+    <rect x="254" y="528" width="56" height="40" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="256" y1="530" x2="308" y2="566" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="308" y1="530" x2="256" y2="566" stroke="#cbd5e1" stroke-width="1" />
+    
+    <rect x="318" y="534" width="136" height="9" rx="2" fill="#94a3b8" /><rect x="318" y="550" width="102" height="7" rx="2" fill="#cbd5e1" />
+    <rect x="254" y="576" width="56" height="40" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="256" y1="578" x2="308" y2="614" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="308" y1="578" x2="256" y2="614" stroke="#cbd5e1" stroke-width="1" />
+    
+    <rect x="318" y="582" width="136" height="9" rx="2" fill="#94a3b8" /><rect x="318" y="598" width="102" height="7" rx="2" fill="#cbd5e1" />
+
+  
+  <rect x="484" y="452" width="424" height="184" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="498" y="470" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Khối Ngành Đào Tạo &amp; Đời Sống Sinh Viên</text>
+  <rect x="498" y="480" width="192" height="66" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+    <rect x="506" y="488" width="50" height="50" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="508" y1="490" x2="554" y2="536" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="554" y1="490" x2="508" y2="536" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="564" y="506" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Công nghệ TT &amp; AI</text><rect x="564" y="514" width="112" height="7" rx="2" fill="#cbd5e1" /><rect x="564" y="527" width="84" height="7" rx="2" fill="#cbd5e1" /><rect x="700" y="480" width="192" height="66" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+    <rect x="708" y="488" width="50" height="50" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="710" y1="490" x2="756" y2="536" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="756" y1="490" x2="710" y2="536" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="766" y="506" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Kinh tế - Tài chính</text><rect x="766" y="514" width="112" height="7" rx="2" fill="#cbd5e1" /><rect x="766" y="527" width="84" height="7" rx="2" fill="#cbd5e1" /><rect x="498" y="554" width="192" height="66" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+    <rect x="506" y="562" width="50" height="50" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="508" y1="564" x2="554" y2="610" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="554" y1="564" x2="508" y2="610" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="564" y="580" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Kiến trúc - Mỹ thuật</text><rect x="564" y="588" width="112" height="7" rx="2" fill="#cbd5e1" /><rect x="564" y="601" width="84" height="7" rx="2" fill="#cbd5e1" /><rect x="700" y="554" width="192" height="66" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+    <rect x="708" y="562" width="50" height="50" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="710" y1="564" x2="756" y2="610" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="756" y1="564" x2="710" y2="610" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="766" y="580" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Ngoại ngữ &amp; Truyền thông</text><rect x="766" y="588" width="112" height="7" rx="2" fill="#cbd5e1" /><rect x="766" y="601" width="84" height="7" rx="2" fill="#cbd5e1" />
+
+  
+  <rect x="28" y="650" width="900" height="86" rx="0" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="54" y="674" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Đại học Nguyễn Trãi</text><rect x="54" y="684" width="150" height="7" rx="2" fill="#64748b" /><rect x="54" y="698" width="120" height="7" rx="2" fill="#64748b" /><rect x="54" y="712" width="140" height="7" rx="2" fill="#64748b" /><text x="274" y="674" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Đào tạo &amp; Tuyển sinh</text><rect x="274" y="684" width="150" height="7" rx="2" fill="#64748b" /><rect x="274" y="698" width="120" height="7" rx="2" fill="#64748b" /><rect x="274" y="712" width="140" height="7" rx="2" fill="#64748b" /><text x="494" y="674" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Cổng dịch vụ SmartEdu</text><rect x="494" y="684" width="150" height="7" rx="2" fill="#64748b" /><rect x="494" y="698" width="120" height="7" rx="2" fill="#64748b" /><rect x="494" y="712" width="140" height="7" rx="2" fill="#64748b" /><text x="714" y="674" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Thông tin liên hệ</text><rect x="714" y="684" width="150" height="7" rx="2" fill="#64748b" /><rect x="714" y="698" width="120" height="7" rx="2" fill="#64748b" /><rect x="714" y="712" width="140" height="7" rx="2" fill="#64748b" />
+
+  
+  <line x1="934" y1="84" x2="952" y2="84" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="87" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Top Utility Bar (40px)</text>
+
+  <line x1="934" y1="128" x2="952" y2="128" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="131" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Sticky Header (72px)</text>
+
+  <line x1="934" y1="251" x2="952" y2="251" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="248" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Hero Section</text>
+  <text x="956" y="263" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Container max-w-7xl</text>
+
+  <line x1="934" y1="394" x2="952" y2="394" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="392" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Audience Bar</text>
+  <text x="956" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Grid 4 cột (1 cột Mobile)</text>
+
+  <line x1="934" y1="541" x2="952" y2="541" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="538" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Khối nội dung chính</text>
+  <text x="956" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">ScrollReveal Human UI</text>
+
+  <line x1="934" y1="692" x2="952" y2="692" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="695" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Footer 4 cột (Navy)</text>
+</svg>

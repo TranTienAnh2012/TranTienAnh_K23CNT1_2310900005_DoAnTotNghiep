@@ -738,7 +738,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
       {/* BƯỚC 1: FORM NHẬP THÔNG TIN (SINH VIÊN, GIẢNG VIÊN, QUẢN LÝ KHOA) */}
       {/* ========================================================= */}
       {currentStep === 'input' && (
-        <form onSubmit={handleVerifyIdentifier} className="space-y-4 animate-in fade-in">
+        <form onSubmit={handleVerifyIdentifier} className="space-y-4 animate-fade-in">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="faceIdentifierInput">
               Email / Mã số (Sinh viên, Giảng viên, Cán bộ Khoa)
@@ -757,26 +757,26 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                   setAccountError('');
                 }}
                 placeholder="Nhập mã SV (2310900005), mã GV, mã CB khoa hoặc email..."
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 transition"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
               />
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-500 mt-1">
               Nhập mã sinh viên, giảng viên, cán bộ quản lý khoa để đối soát trực tiếp 1:1.
             </p>
           </div>
 
           {/* Account Error Alert */}
           {accountError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs space-y-2 animate-in fade-in">
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs space-y-2 animate-fade-in">
               <div className="flex items-start gap-2">
                 <AlertCircle size={15} className="text-rose-600 flex-shrink-0 mt-0.5" />
-                <span className="font-medium text-[11px] sm:text-xs leading-relaxed">{accountError}</span>
+                <span className="font-medium text-xs leading-relaxed">{accountError}</span>
               </div>
               {accountError.includes('chưa đăng ký') && (
                 <button
                   type="button"
                   onClick={onSwitchToAccount}
-                  className="w-full py-1.5 px-2.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-lg font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[40px] py-2 px-3 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-lg font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Key size={13} />
                   <span>Chuyển sang Đăng nhập Mật khẩu</span>
@@ -789,7 +789,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
           <button
             type="submit"
             disabled={checkingAccount}
-            className="w-full py-3 px-4 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-orange-500/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+            className="w-full min-h-[46px] py-3 px-4 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow-md shadow-blue-900/15 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
           >
             {checkingAccount ? (
               <>
@@ -806,25 +806,25 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
           {/* Quick Demo Selector Chips */}
           <div className="mt-4 pt-3 border-t border-slate-200/70">
-            <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mb-2">
+            <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2">
               Chọn nhanh hồ sơ mẫu để kiểm thử:
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setIdentifier('2310900005');
                   setAccountError('');
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-0.5 transition cursor-pointer ${
+                className={`min-h-[44px] py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                   identifier === '2310900005'
-                    ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-2xs'
+                    ? 'border-[#1B4498] bg-blue-50 text-[#1B4498] shadow-sm'
                     : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                 }`}
               >
-                <GraduationCap size={14} className="text-orange-500" />
+                <GraduationCap size={14} className="text-[#1B4498]" />
                 <span>Sinh viên</span>
-                <span className="text-[9px] font-normal text-slate-400">2310900005</span>
+                <span className="text-[10px] font-normal text-slate-500">2310900005</span>
               </button>
 
               <button
@@ -833,15 +833,15 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                   setIdentifier('gv01');
                   setAccountError('');
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-0.5 transition cursor-pointer ${
+                className={`min-h-[44px] py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                   identifier === 'gv01'
-                    ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-2xs'
+                    ? 'border-[#1B4498] bg-blue-50 text-[#1B4498] shadow-sm'
                     : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                 }`}
               >
-                <UserCheck size={14} className="text-purple-500" />
+                <UserCheck size={14} className="text-sky-700" />
                 <span>Giảng viên</span>
-                <span className="text-[9px] font-normal text-slate-400">gv01</span>
+                <span className="text-[10px] font-normal text-slate-500">gv01</span>
               </button>
 
               <button
@@ -850,15 +850,15 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                   setIdentifier('chungtrinh');
                   setAccountError('');
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-0.5 transition cursor-pointer ${
+                className={`min-h-[44px] py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                   identifier === 'chungtrinh'
-                    ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-2xs'
+                    ? 'border-[#1B4498] bg-blue-50 text-[#1B4498] shadow-sm'
                     : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                 }`}
               >
-                <Building2 size={14} className="text-emerald-500" />
+                <Building2 size={14} className="text-slate-600" />
                 <span>QL Khoa</span>
-                <span className="text-[9px] font-normal text-slate-400">chungtrinh</span>
+                <span className="text-[10px] font-normal text-slate-500">chungtrinh</span>
               </button>
             </div>
           </div>
@@ -868,7 +868,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
             <button
               type="button"
               onClick={onSwitchToAccount}
-              className="w-full py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <Key size={14} className="text-slate-400" />
               <span>Đăng nhập bằng Mật khẩu thông thường</span>
@@ -881,25 +881,25 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
       {/* BƯỚC 2: KHUNG CAMERA NHẬN DIỆN FACE AI (ĐỐI SOÁT 1:1)       */}
       {/* ========================================================= */}
       {currentStep === 'camera' && (
-        <div className="space-y-3 animate-in fade-in">
+        <div className="space-y-3 animate-fade-in">
           {/* Target Profile Card */}
           {targetUser && (
-            <div className="p-3 bg-gradient-to-r from-slate-50 to-orange-50/60 rounded-xl border border-orange-200/80 flex items-center justify-between gap-3 shadow-2xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-orange-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">
+            <div className="p-3 bg-gradient-to-r from-slate-50 to-blue-50/60 rounded-xl border border-blue-200/80 flex items-center justify-between gap-2.5 shadow-sm">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-xl bg-[#1B4498] text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   {targetUser.ho_ten ? targetUser.ho_ten.charAt(0).toUpperCase() : 'U'}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="font-bold text-xs sm:text-sm text-slate-800 truncate">
                     {targetUser.ho_ten}
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5 truncate">
-                    <span className="px-1.5 py-0.2 rounded bg-orange-100 text-orange-800 font-bold text-[9px]">
+                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5 min-w-0">
+                    <span className="px-1.5 py-0.5 rounded bg-blue-100 text-[#1B4498] font-bold text-[9px] shrink-0">
                       {targetUser.roleLabel}
                     </span>
-                    <span className="font-mono text-slate-600 font-semibold">{targetUser.user_code}</span>
+                    <span className="font-mono text-slate-600 font-semibold shrink-0">{targetUser.user_code}</span>
                     {targetUser.extra_info && (
-                      <span className="text-slate-400">• {targetUser.extra_info}</span>
+                      <span className="text-slate-400 truncate min-w-0">• {targetUser.extra_info}</span>
                     )}
                   </div>
                 </div>
@@ -908,10 +908,10 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               <button
                 type="button"
                 onClick={handleBackToInput}
-                className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-[11px] font-semibold shrink-0 transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#1B4498] text-slate-600 hover:text-[#1B4498] text-xs font-semibold shrink-0 transition cursor-pointer flex items-center gap-1 shadow-sm"
                 title="Quay lại bước 1 để đổi tài khoản"
               >
-                <ArrowLeft size={12} />
+                <ArrowLeft size={13} />
                 <span>Đổi</span>
               </button>
             </div>
@@ -945,27 +945,28 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                 }}
               />
 
-              {/* Viewfinder Corner Reticles in Orange #F97316 */}
-              <div className="absolute top-2.5 left-2.5 w-4 h-4 border-t-2 border-l-2 border-orange-500 rounded-tl pointer-events-none" />
-              <div className="absolute top-2.5 right-2.5 w-4 h-4 border-t-2 border-r-2 border-orange-500 rounded-tr pointer-events-none" />
-              <div className="absolute bottom-2.5 left-2.5 w-4 h-4 border-b-2 border-l-2 border-orange-500 rounded-bl pointer-events-none" />
-              <div className="absolute bottom-2.5 right-2.5 w-4 h-4 border-b-2 border-r-2 border-orange-500 rounded-br pointer-events-none" />
+              {/* Viewfinder Corner Reticles */}
+              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#E85A2A] rounded-tl pointer-events-none" />
+              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#E85A2A] rounded-tr pointer-events-none" />
+              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#E85A2A] rounded-bl pointer-events-none" />
+              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#E85A2A] rounded-br pointer-events-none" />
 
-              {/* Top-Right Active AI Pill */}
-              <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[10px] text-white">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="font-semibold text-emerald-400">YOLOv8-Face</span>
-              </div>
+              {/* Top HUD Pills đặt lùi vào trong để không đè góc reticle */}
+              <div className="absolute top-4 inset-x-4 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[10px] text-white max-w-[55%]">
+                  <span className="shrink-0">{currentPoseInfo.icon}</span>
+                  <span className="text-slate-200 font-medium truncate">{currentPoseInfo.text}</span>
+                </div>
 
-              {/* Top-Left Pose Guidance Pill */}
-              <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[10px] text-white">
-                <span>{currentPoseInfo.icon}</span>
-                <span className="text-slate-200 font-medium">{currentPoseInfo.text}</span>
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[10px] text-white shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="font-semibold text-emerald-400">YOLOv8-Face</span>
+                </div>
               </div>
 
               {/* Notification Overlay if Camera Error */}
               {cameraError && (
-                <div className="absolute inset-x-3 bottom-3 z-20 p-2.5 bg-red-950/90 border border-red-500/50 rounded-xl text-red-200 text-xs flex items-center gap-2 backdrop-blur-md">
+                <div className="absolute inset-x-4 bottom-4 z-20 p-2.5 bg-red-950/90 border border-red-500/50 rounded-xl text-red-200 text-xs flex items-center gap-2 backdrop-blur-md">
                   <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
                   <span className="text-[11px] leading-tight">{cameraError}</span>
                 </div>
@@ -973,7 +974,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
               {/* Success Overlay Flash */}
               {recognitionResult && (
-                <div className="absolute inset-0 z-30 bg-emerald-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-white text-center animate-in fade-in zoom-in-95 duration-200">
+                <div className="absolute inset-0 z-30 bg-emerald-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-white text-center animate-fade-in">
                   <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center mb-3">
                     <CheckCircle2 className="w-9 h-9" />
                   </div>
@@ -990,8 +991,8 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               )}
             </div>
 
-            {/* Bottom Telemetry Strip */}
-            <div className="bg-slate-900 px-3.5 py-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+            {/* Bottom Telemetry Strip (flex-wrap chống tràn trên 375px) */}
+            <div className="bg-slate-900 px-3.5 py-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-slate-400">
               <span>
                 Khoảng cách: <strong className="text-slate-200 font-semibold">{distanceInfo}</strong>
               </span>
@@ -1006,7 +1007,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
           {/* Instructional Guidance Box */}
           <div className="flex items-start gap-2.5 bg-blue-50/80 text-blue-900 p-2.5 rounded-xl border border-blue-100 text-xs">
-            <Info className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+            <Info className="w-4 h-4 text-[#1B4498] mt-0.5 flex-shrink-0" />
             <p className="leading-relaxed text-[11px] sm:text-xs text-slate-700">
               Vui lòng nhìn thẳng camera, không đeo kính râm hoặc khẩu trang. Hệ thống đang đối soát trực tiếp 1:1 với hồ sơ của <b>{targetUser?.ho_ten}</b>.
             </p>
@@ -1019,7 +1020,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               type="button"
               onClick={handleManualScan}
               disabled={isProcessing || !!recognitionResult}
-              className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-xs sm:text-sm tracking-wide bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-700 hover:to-orange-600 shadow-md shadow-orange-500/20 active:scale-[0.99] transition duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full min-h-[46px] py-3 px-4 rounded-xl text-white font-bold text-xs sm:text-sm tracking-wide bg-[#1B4498] hover:bg-[#15367A] shadow-md shadow-blue-900/20 active:scale-[0.98] transition duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isProcessing ? (
                 <>
@@ -1039,7 +1040,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               )}
             </button>
 
-            {/* Secondary Actions */}
+            {/* Secondary Actions (>= 40px) */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1048,7 +1049,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                   setRecognitionResult(null);
                   startCamera();
                 }}
-                className="py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[40px] py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
                 <span>Chụp lại</span>
@@ -1056,7 +1057,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               <button
                 type="button"
                 onClick={() => setShowMesh((v) => !v)}
-                className="py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[40px] py-2.5 px-3 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-slate-500" />
                 <span>{showMesh ? 'Tắt lưới Mesh' : 'Hiện lưới Mesh'}</span>

@@ -1,101 +1,100 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
+
+const CAMPUS_CARDS = [
+  {
+    tag: 'DÀNH CHO THÍ SINH',
+    title: 'Khám phá trường, hiểu thêm về ngành học',
+    desc: 'Tìm lịch tư vấn và hoạt động trải nghiệm thực tế dành cho thí sinh, phụ huynh.',
+    cta: 'Tìm hiểu hoạt động',
+    link: '/tuyensinh',
+    img: '/images/landing/news-admissions.jpg',
+    alt: 'Thí sinh và phụ huynh tham quan Đại học Nguyễn Trãi',
+  },
+  {
+    tag: 'HỌC THUẬT & CHUYÊN MÔN',
+    title: 'Không gian đối thoại và chia sẻ tri thức',
+    desc: 'Hội thảo chuyên đề và các buổi trao đổi mở giúp sinh viên tiếp cận góc nhìn thực tế từ chuyên gia.',
+    cta: 'Xem lịch hội thảo',
+    link: '/doi-song-sinh-vien',
+    img: '/images/landing/news-conference.jpg',
+    alt: 'Tọa đàm học thuật cùng chuyên gia tại NTU',
+  },
+  {
+    tag: 'CLB & KẾT NỐI',
+    title: 'Học hỏi từ cộng đồng, lớn lên cùng bạn bè',
+    desc: 'Hơn 20 câu lạc bộ học thuật, văn hóa, thể thao và kỹ năng mềm đang chờ đón bạn gia nhập.',
+    cta: 'Khám phá các CLB',
+    link: '/doi-song-sinh-vien',
+    img: '/images/landing/campus-life.jpg',
+    alt: 'Hoạt động câu lạc bộ và đời sống sinh viên Đại học Nguyễn Trãi',
+  },
+];
 
 export default function CampusLifeSection() {
   return (
-    <section id="campus-life" className="py-20 bg-white">
+    <section id="campus-life" className="py-12 md:py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 pb-4 border-b border-gray-200">
-          <div>
-            <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-[#E85A2A] mb-1">
-              <span className="w-2 h-0.5 bg-[#E85A2A]"></span>
-              <span>GẶP GỠ • CHIA SẺ • TRẢI NGHIỆM</span>
+        <ScrollReveal animation="fade-up" delay={50}>
+          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 sm:mb-10 pb-4 border-b border-slate-200 gap-3">
+            <div>
+              <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-[#1B4498] mb-1">
+                <span className="w-2.5 h-0.5 bg-[#1B4498]" aria-hidden="true"></span>
+                <span>GẶP GỠ • CHIA SẺ • TRẢI NGHIỆM</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Cùng hòa vào nhịp sống đại học
+              </h2>
             </div>
-            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Cùng hòa vào nhịp sống đại học</h2>
+            <Link
+              className="inline-flex items-center min-h-[40px] gap-1 text-xs font-semibold text-[#1B4498] hover:text-[#15367A] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              to="/doi-song-sinh-vien"
+            >
+              <span>Xem tất cả hoạt động</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-          <Link className="text-xs font-semibold text-gray-500 hover:text-[#E85A2A] mt-3 sm:mt-0 flex items-center" to="/doi-song-sinh-vien">
-            Xem tất cả hoạt động ↗
-          </Link>
+        </ScrollReveal>
+
+        {/* 3 Campus Cards with Staggered Entrance */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          {CAMPUS_CARDS.map((card, idx) => (
+            <ScrollReveal key={card.tag} animation="fade-up" staggerIndex={idx + 1} className={idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}>
+              <div className="group human-card p-3.5 rounded-2xl border border-slate-200/80 hover:border-blue-300 bg-white h-full transition-all duration-200">
+                <Link
+                  to={card.link}
+                  className="flex flex-col h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <div className="rounded-xl overflow-hidden mb-4 bg-slate-100 aspect-[4/3]">
+                    <img
+                      alt={card.alt}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      src={card.img}
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1B4498]">
+                    {card.tag}
+                  </span>
+                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors mt-1 mb-2 leading-snug">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4 flex-1">
+                    {card.desc}
+                  </p>
+                  <span className="text-xs font-semibold text-[#1B4498] inline-flex items-center gap-1 group-hover:underline">
+                    <span>{card.cta}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              </div>
+            </ScrollReveal>
+          ))}
         </div>
-
-        {/* 3 Campus Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Card 1 */}
-          <div className="group cursor-pointer">
-            <Link to="/tuyensinh" className="block">
-              <div className="rounded-lg overflow-hidden mb-4 bg-gray-100 aspect-[4/3]">
-                <img
-                  alt="Thí sinh tham quan trường"
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7pQ3kOYjTH0HYT3Dvq6XBp5ZHE-qmyq08zqxTDOZSO9KtGUAfzpjPDugU6kHLKnboqrlZIW-4LTc9Jo1mX9HG9YbHyL8IfX90qe2_RTTvmhWorfuQJAJENFepnamcyCv35T8FkJ-1Hk2ko8kZoskGHVP8NibSClqQzPS2M3LVvb0cRsPQWp1eXqRkraB1gp8jfaOHKXnou2x0gsx2xXR8l0rCdHK4_tzeQRvx01_3"
-                />
-              </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#E85A2A]">DÀNH CHO THÍ SINH</span>
-              <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#E85A2A] transition-colors mt-1 mb-2">
-                Khám phá trường, hiểu thêm về ngành học
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed mb-3">
-                Tìm lịch tư vấn và hoạt động trải nghiệm thực tế dành cho thí sinh, phụ huynh.
-              </p>
-              <span className="text-xs font-semibold text-[#E85A2A] inline-flex items-center group-hover:underline">
-                Tìm hiểu hoạt động ↗
-              </span>
-            </Link>
-          </div>
-
-          {/* Card 2 */}
-          <div className="group cursor-pointer">
-            <Link to="/doi-song-sinh-vien" className="block">
-              <div className="rounded-lg overflow-hidden mb-4 bg-gray-100 aspect-[4/3]">
-                <img
-                  alt="Tọa đàm học thuật"
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs91BPivff6m0hgk16p35GsPKKuZNsrEQ7TEeqA4y73otghwp9UXNtT69cqUkYE6q_QFZb8UscgDkz1JMvFLXiHb-Cq1L27eTKnLjijZE8Hhq4urgQJEALt9vA_lb8s_y2S9uKyZ736LsnOb7el_NQKWOKvh_QeHurrcjwqmUqoAn3qN0gadPWdzll_e-E4aPFfY2tPDoivruh1eXge4o4PxBvCLiPfQU1FAlNKsbX"
-                />
-              </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#E85A2A]">HỌC THUẬT & CHUYÊN MÔN</span>
-              <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#E85A2A] transition-colors mt-1 mb-2">
-                Không gian đối thoại và chia sẻ tri thức
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed mb-3">
-                Theo dõi các buổi hội thảo quốc tế, tọa đàm chuyên gia và diễn đàn khởi nghiệp.
-              </p>
-              <span className="text-xs font-semibold text-[#E85A2A] inline-flex items-center group-hover:underline">
-                Tìm hiểu hoạt động ↗
-              </span>
-            </Link>
-          </div>
-
-          {/* Card 3 */}
-          <div className="group cursor-pointer">
-            <Link to="/doi-song-sinh-vien" className="block">
-              <div className="rounded-lg overflow-hidden mb-4 bg-gray-100 aspect-[4/3]">
-                <img
-                  alt="Hoạt động ngoại khóa"
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfo9llM2GvovA0_lzGVZcWUUxR1QQWFOSsOSKk6c3e4tpPiLTnB6hKi7dOMhLzwOarDUZclz8oOlvrOm3wDsikI8t7mNKPI7aLbKnPYJdPJELpufGiUTCtYJyMyQOpKn7aPYGo5WNcaFKgvYQ-ckaEwJXVopk8cM6tPtNhccGG_dg-emDwiD9rUsuXJdMrOHi3mozT9ZKdjqo8pYnDOF0K8fT1BC3hGHTcHAGc9CT_"
-                />
-              </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#E85A2A]">CỘNG ĐỒNG SINH VIÊN</span>
-              <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#E85A2A] transition-colors mt-1 mb-2">
-                Kết nối đam mê qua từng hoạt động
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed mb-3">
-                Khám phá 30+ câu lạc bộ học thuật, tình nguyện, văn hóa - nghệ thuật và thể thao.
-              </p>
-              <span className="text-xs font-semibold text-[#E85A2A] inline-flex items-center group-hover:underline">
-                Tìm hiểu hoạt động ↗
-              </span>
-            </Link>
-          </div>
-        </div>
-
-        <p className="text-[11px] text-gray-400 text-center mt-8">
-          Thời gian và cách tham dự được cập nhật trong thông báo chính thức của từng sự kiện.
-        </p>
       </div>
     </section>
   );
 }
-

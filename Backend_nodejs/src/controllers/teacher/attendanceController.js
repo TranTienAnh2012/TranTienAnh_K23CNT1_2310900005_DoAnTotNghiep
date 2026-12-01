@@ -1,6 +1,12 @@
 const { pool } = require('../../config/db');
 const faceAiService = require('../../services/faceAiService');
+const fcmService = require('../../services/fcmService');
 const config = require('../../config/env');
+const { evaluateClassSessionWindow } = require('../../utils/scheduleTimeHelper');
+const {
+  syncExpiredSchedulesAndExams,
+  enrichSessionLifecycle
+} = require('../../services/scheduleLifecycleService');
 
 /**
  * Controller Quản lý & Duyệt Điểm danh (Teacher)
@@ -9,13 +15,19 @@ const attendanceController = {
   // Lấy chi tiết danh sách điểm danh của 1 buổi học
   async getSessionAttendance(req, res) {
     try {
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+
       const { sessionId } = req.params;
+      await syncExpiredSchedulesAndExams();
 
       // 1. Lấy thông tin chi tiết buổi học
       const sessionQuery = `
         SELECT 
           bh.*, 
-          lhp.id AS lop_hoc_phan_id, lhp.ma_lhp, lhp.ten_lhp, lhp.so_luong_toi_da,
+          lhp.id AS lop_hoc_phan_id, lhp.giang_vien_id, lhp.ma_lhp, lhp.ten_lhp, lhp.so_luong_toi_da,
           mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
           k.id AS khoa_id, k.ten_khoa, k.ma_khoa,
           gv.ho_ten AS ten_giang_vien, gv.ma_gv
@@ -23,7 +35,7 @@ const attendanceController = {
         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
         LEFT JOIN khoa k ON mh.khoa_id = k.id
-        LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id
         WHERE bh.id = ? AND bh.is_deleted = FALSE
       `;
       const [sessions] = await pool.execute(sessionQuery, [sessionId]);
@@ -32,6 +44,12 @@ const attendanceController = {
       }
 
       const currentSession = sessions[0];
+      if (currentSession.giang_vien_id && Number(currentSession.giang_vien_id) !== Number(teacherId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không phải giảng viên phụ trách lớp học phần của buổi học này.'
+        });
+      }
 
       // 2. Tự động đảm bảo lớp học phần có sinh viên đăng ký nếu đang rỗng
       const [enrolledCheck] = await pool.execute(
@@ -50,7 +68,7 @@ const attendanceController = {
       // 3. Lấy toàn bộ tiến trình các buổi học của học phần này
       const courseSessionsQuery = `
         SELECT 
-          bh.id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active,
+          bh.id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active, bh.trang_thai_diem_danh,
           (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Present') AS count_present,
           (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Late') AS count_late,
           (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Absent') AS count_absent
@@ -82,11 +100,12 @@ const attendanceController = {
       `;
       const [attendees] = await pool.execute(attendanceQuery, [sessionId, currentSession.lop_hoc_phan_id]);
 
+      const now = new Date();
       return res.status(200).json({
         success: true,
         data: {
-          session: currentSession,
-          courseSessions,
+          session: enrichSessionLifecycle(currentSession, now),
+          courseSessions: courseSessions.map((s) => enrichSessionLifecycle(s, now)),
           attendees
         }
       });
@@ -98,6 +117,11 @@ const attendanceController = {
   // Giảng viên cập nhật điểm danh thủ công (Manual_Override)
   async manualOverride(req, res) {
     try {
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+
       const { sessionId } = req.params;
       const { sinh_vien_id, trang_thai } = req.body; // 'Present', 'Late', 'Absent'
 
@@ -108,6 +132,23 @@ const attendanceController = {
       const validStatuses = ['Present', 'Late', 'Absent'];
       if (!validStatuses.includes(trang_thai)) {
         return res.status(400).json({ success: false, message: 'Trạng thái điểm danh không hợp lệ.' });
+      }
+
+      const [ownerRows] = await pool.execute(
+        `SELECT bh.id, lhp.giang_vien_id
+         FROM buoi_hoc bh
+         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id
+         WHERE bh.id = ? AND bh.is_deleted = FALSE`,
+        [sessionId]
+      );
+      if (ownerRows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy buổi học.' });
+      }
+      if (ownerRows[0].giang_vien_id && Number(ownerRows[0].giang_vien_id) !== Number(teacherId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không có quyền chỉnh sửa điểm danh lớp học phần của giảng viên khác.'
+        });
       }
 
       const checkinTime = trang_thai !== 'Absent' ? new Date() : null;
@@ -152,7 +193,7 @@ const attendanceController = {
 
       // 1. Lấy thông tin giảng viên và face_embedding
       const [teachers] = await pool.execute(
-        'SELECT id, ma_gv, ho_ten, email, avatar_url, face_embedding FROM giang_vien WHERE id = ? AND is_deleted = FALSE',
+        'SELECT id, ma_gv, ho_ten, email, avatar_url, face_embedding FROM \`tk_khoa_&_giang_vien\` WHERE id = ? AND is_deleted = FALSE',
         [teacherId]
       );
       if (teachers.length === 0) {
@@ -189,23 +230,55 @@ const attendanceController = {
       }
       similarityScore = verifyRes.similarity || 0.95;
 
-      // 3. Cập nhật buổi học (ghi_chu JSON & trạng thái điểm danh)
+      // 3. Kiểm tra buổi học & quyền giảng viên phụ trách lớp học phần
       const [sessions] = await pool.execute(
-        'SELECT id, ghi_chu, trang_thai_diem_danh FROM buoi_hoc WHERE id = ? AND is_deleted = FALSE',
+        `SELECT bh.id, bh.lop_hoc_phan_id, bh.ngay_hoc, bh.ghi_chu, bh.trang_thai_diem_danh, bh.ca_hoc, bh.phong_hoc,
+                lhp.giang_vien_id, lhp.ten_lhp, lhp.ma_lhp, mh.ten_mon
+         FROM buoi_hoc bh
+         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
+         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
+         WHERE bh.id = ? AND bh.is_deleted = FALSE`,
         [sessionId]
       );
       if (sessions.length === 0) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy buổi học.' });
       }
 
+      const sessionRow = sessions[0];
+      if (sessionRow.giang_vien_id && Number(sessionRow.giang_vien_id) !== Number(teacherId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không phải giảng viên được phân công giảng dạy lớp học phần của ca học này.'
+        });
+      }
+
+      // Kiểm tra khung thời gian thực khi giảng viên MỞ CA (cho phép mở sớm trước giờ học 30 phút, chặn lịch cũ đã kết thúc)
+      if (action === 'checkin') {
+        const timeWindow = evaluateClassSessionWindow(sessionRow.ngay_hoc, sessionRow.ca_hoc, new Date(), 30);
+        if (timeWindow.is_expired) {
+          return res.status(400).json({
+            success: false,
+            code: 'SESSION_EXPIRED',
+            message: 'Buổi học này đã qua thời gian kết thúc thực tế, không thể mở cổng điểm danh.'
+          });
+        }
+        if (timeWindow.is_too_early) {
+          return res.status(400).json({
+            success: false,
+            code: 'TOO_EARLY',
+            message: `Chưa đến giờ mở ca học này. Giảng viên có thể xác thực mở ca trong ngày học từ ${timeWindow.checkin_open_label} (trước giờ học 30 phút).`
+          });
+        }
+      }
+
       let ghiChuObj = {};
       try {
-        ghiChuObj = JSON.parse(sessions[0].ghi_chu || '{}');
+        ghiChuObj = JSON.parse(sessionRow.ghi_chu || '{}');
         if (typeof ghiChuObj !== 'object' || ghiChuObj === null) {
-          ghiChuObj = { text: sessions[0].ghi_chu };
+          ghiChuObj = { text: sessionRow.ghi_chu };
         }
       } catch (err) {
-        ghiChuObj = { text: sessions[0].ghi_chu };
+        ghiChuObj = { text: sessionRow.ghi_chu };
       }
 
       if (!ghiChuObj.teacher_attendance) {
@@ -217,6 +290,7 @@ const attendanceController = {
 
       if (action === 'checkin') {
         ghiChuObj.teacher_attendance.checkin_at = nowIso;
+        ghiChuObj.teacher_attendance.teacher_id = teacher.id;
         ghiChuObj.teacher_attendance.teacher_name = teacher.ho_ten;
         ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
         ghiChuObj.teacher_attendance.checkin_similarity = similarityScore;
@@ -225,12 +299,29 @@ const attendanceController = {
 
         await pool.execute(
           `UPDATE buoi_hoc 
-           SET trang_thai_diem_danh = 'DangDiemDanh', ghi_chu = ? 
+           SET trang_thai_diem_danh = 'DangDiemDanh', is_active = TRUE, ghi_chu = ? 
            WHERE id = ?`,
           [JSON.stringify(ghiChuObj), sessionId]
         );
+
+        // Thông báo thời gian thực tới sinh viên thuộc lớp học phần
+        try {
+          if (typeof fcmService?.sendToClassCourse === 'function') {
+            fcmService.sendToClassCourse(sessionRow.lop_hoc_phan_id, {
+              tieuDe: `🟢 Mở điểm danh: ${sessionRow.ten_mon}`,
+              noiDung: `Giảng viên ${teacher.ho_ten} đã xác thực vào ca (${sessionRow.ca_hoc} - ${sessionRow.phong_hoc}). Sinh viên vui lòng mở Trạm Điểm Danh Face AI + GPS trong 15 phút đầu để ghi nhận đúng giờ.`,
+              loaiThongBao: 'ATTENDANCE_OPEN',
+              mucDoUuTien: 'HIGH',
+              duongDanDieuHuong: `/student/checkin?sessionId=${sessionId}`,
+              duLieuPhu: { sessionId: Number(sessionId), courseId: sessionRow.lop_hoc_phan_id }
+            });
+          }
+        } catch (notifyErr) {
+          console.warn('[TeacherCheckin Notify Warning]:', notifyErr.message);
+        }
       } else {
         ghiChuObj.teacher_attendance.checkout_at = nowIso;
+        ghiChuObj.teacher_attendance.teacher_id = teacher.id;
         ghiChuObj.teacher_attendance.teacher_name = teacher.ho_ten;
         ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
         ghiChuObj.teacher_attendance.checkout_similarity = similarityScore;
@@ -239,7 +330,7 @@ const attendanceController = {
 
         await pool.execute(
           `UPDATE buoi_hoc 
-           SET trang_thai_diem_danh = 'DaDong', ghi_chu = ? 
+           SET trang_thai_diem_danh = 'DaDong', is_active = FALSE, ghi_chu = ? 
            WHERE id = ?`,
           [JSON.stringify(ghiChuObj), sessionId]
         );
@@ -269,9 +360,31 @@ const attendanceController = {
   // 2. Giảng viên điểm danh nhận diện khuôn mặt cho sinh viên gặp sự cố
   async studentAssistedCheckin(req, res) {
     try {
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+
       const { sessionId } = req.params;
       const { sinh_vien_id, action_type } = req.body;
       const action = action_type === 'checkout' ? 'checkout' : 'checkin';
+
+      const [ownerRows] = await pool.execute(
+        `SELECT bh.id, lhp.giang_vien_id
+         FROM buoi_hoc bh
+         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id
+         WHERE bh.id = ? AND bh.is_deleted = FALSE`,
+        [sessionId]
+      );
+      if (ownerRows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy buổi học.' });
+      }
+      if (ownerRows[0].giang_vien_id && Number(ownerRows[0].giang_vien_id) !== Number(teacherId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không phải giảng viên phụ trách buổi học này.'
+        });
+      }
 
       if (!req.file) {
         return res.status(400).json({ success: false, message: 'Vui lòng cung cấp khung hình khuôn mặt (frame) từ camera.' });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function AdmissionMethodsSection() {
   const steps = [
@@ -50,64 +51,73 @@ export default function AdmissionMethodsSection() {
   ];
 
   return (
-    <section className="py-20 bg-slate-50 border-t border-slate-200/70" data-purpose="admission-process" id="xet-tuyen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-          <div>
-            <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
-              — PHƯƠNG THỨC XÉT TUYỂN 2026
-            </span>
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              4 Phương thức xét tuyển linh hoạt, cơ hội đỗ cao
-            </h2>
-          </div>
-          <Link
-            className="mt-4 md:mt-0 inline-flex items-center text-xs font-bold text-[#0b2046] hover:text-[#f05a22] transition-colors"
-            to="/tuyensinh/dang-ky"
-          >
-            <span>Nộp hồ sơ xét tuyển online</span>
-            <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </div>
-
-        {/* 4 Methods Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-          {methods.map((m, idx) => (
-            <div key={idx} className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-[#f05a22] transition">
-              <span className="inline-block px-2.5 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-3">
-                {m.code}
+    <section className="py-12 md:py-20 bg-slate-50 border-t border-slate-200/70" data-purpose="admission-process" id="xet-tuyen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ScrollReveal animation="fade-up" delay={50}>
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-3">
+            <div>
+              <span className="text-[#1B4498] text-xs font-bold uppercase tracking-wider block mb-2">
+                — PHƯƠNG THỨC XÉT TUYỂN 2026
               </span>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">{m.title}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{m.desc}</p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                4 Phương thức xét tuyển linh hoạt, cơ hội đỗ cao
+              </h2>
             </div>
+            <Link
+              className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] hover:text-[#15367A] transition-colors shrink-0"
+              to="/tuyensinh/dang-ky"
+            >
+              <span>Nộp hồ sơ xét tuyển online</span>
+              <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+            </Link>
+          </div>
+        </ScrollReveal>
+
+        {/* 4 Methods Grid with Stagger */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-12 md:mb-16">
+          {methods.map((m, idx) => (
+            <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1}>
+              <div className="human-card p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-[#1B4498] transition-all h-full">
+                <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] border border-blue-100 font-mono font-bold text-xs mb-3">
+                  {m.code}
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-2">{m.title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">{m.desc}</p>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
 
         {/* 4 Steps Flow */}
         <div className="mb-8">
-          <h3 className="text-xl font-bold text-slate-900 mb-6">Hành trình 4 bước đơn giản để trở thành tân sinh viên NTU</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <ScrollReveal animation="fade-up" delay={80}>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-5 sm:mb-6">Hành trình 4 bước đơn giản để trở thành tân sinh viên NTU</h3>
+          </ScrollReveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
             {steps.map((st, idx) => (
-              <div key={idx} className="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm hover:border-[#f05a22]/50 hover:shadow-md transition-all">
-                <span className="inline-block px-2 py-1 rounded bg-orange-100 text-[#f05a22] font-mono font-bold text-xs mb-4">
-                  {st.num}
-                </span>
-                <h4 className="text-base font-bold text-slate-900 mb-2">{st.title}</h4>
-                <p className="text-xs text-slate-600 leading-relaxed">{st.desc}</p>
-              </div>
+              <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1}>
+                <div className="human-card bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-[#1B4498]/60 transition-all h-full">
+                  <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] border border-blue-100 font-mono font-bold text-xs mb-4">
+                    {st.num}
+                  </span>
+                  <h4 className="text-base font-bold text-slate-900 mb-2">{st.title}</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">{st.desc}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
 
         {/* Notification Box */}
-        <div className="bg-orange-50/60 border border-orange-200 rounded-lg p-4 flex items-center gap-3 text-xs text-slate-700">
-          <CheckCircle2 className="w-4 h-4 text-[#f05a22] shrink-0" />
-          <span>
-            Đợt xét tuyển sớm học bạ đợt 1 đang mở. Thí sinh đăng ký sớm để giữ chỉ tiêu ngành học yêu thích và cơ hội nhận học bổng 50-100% học phí.
-          </span>
-        </div>
+        <ScrollReveal animation="fade-up" delay={120}>
+          <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 flex items-start sm:items-center gap-3 text-xs text-slate-700 shadow-sm">
+            <CheckCircle2 className="w-4 h-4 text-[#1B4498] shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              Đợt xét tuyển sớm học bạ đợt 1 đang mở. Thí sinh đăng ký sớm để giữ chỉ tiêu ngành học yêu thích và cơ hội nhận học bổng 50-100% học phí.
+            </span>
+          </div>
+        </ScrollReveal>
       </div>
     </section>
   );
 }
-

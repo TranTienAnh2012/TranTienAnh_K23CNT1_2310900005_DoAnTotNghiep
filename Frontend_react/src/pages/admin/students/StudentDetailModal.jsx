@@ -6,21 +6,21 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity animate-in fade-in duration-200"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 transition-opacity animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden border border-slate-100 transition-all transform scale-100"
+        className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm border border-blue-100/50">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center shadow-sm border border-[#1B4498]/15 shrink-0">
               <User size={20} />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-slate-800 truncate">
                 Chi tiết hồ sơ Sinh viên
               </h3>
               <p className="text-xs text-slate-500 font-mono">
@@ -30,17 +30,17 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {/* Avatar & Key Status */}
           <div className="flex items-center gap-4 pb-5 border-b border-slate-100 mb-5">
-            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-xl font-bold text-blue-600 shrink-0 overflow-hidden border-2 border-slate-200 shadow-inner">
+            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-xl font-bold text-[#1B4498] shrink-0 overflow-hidden border-2 border-slate-200 shadow-inner">
               {student.avatar_url ? (
                 <img
                   src={student.avatar_url}
@@ -81,7 +81,7 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
           </div>
 
           {/* Grid Information */}
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
               <span className="text-xs font-medium text-slate-400 block mb-0.5">Mã sinh viên</span>
               <span className="text-sm font-semibold text-slate-800 font-mono">{student.ma_sv}</span>
@@ -108,9 +108,9 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
               </span>
             </div>
 
-            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80 col-span-2">
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80 sm:col-span-2">
               <span className="text-xs font-medium text-slate-400 block mb-0.5">Email liên hệ</span>
-              <span className="text-sm font-semibold text-slate-800">{student.email}</span>
+              <span className="text-sm font-semibold text-slate-800 break-all">{student.email}</span>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
@@ -126,7 +126,7 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex justify-end gap-3">
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap justify-end gap-2.5 sm:gap-3 shrink-0">
           <button
             onClick={onClose}
             className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold text-sm hover:bg-slate-100 hover:text-slate-800 transition-colors shadow-sm"
@@ -138,7 +138,7 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
               onClose();
               if (onEdit) onEdit(student);
             }}
-            className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm hover:shadow"
+            className="px-4 py-2 rounded-xl bg-[#1B4498] text-white font-semibold text-sm hover:bg-[#15367A] transition-colors shadow-sm"
           >
             Chỉnh sửa thông tin
           </button>

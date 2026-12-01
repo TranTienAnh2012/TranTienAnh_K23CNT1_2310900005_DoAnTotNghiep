@@ -24,93 +24,45 @@ export default function SubjectDeleteModal({ isOpen, onClose, subject, onSuccess
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: '16px'
-      }}
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          width: '100%',
-          maxWidth: '440px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
-          overflow: 'hidden'
-        }}
+        className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ padding: '24px', textAlign: 'center' }}>
-          <div
-            style={{
-              width: '54px',
-              height: '54px',
-              borderRadius: '50%',
-              background: '#fee2e2',
-              color: '#dc2626',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px'
-            }}
-          >
+        <div className="p-5 sm:p-6 text-center overflow-y-auto flex-1">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
             <AlertTriangle size={28} />
           </div>
 
-          <h3 style={{ margin: '0 0 8px', fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
+          <h3 className="text-lg font-bold text-slate-800 mb-2">
             Xác nhận xóa Môn học
           </h3>
 
-          <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#64748b', lineHeight: 1.5 }}>
+          <p className="text-sm text-slate-600 mb-4 leading-relaxed">
             Bạn có chắc chắn muốn xóa môn học{' '}
-            <strong style={{ color: '#0f172a' }}>{subject.ten_mon}</strong> (Mã:{' '}
-            <strong style={{ color: '#0f172a' }}>{subject.ma_mon}</strong>)?
+            <strong className="text-slate-900 font-bold">{subject.ten_mon}</strong> (Mã:{' '}
+            <strong className="text-slate-900 font-mono font-bold">{subject.ma_mon}</strong>)?
           </p>
 
-          <div
-            style={{
-              background: '#fff1f2',
-              border: '1px solid #fecdd3',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              fontSize: '0.8rem',
-              color: '#9f1239',
-              textAlign: 'left'
-            }}
-          >
+          <div className="bg-rose-50/80 border border-rose-200/80 rounded-xl p-3 text-xs text-rose-800 text-left font-medium">
             Môn học sẽ chuyển sang trạng thái đã xóa. Hãy đảm bảo môn này không còn liên kết với lớp học phần hay ca thi đang mở.
           </div>
 
           {error && (
-            <div style={{ marginTop: '12px', padding: '8px 12px', background: '#fef2f2', color: '#dc2626', borderRadius: '6px', fontSize: '0.85rem' }}>
+            <div className="mt-3 p-3 bg-rose-100 text-rose-700 rounded-xl text-xs font-semibold">
               {error}
             </div>
           )}
         </div>
 
-        <div
-          style={{
-            padding: '16px 24px',
-            borderTop: '1px solid #f1f5f9',
-            background: '#fafbfc',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px'
-          }}
-        >
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap justify-end gap-2.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            style={{ padding: '9px 18px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
+            className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold text-sm hover:bg-slate-100 hover:text-slate-800 transition-colors shadow-sm disabled:opacity-50"
           >
             Hủy
           </button>
@@ -118,7 +70,7 @@ export default function SubjectDeleteModal({ isOpen, onClose, subject, onSuccess
             type="button"
             onClick={handleDelete}
             disabled={loading}
-            style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: '#dc2626', color: '#ffffff', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            className="px-5 py-2 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700 transition-colors shadow-sm inline-flex items-center gap-2 disabled:opacity-50"
           >
             <Trash2 size={16} />
             {loading ? 'Đang xóa...' : 'Xác nhận xóa'}

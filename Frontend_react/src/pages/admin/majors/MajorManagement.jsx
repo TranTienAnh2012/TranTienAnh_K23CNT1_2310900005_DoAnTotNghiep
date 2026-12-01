@@ -267,7 +267,7 @@ export default function MajorManagement() {
 
       {/* Stats Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <GraduationCap size={24} />
           </div>
@@ -277,7 +277,7 @@ export default function MajorManagement() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <Building2 size={24} />
           </div>
@@ -287,7 +287,7 @@ export default function MajorManagement() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <BookOpen size={24} />
           </div>
@@ -303,12 +303,12 @@ export default function MajorManagement() {
       {/* DataView */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600">Lọc theo Khoa:</span>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-semibold text-slate-600 shrink-0">Lọc theo Khoa:</span>
             <select
               value={filterKhoa}
               onChange={(e) => setFilterKhoa(e.target.value)}
-              className="text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
+              className="w-full sm:w-auto text-base sm:text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500"
             >
               <option value="all">Tất cả các Khoa ({faculties.length})</option>
               {faculties.map((f) => (
@@ -345,7 +345,7 @@ export default function MajorManagement() {
               required
               value={form.khoa_id}
               onChange={(e) => setForm({ ...form, khoa_id: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-indigo-500 bg-white font-medium"
+              className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none focus:border-indigo-500 bg-white font-medium"
             >
               <option value="">-- Chọn Khoa --</option>
               {faculties.map((f) => (
@@ -356,7 +356,7 @@ export default function MajorManagement() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Mã Ngành đào tạo (*)
@@ -367,7 +367,7 @@ export default function MajorManagement() {
                 placeholder="VD: 7480201, 7340301..."
                 value={form.ma_nganh}
                 onChange={(e) => setForm({ ...form, ma_nganh: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-mono font-bold"
               />
             </div>
 
@@ -381,12 +381,12 @@ export default function MajorManagement() {
                 placeholder="VD: Công nghệ Thông tin, Kế toán..."
                 value={form.ten_nganh}
                 onChange={(e) => setForm({ ...form, ten_nganh: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-medium"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Thời gian đào tạo (Số năm)
@@ -399,7 +399,7 @@ export default function MajorManagement() {
                 required
                 value={form.thoi_gian_dao_tao_nam}
                 onChange={(e) => setForm({ ...form, thoi_gian_dao_tao_nam: parseFloat(e.target.value) || 4 })}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none focus:border-indigo-500"
               />
             </div>
 
@@ -414,7 +414,7 @@ export default function MajorManagement() {
                 required
                 value={form.tong_tin_chi_yeu_cau}
                 onChange={(e) => setForm({ ...form, tong_tin_chi_yeu_cau: parseInt(e.target.value, 10) || 135 })}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold text-indigo-700"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none focus:border-indigo-500 font-bold text-indigo-700"
               />
             </div>
           </div>
@@ -432,7 +432,7 @@ export default function MajorManagement() {
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-slate-200">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
@@ -442,7 +442,7 @@ export default function MajorManagement() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-all cursor-pointer"
+              className="px-5 py-2 text-xs font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] rounded-xl shadow-md transition-all cursor-pointer"
             >
               {editingMajor ? 'Cập nhật Ngành' : 'Tạo Ngành Mới'}
             </button>
@@ -465,7 +465,7 @@ export default function MajorManagement() {
             Lưu ý: Nếu ngành đã có Khung CTĐT ban hành thì sẽ không được phép xóa để đảm bảo toàn vẹn dữ liệu.
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               onClick={() => setDeleteMajor(null)}
               className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"

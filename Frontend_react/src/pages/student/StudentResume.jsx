@@ -235,17 +235,17 @@ export default function StudentResume() {
       )}
 
       {/* Header Profile Summary Card */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-          <div className="relative">
+      <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-5">
+        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left min-w-0">
+          <div className="relative shrink-0">
             {basicInfo.avatar_url ? (
               <img
                 src={basicInfo.avatar_url}
                 alt={basicInfo.ho_ten}
-                className="w-20 h-20 rounded-2xl object-cover border-2 border-sky-500/20 shadow-md"
+                className="w-20 h-20 rounded-2xl object-cover border-2 border-[#1B4498]/20 shadow-md"
               />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-2xl shadow-md">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#1B4498] to-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-md">
                 {basicInfo.ho_ten?.charAt(0) || 'SV'}
               </div>
             )}
@@ -254,24 +254,24 @@ export default function StudentResume() {
             </span>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <h1 className="text-xl font-bold text-slate-900">{basicInfo.ho_ten || 'Trần Tiến Anh'}</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">
+              <h1 className="text-xl font-bold text-slate-900 break-words">{basicInfo.ho_ten || 'Trần Tiến Anh'}</h1>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#1B4498] border border-blue-200">
                 {basicInfo.ma_sv || '2310900005'}
               </span>
             </div>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
               Lớp: <span className="font-medium text-slate-700">{basicInfo.ma_lop || 'K23CNT1'}</span> •{' '}
               {basicInfo.ten_khoa || 'Khoa Công nghệ Thông tin'} • Niên khóa: {basicInfo.khoa_hoc || '2023 - 2027'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 w-full md:w-auto shrink-0">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition-all shadow-sm active:scale-95"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition-all shadow-sm active:scale-95 cursor-pointer"
           >
             <Printer className="w-4 h-4 text-slate-500" />
             <span>In Sơ yếu lý lịch</span>
@@ -279,7 +279,7 @@ export default function StudentResume() {
           <button
             onClick={handleSavePersonal}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-medium text-sm transition-all shadow-md shadow-sky-500/20 active:scale-95 disabled:opacity-50"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-medium text-sm transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             {saving ? (
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -301,13 +301,13 @@ export default function StudentResume() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-5 py-3.5 text-sm font-semibold whitespace-nowrap transition-all border-b-2 ${
+                className={`flex items-center gap-2 px-4 sm:px-5 py-3.5 min-h-[44px] text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border-b-2 cursor-pointer ${
                   isActive
-                    ? 'border-sky-500 text-sky-600 bg-sky-50/50'
+                    ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50'
                     : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50/70'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#1B4498]' : 'text-slate-400'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -316,8 +316,8 @@ export default function StudentResume() {
 
         {/* Tab 1: Thông tin cá nhân chi tiết (CẬP NHẬT HỒ SƠ) */}
         {activeTab === 'personal' && (
-          <div className="p-6 md:p-8 space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="p-4 sm:p-6 md:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap pb-4 border-b border-slate-100">
               <div>
                 <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide">
                   Thông tin cá nhân (CẬP NHẬT HỒ SƠ)
@@ -326,21 +326,21 @@ export default function StudentResume() {
                   Vui lòng kiểm tra và hoàn thiện chính xác các thông tin hộ tịch, căn cước và cư trú
                 </p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 font-medium border border-amber-200">
+              <span className="text-xs px-2.5 py-1.5 rounded-md bg-amber-50 text-amber-700 font-medium border border-amber-200">
                 Lưu ý: Thông tin CCCD sẽ dùng để cấp văn bằng tốt nghiệp
               </span>
             </div>
 
             <form onSubmit={handleSavePersonal} className="space-y-6">
               {/* Hàng 1: Mã SV, Họ tên, Ngày sinh, Giới tính */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Mã sinh viên</label>
                   <input
                     type="text"
                     disabled
                     value={basicInfo.ma_sv || '2310900005'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-sm cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-base sm:text-sm cursor-not-allowed"
                   />
                 </div>
                 <div>
@@ -349,7 +349,7 @@ export default function StudentResume() {
                     type="text"
                     disabled
                     value={basicInfo.ho_ten || 'Trần Tiến Anh'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-sm cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-base sm:text-sm cursor-not-allowed"
                   />
                 </div>
                 <div>
@@ -358,7 +358,7 @@ export default function StudentResume() {
                     type="text"
                     disabled
                     value={basicInfo.ngay_sinh ? basicInfo.ngay_sinh.substring(0, 10) : '20/12/2005'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-sm cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-base sm:text-sm cursor-not-allowed"
                   />
                 </div>
                 <div>
@@ -367,13 +367,13 @@ export default function StudentResume() {
                     type="text"
                     disabled
                     value={basicInfo.gioi_tinh || 'Nam'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-sm cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-base sm:text-sm cursor-not-allowed"
                   />
                 </div>
               </div>
 
               {/* Hàng 2: Nơi sinh, Quê quán, Quốc tịch, Dân tộc */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Nơi sinh</label>
                   <input
@@ -382,7 +382,7 @@ export default function StudentResume() {
                     value={formData.noi_sinh || ''}
                     onChange={handleInputChange}
                     placeholder="Tỉnh/Thành phố sinh"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -393,7 +393,7 @@ export default function StudentResume() {
                     value={formData.que_quan || ''}
                     onChange={handleInputChange}
                     placeholder="Xã/Huyện/Tỉnh nguyên quán"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -403,7 +403,7 @@ export default function StudentResume() {
                     name="quoc_tich"
                     value={formData.quoc_tich || 'Việt Nam'}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -413,13 +413,13 @@ export default function StudentResume() {
                     name="dan_toc"
                     value={formData.dan_toc || 'Kinh'}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Hàng 3: Tôn giáo, TP xuất thân, Ngày vào Đoàn, Ngày vào Đảng */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Tôn giáo</label>
                   <input
@@ -427,7 +427,7 @@ export default function StudentResume() {
                     name="ton_giao"
                     value={formData.ton_giao || 'Không'}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -438,7 +438,7 @@ export default function StudentResume() {
                     value={formData.thanh_phan_xuat_than || ''}
                     onChange={handleInputChange}
                     placeholder="VD: Học sinh, Nông dân, Cán bộ"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -448,7 +448,7 @@ export default function StudentResume() {
                     name="ngay_vao_doan"
                     value={formData.ngay_vao_doan || ''}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -458,13 +458,13 @@ export default function StudentResume() {
                     name="ngay_vao_dang"
                     value={formData.ngay_vao_dang || ''}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Hàng 4: Nơi thường trú, Xã/phường, Quận/huyện, Tỉnh/TP */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Nơi thường trú (Thôn/Xóm/Đường)</label>
                   <input
@@ -473,7 +473,7 @@ export default function StudentResume() {
                     value={formData.dia_chi_thuong_tru || ''}
                     onChange={handleInputChange}
                     placeholder="VD: Xóm 2, Thôn Mai Sơn"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -484,7 +484,7 @@ export default function StudentResume() {
                     value={formData.xa_phuong || ''}
                     onChange={handleInputChange}
                     placeholder="VD: Xã Gia Lạc"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -495,7 +495,7 @@ export default function StudentResume() {
                     value={formData.quan_huyen || ''}
                     onChange={handleInputChange}
                     placeholder="VD: Huyện Gia Viễn"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -506,13 +506,13 @@ export default function StudentResume() {
                     value={formData.tinh_thanh_pho || ''}
                     onChange={handleInputChange}
                     placeholder="VD: Tỉnh Ninh Bình"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Hàng 5: Đối tượng chính sách, trợ cấp, nhóm ĐT, ĐT nhà riêng */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Đối tượng CS</label>
                   <input
@@ -521,7 +521,7 @@ export default function StudentResume() {
                     value={formData.doi_tuong_chinh_sach || ''}
                     onChange={handleInputChange}
                     placeholder="Con thương binh, vùng sâu..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -532,7 +532,7 @@ export default function StudentResume() {
                     value={formData.doi_tuong_tro_cap || ''}
                     onChange={handleInputChange}
                     placeholder="Hộ nghèo, mồ côi..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -543,7 +543,7 @@ export default function StudentResume() {
                     value={formData.nhom_doi_tuong || ''}
                     onChange={handleInputChange}
                     placeholder="Ưu tiên 1, Ưu tiên 2..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -554,13 +554,13 @@ export default function StudentResume() {
                     value={formData.so_dien_thoai_gia_dinh || ''}
                     onChange={handleInputChange}
                     placeholder="0243..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Hàng 6: ĐT cá nhân, Email, Số CMND/CCCD, Địa chỉ báo tin */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">ĐT cá nhân (*)</label>
                   <input
@@ -569,7 +569,7 @@ export default function StudentResume() {
                     value={formData.so_dien_thoai_ca_nhan || ''}
                     onChange={handleInputChange}
                     placeholder="0345862097"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 font-medium text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 font-medium text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -578,7 +578,7 @@ export default function StudentResume() {
                     type="email"
                     disabled
                     value={basicInfo.email || 'tienanhtran755@gmail.com'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-base sm:text-sm cursor-not-allowed"
                   />
                 </div>
                 <div>
@@ -589,7 +589,7 @@ export default function StudentResume() {
                     value={formData.so_cmnd_cccd || ''}
                     onChange={handleInputChange}
                     placeholder="12 chữ số CCCD"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 font-medium text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 font-medium text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -600,7 +600,7 @@ export default function StudentResume() {
                     value={formData.dia_chi_bao_tin || ''}
                     onChange={handleInputChange}
                     placeholder="Người nhận và địa chỉ khi cần báo gấp"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                   />
                 </div>
               </div>
@@ -614,25 +614,25 @@ export default function StudentResume() {
                   value={formData.dia_chi_tam_tru_hien_nay || ''}
                   onChange={handleInputChange}
                   placeholder="Địa chỉ số nhà, ngõ ngách nơi sinh viên đang sinh sống học tập"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 text-slate-800 text-sm outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/10 text-slate-800 text-base sm:text-sm outline-none transition-all"
                 />
               </div>
 
               {/* Action Button Footer */}
-              <div className="pt-4 flex items-center justify-between border-t border-slate-100">
+              <div className="pt-4 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-medium text-sm transition-all shadow-md shadow-sky-500/20 active:scale-95"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium text-sm transition-all shadow-sm active:scale-95 cursor-pointer"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-4 h-4 text-[#1B4498]" />
                   <span>In Sơ yếu lý lịch</span>
                 </button>
 
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold text-sm transition-all shadow-md shadow-emerald-500/20 active:scale-95"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-semibold text-sm transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>{saving ? 'Đang lưu hồ sơ...' : 'Cập nhật Sơ yếu lý lịch'}</span>
@@ -681,7 +681,7 @@ export default function StudentResume() {
 
         {/* Tab 3: Giấy tờ nhập học */}
         {activeTab === 'documents' && (
-          <div className="p-6 md:p-8 space-y-6">
+          <div className="p-4 sm:p-6 md:p-8 space-y-6">
             <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide pb-4 border-b border-slate-100">
               Danh mục Giấy tờ Hồ sơ nhập học
             </h2>
@@ -695,17 +695,17 @@ export default function StudentResume() {
                 { name: 'Giấy chuyển sinh hoạt Đảng / Sổ Đoàn', status: 'Đã nộp', date: '20/09/2023', code: 'GT-06' },
                 { name: 'Giấy khám sức khỏe đầu khóa', status: 'Đạt chuẩn', date: '22/09/2023', code: 'GT-07' }
               ].map((doc, idx) => (
-                <div key={idx} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-xs">
+                <div key={idx} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1B4498] flex items-center justify-center font-bold text-xs shrink-0">
                       {idx + 1}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800">{doc.name}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-800 break-words">{doc.name}</p>
                       <p className="text-xs text-slate-400">Mã hồ sơ: {doc.code} • Ngày thu nhận: {doc.date}</p>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 flex items-center gap-1.5">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>{doc.status}</span>
                   </span>
@@ -717,8 +717,8 @@ export default function StudentResume() {
 
         {/* Tab 4: Quan hệ gia đình */}
         {activeTab === 'family' && (
-          <div className="p-6 md:p-8 space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="p-4 sm:p-6 md:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap pb-4 border-b border-slate-100">
               <div>
                 <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide">
                   Thông tin Quan hệ Gia đình / Thân nhân
@@ -741,7 +741,7 @@ export default function StudentResume() {
                   });
                   setShowFamilyModal(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-medium text-xs transition-all shadow-sm active:scale-95"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] w-full sm:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-medium text-xs transition-all shadow-sm active:scale-95 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Thêm thân nhân</span>
@@ -749,44 +749,48 @@ export default function StudentResume() {
             </div>
 
             {familyList.length === 0 ? (
-              <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+              <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200 px-4">
                 <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <p className="text-sm font-medium text-slate-600">Chưa có thông tin thân nhân nào được khai báo.</p>
                 <p className="text-xs text-slate-400 mt-1">Bấm nút "Thêm thân nhân" ở trên để bổ sung thông tin Bố, Mẹ hoặc Người giám hộ.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                 {familyList.map((f) => (
                   <div
                     key={f.id}
-                    className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-sky-300 transition-all shadow-sm relative group"
+                    className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 hover:border-blue-300 transition-all shadow-sm relative group"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] flex items-center justify-center font-bold text-sm shrink-0">
                           {f.moi_quan_he === 'Cha' ? 'Bố' : f.moi_quan_he === 'Me' ? 'Mẹ' : 'Hộ'}
                         </div>
-                        <div>
-                          <h3 className="font-bold text-slate-900 text-sm">{f.ho_ten}</h3>
-                          <span className="text-xs text-slate-500 font-medium">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 text-sm break-words">{f.ho_ten}</h3>
+                          <span className="text-xs text-slate-500 font-medium block">
                             Quan hệ: <strong>{f.moi_quan_he}</strong> {f.nam_sinh ? `• Sinh năm: ${f.nam_sinh}` : ''}
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
                         <button
+                          type="button"
                           onClick={() => {
                             setEditingFamilyId(f.id);
                             setFamilyForm(f);
                             setShowFamilyModal(true);
                           }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-[#1B4498] hover:bg-blue-50 cursor-pointer"
+                          title="Chỉnh sửa thân nhân"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteFamily(f.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Xóa thân nhân"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -795,14 +799,14 @@ export default function StudentResume() {
 
                     <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
                       <p className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>SĐT: <strong className="text-slate-800">{f.so_dien_thoai || 'Chưa cập nhật'}</strong></span>
                       </p>
                       <p><span className="text-slate-400">Nghề nghiệp:</span> {f.nghe_nghiep || 'Tự do'} {f.co_quan_lam_viec ? `(${f.co_quan_lam_viec})` : ''}</p>
                       {f.dia_chi_hien_nay && (
-                        <p className="flex items-center gap-2">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{f.dia_chi_hien_nay}</span>
+                        <p className="flex items-start gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                          <span className="break-words">{f.dia_chi_hien_nay}</span>
                         </p>
                       )}
                     </div>
@@ -884,107 +888,111 @@ export default function StudentResume() {
 
       {/* Modal Thêm/Sửa Thân nhân */}
       {showFamilyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-scale-up">
-            <h3 className="text-base font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100">
-              {editingFamilyId ? 'Chỉnh sửa thông tin thân nhân' : 'Thêm mới quan hệ gia đình'}
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
+            <div className="px-5 py-4 border-b border-slate-100 shrink-0">
+              <h3 className="text-base font-bold text-slate-900">
+                {editingFamilyId ? 'Chỉnh sửa thông tin thân nhân' : 'Thêm mới quan hệ gia đình'}
+              </h3>
+            </div>
 
-            <form onSubmit={handleSaveFamily} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mối quan hệ (*)</label>
-                  <select
-                    value={familyForm.moi_quan_he}
-                    onChange={(e) => setFamilyForm({ ...familyForm, moi_quan_he: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
-                  >
-                    <option value="Cha">Cha / Bố</option>
-                    <option value="Me">Mẹ</option>
-                    <option value="NguoiGiamHo">Người giám hộ</option>
-                    <option value="AnhChiEm">Anh / Chị / Em</option>
-                  </select>
+            <form onSubmit={handleSaveFamily} className="flex flex-col flex-1 min-h-0">
+              <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Mối quan hệ (*)</label>
+                    <select
+                      value={familyForm.moi_quan_he}
+                      onChange={(e) => setFamilyForm({ ...familyForm, moi_quan_he: e.target.value })}
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    >
+                      <option value="Cha">Cha / Bố</option>
+                      <option value="Me">Mẹ</option>
+                      <option value="NguoiGiamHo">Người giám hộ</option>
+                      <option value="AnhChiEm">Anh / Chị / Em</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Năm sinh</label>
+                    <input
+                      type="number"
+                      value={familyForm.nam_sinh || ''}
+                      onChange={(e) => setFamilyForm({ ...familyForm, nam_sinh: e.target.value })}
+                      placeholder="VD: 1975"
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Năm sinh</label>
-                  <input
-                    type="number"
-                    value={familyForm.nam_sinh || ''}
-                    onChange={(e) => setFamilyForm({ ...familyForm, nam_sinh: e.target.value })}
-                    placeholder="VD: 1975"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Họ và tên (*)</label>
-                <input
-                  type="text"
-                  required
-                  value={familyForm.ho_ten || ''}
-                  onChange={(e) => setFamilyForm({ ...familyForm, ho_ten: e.target.value })}
-                  placeholder="Họ và tên thân nhân"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (*)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Họ và tên (*)</label>
                   <input
                     type="text"
-                    value={familyForm.so_dien_thoai || ''}
-                    onChange={(e) => setFamilyForm({ ...familyForm, so_dien_thoai: e.target.value })}
-                    placeholder="0988..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
+                    required
+                    value={familyForm.ho_ten || ''}
+                    onChange={(e) => setFamilyForm({ ...familyForm, ho_ten: e.target.value })}
+                    placeholder="Họ và tên thân nhân"
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại (*)</label>
+                    <input
+                      type="text"
+                      value={familyForm.so_dien_thoai || ''}
+                      onChange={(e) => setFamilyForm({ ...familyForm, so_dien_thoai: e.target.value })}
+                      placeholder="0988..."
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Nghề nghiệp</label>
+                    <input
+                      type="text"
+                      value={familyForm.nghe_nghiep || ''}
+                      onChange={(e) => setFamilyForm({ ...familyForm, nghe_nghiep: e.target.value })}
+                      placeholder="VD: Kỹ sư, Giáo viên"
+                      className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Nghề nghiệp</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Cơ quan làm việc</label>
                   <input
                     type="text"
-                    value={familyForm.nghe_nghiep || ''}
-                    onChange={(e) => setFamilyForm({ ...familyForm, nghe_nghiep: e.target.value })}
-                    placeholder="VD: Kỹ sư, Giáo viên"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
+                    value={familyForm.co_quan_lam_viec || ''}
+                    onChange={(e) => setFamilyForm({ ...familyForm, co_quan_lam_viec: e.target.value })}
+                    placeholder="Tên công ty hoặc cơ quan công tác"
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Địa chỉ hiện nay</label>
+                  <input
+                    type="text"
+                    value={familyForm.dia_chi_hien_nay || ''}
+                    onChange={(e) => setFamilyForm({ ...familyForm, dia_chi_hien_nay: e.target.value })}
+                    placeholder="Số nhà, đường, thôn xóm, quận huyện, tỉnh"
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Cơ quan làm việc</label>
-                <input
-                  type="text"
-                  value={familyForm.co_quan_lam_viec || ''}
-                  onChange={(e) => setFamilyForm({ ...familyForm, co_quan_lam_viec: e.target.value })}
-                  placeholder="Tên công ty hoặc cơ quan công tác"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Địa chỉ hiện nay</label>
-                <input
-                  type="text"
-                  value={familyForm.dia_chi_hien_nay || ''}
-                  onChange={(e) => setFamilyForm({ ...familyForm, dia_chi_hien_nay: e.target.value })}
-                  placeholder="Số nhà, đường, thôn xóm, quận huyện, tỉnh"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="px-5 py-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowFamilyModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50"
+                  className="px-4 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-sm"
+                  className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   Lưu thân nhân
                 </button>

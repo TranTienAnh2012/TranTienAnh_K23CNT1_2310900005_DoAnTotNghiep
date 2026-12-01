@@ -23,7 +23,14 @@ const TuitionManagement = lazy(() => import('../pages/admin/tuition/TuitionManag
 const CourseManagement = lazy(() => import('../pages/admin/courses/CourseManagement'));
 const ScheduleManagement = lazy(() => import('../pages/admin/schedules/ScheduleManagement'));
 const ExamManagement = lazy(() => import('../pages/admin/exams/ExamManagement'));
+const AdminGradeManagement = lazy(() => import('../pages/admin/grades/AdminGradeManagement'));
 const LocationSettings = lazy(() => import('../pages/admin/settings/LocationSettings'));
+const NotificationManagement = lazy(() => import('../pages/admin/notifications/NotificationManagement'));
+const NotificationsPage = lazy(() => import('../pages/common/NotificationsPage'));
+const MarketingDashboard = lazy(() => import('../pages/admin/marketing/MarketingDashboard'));
+const TestimonialsManagement = lazy(() => import('../pages/admin/marketing/TestimonialsManagement'));
+const ConsultationLeadsManagement = lazy(() => import('../pages/admin/marketing/ConsultationLeadsManagement'));
+const AdminRagManagement = lazy(() => import('../pages/admin/rag/AdminRagManagement'));
 
 export const adminRoutes = (
   <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
@@ -52,7 +59,16 @@ export const adminRoutes = (
       <Route path="courses" element={<CourseManagement />} />
       <Route path="schedules" element={<ScheduleManagement />} />
       <Route path="exams" element={<ExamManagement />} />
+      <Route path="grades" element={<AdminGradeManagement />} />
       <Route path="location-settings" element={<LocationSettings />} />
+      <Route path="notifications" element={<NotificationManagement />} />
+      <Route path="notifications-inbox" element={<NotificationsPage />} />
+      <Route path="rag-ai" element={<AdminRagManagement />} />
+
+      {/* Truyền thông & Marketing */}
+      <Route path="marketing" element={<MarketingDashboard />} />
+      <Route path="marketing/testimonials" element={<TestimonialsManagement />} />
+      <Route path="marketing/consultations" element={<ConsultationLeadsManagement />} />
     </Route>
   </Route>
 );

@@ -31,5 +31,11 @@ export const facultyService = {
   replyFeedback: (id, data) => api.put(`/faculty/feedback/${id}/reply`, data),
 
   // 7. Theo dõi Học phí & Công nợ sinh viên trong Khoa
-  getFacultyTuition: (params) => api.get('/faculty/tuition', { params })
+  getFacultyTuition: (params) => api.get('/faculty/tuition', { params }),
+
+  // 8. Xét duyệt & Quản lý điểm số của Khoa
+  getFacultyGradeCourses: (params) => api.get('/faculty/grades/courses', { params }),
+  getCourseGradeDetails: (courseId) => api.get(`/faculty/grades/courses/${courseId}`),
+  approveCourseGrades: (courseId, data) => api.post(`/faculty/grades/courses/${courseId}/approve`, data),
+  rejectCourseGrades: (courseId, data) => api.post(`/faculty/grades/courses/${courseId}/reject`, data)
 };

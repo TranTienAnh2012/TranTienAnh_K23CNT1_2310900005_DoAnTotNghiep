@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="640" viewBox="0 0 1140 640">
+  <rect width="1140" height="640" fill="#ffffff" />
+  
+  <text x="28" y="23" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">WIREFRAME: DUYỆT ĐIỂM DANH &amp; QUẢN LÝ ĐIỂM GIẢNG VIÊN (SIDEBAR THU GỌN)</text>
+  
+    <rect x="28" y="36" width="900" height="580" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <rect x="28" y="36" width="900" height="32" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="29" y="58" width="898" height="10" fill="#e2e8f0" />
+    <line x1="28" y1="68" x2="928" y2="68" stroke="#94a3b8" stroke-width="1.2" />
+    <circle cx="46" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="62" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="78" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <rect x="104" y="43" width="748" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+    <text x="478.0" y="55" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">https://smartedu.ntu.edu.vn/teacher/attendance  -  TeacherLayout (Hỗ trợ Light/Dark Mode)</text>
+    
+
+  
+  <rect x="29" y="69" width="72" height="546" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+  
+    <rect x="46" y="80" width="36" height="36" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="48" y1="82" x2="80" y2="114" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="80" y1="82" x2="48" y2="114" stroke="#cbd5e1" stroke-width="1" />
+    
+    
+  <rect x="46" y="140" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="160" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">DB</text><rect x="46" y="184" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="204" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lịch</text><rect x="46" y="228" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="248" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">SV</text><rect x="46" y="272" width="36" height="32" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" /><text x="64" y="292" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">ĐD</text><rect x="46" y="316" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Điểm</text><rect x="46" y="360" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="380" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Thi</text><rect x="46" y="404" width="36" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="64" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">AI</text>
+  <circle cx="64" cy="584" r="14" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="64" y="588" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">GV</text>
+
+  
+  <rect x="101" y="69" width="826" height="50" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+  <circle cx="100" cy="94" r="10" fill="#ffffff" stroke="#64748b" stroke-width="1.3" />
+  <text x="100" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">&gt;</text>
+  <text x="120" y="98" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#334155">SmartEdu Management</text>
+  <rect x="274" y="83" width="78" height="22" rx="11" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="313" y="97" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Giảng viên</text>
+  <rect x="682" y="81" width="86" height="26" rx="13" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" />
+  <text x="725" y="97" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Sáng / Tối</text>
+  <rect x="780" y="81" width="30" height="26" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="790.5" y="89" width="9" height="8" rx="4" fill="none" stroke="#475569" stroke-width="1.3" /><line x1="789" y1="97.5" x2="801" y2="97.5" stroke="#475569" stroke-width="1.3" /><circle cx="795" cy="99.5" r="1.4" fill="#475569" />
+  <rect x="820" y="81" width="92" height="26" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+  <text x="866" y="97" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Tài khoản v</text>
+
+  
+  <rect x="101" y="119" width="826" height="496" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+
+  <text x="122" y="146" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">Duyệt Điểm Danh Buổi Học &amp; Theo Dõi Chuyên Cần</text>
+  <text x="122" y="162" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lớp học phần: Công nghệ Phần mềm (CNPM01)  •  Buổi 08 (30/11/2026)  •  Phòng A302</text>
+
+  <rect x="636" y="132" width="132" height="32" rx="8" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="702" y="152" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Quét Face AI lớp</text>
+  <rect x="778" y="132" width="128" height="32" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+  <text x="842" y="152" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Xuất Excel (.xlsx)</text>
+
+  
+  <rect x="122" y="178" width="784" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="134" y="188" width="150" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="144" y="206" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Học kỳ 1 (2026-2027) v</text>
+  <rect x="294" y="188" width="190" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="304" y="206" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">LHP: Công nghệ Phần mềm v</text>
+  <rect x="494" y="188" width="140" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="504" y="206" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Buổi 08 - 30/11 v</text>
+  <rect x="644" y="188" width="226" height="28" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <circle cx="655" cy="200" r="4.5" fill="none" stroke="#94a3b8" stroke-width="1.4" /><line x1="658.5" y1="203.5" x2="662.5" y2="207.5" stroke="#94a3b8" stroke-width="1.5" />
+  <text x="670" y="206" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Tìm theo Mã SV / Họ tên...</text>
+
+  
+  <rect x="122" y="238" width="784" height="326" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="123" y="239" width="782" height="32" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="138" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">STT</text>
+  <text x="174" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Mã SV</text>
+  <text x="258" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Họ và tên sinh viên</text>
+  <text x="426" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Ảnh Check-in</text>
+  <text x="514" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Face AI / GPS</text>
+  <text x="642" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Trạng thái duyệt (Override)</text>
+  <text x="830" y="259" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Ghi chú</text>
+
+  <line x1="122" y1="322" x2="906" y2="322" stroke="#e2e8f0" stroke-width="1" /><text x="142" y="302" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">01</text><text x="174" y="302" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">2310900005</text><text x="258" y="302" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Trần Tiến Anh</text>
+    <rect x="436" y="280" width="38" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="438" y1="282" x2="472" y2="312" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="472" y1="282" x2="438" y2="312" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="514" y="295" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Khớp 94.6%</text><text x="514" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GPS: 22m (OK)</text><rect x="638" y="285" width="54" height="22" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" /><text x="665" y="299" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Có mặt</text><rect x="696" y="285" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="720" y="299" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Muộn</text><rect x="748" y="285" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="772" y="299" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Vắng</text><rect x="812" y="286" width="78" height="20" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" /><line x1="122" y1="370" x2="906" y2="370" stroke="#e2e8f0" stroke-width="1" /><text x="142" y="350" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">02</text><text x="174" y="350" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">2310900012</text><text x="258" y="350" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Nguyễn Minh Quân</text>
+    <rect x="436" y="328" width="38" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="438" y1="330" x2="472" y2="360" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="472" y1="330" x2="438" y2="360" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="514" y="343" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Khớp 91.2%</text><text x="514" y="357" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GPS: 35m (OK)</text><rect x="638" y="333" width="54" height="22" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" /><text x="665" y="347" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Có mặt</text><rect x="696" y="333" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="720" y="347" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Muộn</text><rect x="748" y="333" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="772" y="347" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Vắng</text><rect x="812" y="334" width="78" height="20" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" /><line x1="122" y1="418" x2="906" y2="418" stroke="#e2e8f0" stroke-width="1" /><text x="142" y="398" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">03</text><text x="174" y="398" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">2310900019</text><text x="258" y="398" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Lê Thu Hà</text>
+    <rect x="436" y="376" width="38" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="438" y1="378" x2="472" y2="408" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="472" y1="378" x2="438" y2="408" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="514" y="391" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Khớp 88.5%</text><text x="514" y="405" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GPS: 41m (Trễ 12p)</text><rect x="638" y="381" width="54" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="665" y="395" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Có mặt</text><rect x="696" y="381" width="48" height="22" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" /><text x="720" y="395" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Muộn</text><rect x="748" y="381" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="772" y="395" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Vắng</text><rect x="812" y="382" width="78" height="20" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" /><line x1="122" y1="466" x2="906" y2="466" stroke="#e2e8f0" stroke-width="1" /><text x="142" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">04</text><text x="174" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">2310900024</text><text x="258" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Phạm Hoàng Nam</text>
+    <rect x="436" y="424" width="38" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="438" y1="426" x2="472" y2="456" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="472" y1="426" x2="438" y2="456" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="514" y="439" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Chưa check-in</text><text x="514" y="453" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">-</text><rect x="638" y="429" width="54" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="665" y="443" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Có mặt</text><rect x="696" y="429" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="720" y="443" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Muộn</text><rect x="748" y="429" width="48" height="22" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="772" y="443" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Vắng</text><rect x="812" y="430" width="78" height="20" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" /><line x1="122" y1="514" x2="906" y2="514" stroke="#e2e8f0" stroke-width="1" /><text x="142" y="494" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">05</text><text x="174" y="494" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">2310900031</text><text x="258" y="494" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Đỗ Khánh Linh</text>
+    <rect x="436" y="472" width="38" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="438" y1="474" x2="472" y2="504" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="472" y1="474" x2="438" y2="504" stroke="#cbd5e1" stroke-width="1" />
+    
+    <text x="514" y="487" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Khớp 93.1%</text><text x="514" y="501" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GPS: 18m (OK)</text><rect x="638" y="477" width="54" height="22" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" /><text x="665" y="491" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Có mặt</text><rect x="696" y="477" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="720" y="491" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Muộn</text><rect x="748" y="477" width="48" height="22" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" /><text x="772" y="491" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Vắng</text><rect x="812" y="478" width="78" height="20" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+
+  
+  <rect x="122" y="574" width="784" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="136" y="594" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Tổng sĩ số: 45 SV  |  Có mặt: 41  |  Đi muộn: 2  |  Vắng: 2 (Cảnh báo chuyên cần nếu vắng &gt; 20%)</text>
+  <rect x="786" y="578" width="112" height="24" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="842" y="594" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#f1f5f9">Lưu thay đổi</text>
+
+  
+  <line x1="934" y1="94" x2="952" y2="94" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="91" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Chuyển Sáng / Tối</text>
+  <text x="956" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Riêng phân hệ GV</text>
+
+  <line x1="934" y1="202" x2="952" y2="202" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="199" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Thanh bộ lọc đa cấp</text>
+  <text x="956" y="214" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Học kỳ → LHP → Buổi</text>
+
+  <line x1="934" y1="356" x2="952" y2="356" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="353" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Bằng chứng AI + GPS</text>
+  <text x="956" y="368" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Hỗ trợ Manual Override</text>
+
+  <line x1="934" y1="590" x2="952" y2="590" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="587" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Thống kê chuyên cần</text>
+  <text x="956" y="602" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Cập nhật &amp; Xuất Excel</text>
+</svg>

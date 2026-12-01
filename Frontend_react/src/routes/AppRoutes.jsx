@@ -1,6 +1,9 @@
-import React, { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import PageLoader from '../components/common/PageLoader';
+
+const NotFoundPage = lazy(() => import('../pages/common/NotFoundPage'));
+const UnauthorizedPage = lazy(() => import('../pages/common/UnauthorizedPage'));
 
 // Micro-module Routes
 import { publicRoutes } from './public.routes';
@@ -32,8 +35,9 @@ export default function AppRoutes() {
         {/* Phân hệ 6: Sinh viên (Student) */}
         {studentRoutes}
 
-        {/* Fallback route: Điều hướng về trang chủ */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Trang lỗi hệ thống chuẩn responsive */}
+        <Route path="/403" element={<UnauthorizedPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

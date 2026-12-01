@@ -147,33 +147,34 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden text-slate-800 flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-md max-h-[90vh] bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden text-slate-800 flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#0b2356] to-[#144893] text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
+        <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#0b2356] to-[#1B4498] text-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white border border-white/20 shrink-0">
               <ShieldCheck size={18} />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-bold tracking-tight">Đổi mật khẩu tài khoản</h3>
-              <p className="text-[11px] text-blue-200">Xác thực an toàn hai lớp qua Email</p>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold tracking-tight truncate">Đổi mật khẩu tài khoản</h3>
+              <p className="text-[11px] text-blue-200 truncate">Xác thực an toàn hai lớp qua Email</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition cursor-pointer"
+            aria-label="Đóng"
+            className="min-w-[40px] min-h-[40px] rounded-xl text-white/80 hover:text-white hover:bg-white/15 flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {/* Error Alert */}
           {error && (
-            <div className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs mb-4 animate-in fade-in">
+            <div className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs mb-4 animate-fade-in">
               <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-600" />
               <div className="leading-relaxed">{error}</div>
             </div>
@@ -202,7 +203,7 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Nhập mật khẩu hiện tại của bạn"
-                    className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#144893] focus:ring-2 focus:ring-[#144893]/15 transition"
+                    className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
                   />
                   <button
                     type="button"
@@ -291,7 +292,7 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Nhập mật khẩu mới"
-                    className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#144893] focus:ring-2 focus:ring-[#144893]/15 transition"
+                    className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
                   />
                   <button
                     type="button"
@@ -318,7 +319,7 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Nhập lại mật khẩu mới"
-                    className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#144893] focus:ring-2 focus:ring-[#144893]/15 transition"
+                    className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/15 transition"
                   />
                   <button
                     type="button"
@@ -362,7 +363,7 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
 
           {/* BƯỚC 3: THÀNH CÔNG */}
           {step === 3 && (
-            <div className="text-center py-6 animate-in zoom-in-95 duration-200">
+            <div className="text-center py-6 animate-fade-in">
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-3">
                 <CheckCircle2 size={36} />
               </div>

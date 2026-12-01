@@ -131,35 +131,40 @@ class FaceDetector:
 
                 return cropped, bbox, quality, img_bgr
 
-        # 2. Fallback: Haar Cascade
-        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-        face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
-        faces = face_cascade.detectMultiScale(
-            gray,
-            scaleFactor=1.1,
-            minNeighbors=4,
-            minSize=(settings.MIN_FACE_SIZE, settings.MIN_FACE_SIZE)
-        )
+        # 2. Fallback: Haar Cascade (nếu môi trường OpenCV có hỗ trợ CascadeClassifier)
+        if hasattr(cv2, 'CascadeClassifier') and hasattr(cv2, 'data') and hasattr(cv2.data, 'haarcascades'):
+            try:
+                gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+                cascade_path = getattr(cv2.data, 'haarcascades', '') + 'haarcascade_frontalface_default.xml'
+                face_cascade = cv2.CascadeClassifier(cascade_path)
+                faces = face_cascade.detectMultiScale(
+                    gray,
+                    scaleFactor=1.1,
+                    minNeighbors=4,
+                    minSize=(settings.MIN_FACE_SIZE, settings.MIN_FACE_SIZE)
+                )
 
-        if len(faces) > 0:
-            x, y, fw, fh = max(faces, key=lambda b: b[2] * b[3])
-            cropped = img_bgr[y:y+fh, x:x+fw]
-            bbox = {"x": int(x), "y": int(y), "width": int(fw), "height": int(fh), "confidence": 0.88}
-            norm_crop = cv2.resize(cropped, (160, 160))
-            gray_norm = cv2.cvtColor(norm_crop, cv2.COLOR_BGR2GRAY)
-            blur_score = float(cv2.Laplacian(gray_norm, cv2.CV_64F).var())
-            brightness = float(np.mean(gray_norm))
-            liveness = self.check_anti_spoofing(cropped)
+                if len(faces) > 0:
+                    x, y, fw, fh = max(faces, key=lambda b: b[2] * b[3])
+                    cropped = img_bgr[y:y+fh, x:x+fw]
+                    bbox = {"x": int(x), "y": int(y), "width": int(fw), "height": int(fh), "confidence": 0.88}
+                    norm_crop = cv2.resize(cropped, (160, 160))
+                    gray_norm = cv2.cvtColor(norm_crop, cv2.COLOR_BGR2GRAY)
+                    blur_score = float(cv2.Laplacian(gray_norm, cv2.CV_64F).var())
+                    brightness = float(np.mean(gray_norm))
+                    liveness = self.check_anti_spoofing(cropped)
 
-            quality = {
-                "blur_score": round(blur_score, 2),
-                "brightness": round(brightness, 2),
-                "face_count": len(faces),
-                "anti_spoofing": liveness
-            }
-            return cropped, bbox, quality, img_bgr
+                    quality = {
+                        "blur_score": round(blur_score, 2),
+                        "brightness": round(brightness, 2),
+                        "face_count": len(faces),
+                        "anti_spoofing": liveness
+                    }
+                    return cropped, bbox, quality, img_bgr
+            except Exception as e:
+                logger.warning(f"Haar cascade fallback error: {e}")
 
-        raise ValueError("Không tìm thấy khuôn mặt rõ nét trong ảnh. Vui lòng căn chỉnh mặt vào giữa camera.")
+        raise ValueError("Không tìm thấy khuôn mặt rõ nét trong ảnh. Vui lòng căn chỉnh mặt vào giữa camera và giữ đủ ánh sáng.")
 
     def detect_pose(self, image_bytes: bytes) -> dict:
         """

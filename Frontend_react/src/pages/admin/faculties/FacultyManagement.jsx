@@ -341,7 +341,7 @@ export default function FacultyManagement() {
   );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       {notice && (
         <Notification
           type={notice.type}
@@ -361,10 +361,10 @@ export default function FacultyManagement() {
         loading={loading}
         searchFields={['ten_khoa', 'ma_khoa', 'so_dien_thoai', 'truong_khoa', 'van_phong', 'email']}
         searchPlaceholder="Tìm kiếm khoa theo tên, mã, trưởng khoa, phòng làm việc..."
-        actionButton={
+        actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm hover:shadow"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1B4498] text-white font-semibold text-xs sm:text-sm hover:bg-[#15367A] active:scale-[0.99] transition-all shadow-sm cursor-pointer"
           >
             <Plus size={16} /> Thêm Khoa mới
           </button>
@@ -389,7 +389,7 @@ export default function FacultyManagement() {
                 placeholder="vd: CNTT"
                 value={form.ma_khoa}
                 onChange={(e) => setForm({ ...form, ma_khoa: e.target.value.toUpperCase() })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-mono"
               />
             </div>
             <div className="sm:col-span-2">
@@ -402,7 +402,7 @@ export default function FacultyManagement() {
                 placeholder="vd: Khoa Công nghệ Thông tin"
                 value={form.ten_khoa}
                 onChange={(e) => setForm({ ...form, ten_khoa: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-medium"
               />
             </div>
           </div>
@@ -417,7 +417,7 @@ export default function FacultyManagement() {
                 placeholder="vd: PGS.TS. Nguyễn Văn A"
                 value={form.truong_khoa}
                 onChange={(e) => setForm({ ...form, truong_khoa: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-medium"
               />
             </div>
             <div>
@@ -429,7 +429,7 @@ export default function FacultyManagement() {
                 placeholder="vd: P.305 - Nhà C"
                 value={form.van_phong}
                 onChange={(e) => setForm({ ...form, van_phong: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-medium"
               />
             </div>
           </div>
@@ -444,7 +444,7 @@ export default function FacultyManagement() {
                 placeholder="vd: fit@smartedu.edu.vn"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-medium"
               />
             </div>
             <div>
@@ -456,12 +456,12 @@ export default function FacultyManagement() {
                 placeholder="vd: 02438691234"
                 value={form.so_dien_thoai}
                 onChange={(e) => setForm({ ...form, so_dien_thoai: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all font-medium"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap justify-end gap-2.5 sm:gap-3 mt-4 pt-4 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(false)}
@@ -471,7 +471,7 @@ export default function FacultyManagement() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm hover:shadow"
+              className="px-5 py-2 rounded-xl bg-[#1B4498] text-white font-semibold text-sm hover:bg-[#15367A] transition-colors shadow-sm"
             >
               Tạo Khoa
             </button>

@@ -1,4 +1,10 @@
 const { pool } = require('../../config/db');
+const fcmService = require('../../services/fcmService');
+const {
+  syncExpiredSchedulesAndExams,
+  enrichSessionLifecycle
+} = require('../../services/scheduleLifecycleService');
+const { evaluateClassSessionWindow } = require('../../utils/scheduleTimeHelper');
 
 /**
  * Controller Quản lý Học phần & Buổi học (Admin)
@@ -8,22 +14,57 @@ const courseController = {
   // --- LỚP HỌC PHẦN ---
   async getAllCourses(req, res) {
     try {
-      const query = `
+      const { facultyId, classId, semesterId } = req.query;
+      let query = `
         SELECT 
           lhp.*, 
-          mh.ten_mon, mh.ma_mon, mh.so_tin_chi, mh.so_buoi_hoc,
+          mh.ten_mon, mh.ma_mon, mh.so_tin_chi, mh.so_buoi_hoc, mh.khoa_id,
+          k.ten_khoa, k.ma_khoa,
           hk.ten_hoc_ky, hk.nam_hoc,
           gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien,
           (SELECT COUNT(*) FROM buoi_hoc bh WHERE bh.lop_hoc_phan_id = lhp.id AND bh.is_deleted = FALSE) AS total_sessions,
-          (SELECT COUNT(*) FROM dang_ky_hoc_phan dkhp WHERE dkhp.lop_hoc_phan_id = lhp.id) AS total_enrolled_students
+          (SELECT COUNT(*) FROM dang_ky_hoc_phan dkhp WHERE dkhp.lop_hoc_phan_id = lhp.id) AS total_enrolled_students,
+          (
+            SELECT GROUP_CONCAT(DISTINCT sv.lop_id)
+            FROM dang_ky_hoc_phan dkhp3
+            JOIN sinh_vien sv ON dkhp3.sinh_vien_id = sv.id
+            WHERE dkhp3.lop_hoc_phan_id = lhp.id
+          ) AS enrolled_class_ids,
+          (
+            SELECT GROUP_CONCAT(DISTINCT l.ten_lop SEPARATOR ', ')
+            FROM dang_ky_hoc_phan dkhp2
+            JOIN sinh_vien sv2 ON dkhp2.sinh_vien_id = sv2.id
+            JOIN lop l ON sv2.lop_id = l.id
+            WHERE dkhp2.lop_hoc_phan_id = lhp.id
+          ) AS enrolled_class_names
         FROM lop_hoc_phan lhp
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
+        LEFT JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
-        LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         WHERE lhp.is_deleted = FALSE
-        ORDER BY lhp.id DESC
       `;
-      const [rows] = await pool.query(query);
+      const params = [];
+
+      if (facultyId && facultyId !== 'all') {
+        query += ' AND mh.khoa_id = ?';
+        params.push(facultyId);
+      }
+      if (semesterId && semesterId !== 'all') {
+        query += ' AND lhp.hoc_ky_id = ?';
+        params.push(semesterId);
+      }
+      if (classId && classId !== 'all') {
+        query += ` AND EXISTS (
+          SELECT 1 FROM dang_ky_hoc_phan dkhp_sub
+          JOIN sinh_vien sv_sub ON dkhp_sub.sinh_vien_id = sv_sub.id
+          WHERE dkhp_sub.lop_hoc_phan_id = lhp.id AND sv_sub.lop_id = ?
+        )`;
+        params.push(classId);
+      }
+
+      query += ' ORDER BY lhp.id DESC';
+      const [rows] = await pool.query(query, params);
       return res.status(200).json({ success: true, data: rows });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -73,31 +114,47 @@ const courseController = {
   },
 
   // --- BUỔI HỌC (SESSIONS) ---
-  // Lấy tất cả buổi học toàn hệ thống có lọc theo LHP hoặc Ngày
+  // Lấy tất cả buổi học toàn hệ thống có lọc theo LHP, Khoa, Lớp, Ngày hoặc Học kỳ
   async getAllSessions(req, res) {
     try {
-      const { courseId, date, semesterId } = req.query;
+      await syncExpiredSchedulesAndExams();
+      const { courseId, date, semesterId, facultyId, classId } = req.query;
       let query = `
         SELECT 
           bh.*,
           lhp.ma_lhp, lhp.ten_lhp,
-          mh.ten_mon, mh.ma_mon, mh.so_buoi_hoc,
+          mh.ten_mon, mh.ma_mon, mh.so_buoi_hoc, mh.khoa_id,
+          k.ten_khoa, k.ma_khoa,
           hk.ten_hoc_ky,
           gv.ho_ten AS ten_giang_vien,
           (SELECT COUNT(*) FROM dang_ky_hoc_phan dkhp WHERE dkhp.lop_hoc_phan_id = lhp.id) AS total_enrolled,
           (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Present') AS count_present,
           (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Late') AS count_late,
-          (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Absent') AS count_absent
+          (SELECT COUNT(*) FROM lich_su_diem_danh dd WHERE dd.buoi_hoc_id = bh.id AND dd.trang_thai = 'Absent') AS count_absent,
+          (
+            SELECT GROUP_CONCAT(DISTINCT sv.lop_id)
+            FROM dang_ky_hoc_phan dkhp3
+            JOIN sinh_vien sv ON dkhp3.sinh_vien_id = sv.id
+            WHERE dkhp3.lop_hoc_phan_id = lhp.id
+          ) AS enrolled_class_ids,
+          (
+            SELECT GROUP_CONCAT(DISTINCT l.ten_lop SEPARATOR ', ')
+            FROM dang_ky_hoc_phan dkhp2
+            JOIN sinh_vien sv2 ON dkhp2.sinh_vien_id = sv2.id
+            JOIN lop l ON sv2.lop_id = l.id
+            WHERE dkhp2.lop_hoc_phan_id = lhp.id
+          ) AS enrolled_class_names
         FROM buoi_hoc bh
         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
+        LEFT JOIN khoa k ON mh.khoa_id = k.id AND k.is_deleted = FALSE
         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
-        LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         WHERE bh.is_deleted = FALSE
       `;
       const params = [];
 
-      if (courseId) {
+      if (courseId && courseId !== 'all') {
         query += ' AND bh.lop_hoc_phan_id = ?';
         params.push(courseId);
       }
@@ -105,15 +162,31 @@ const courseController = {
         query += ' AND bh.ngay_hoc = ?';
         params.push(date);
       }
-      if (semesterId) {
+      if (semesterId && semesterId !== 'all') {
         query += ' AND lhp.hoc_ky_id = ?';
         params.push(semesterId);
+      }
+      if (facultyId && facultyId !== 'all') {
+        query += ' AND mh.khoa_id = ?';
+        params.push(facultyId);
+      }
+      if (classId && classId !== 'all') {
+        query += ` AND EXISTS (
+          SELECT 1 FROM dang_ky_hoc_phan dkhp_sub
+          JOIN sinh_vien sv_sub ON dkhp_sub.sinh_vien_id = sv_sub.id
+          WHERE dkhp_sub.lop_hoc_phan_id = lhp.id AND sv_sub.lop_id = ?
+        )`;
+        params.push(classId);
       }
 
       query += ' ORDER BY bh.ngay_hoc DESC, bh.ca_hoc ASC';
 
       const [rows] = await pool.query(query, params);
-      return res.status(200).json({ success: true, data: rows });
+      const now = new Date();
+      return res.status(200).json({
+        success: true,
+        data: rows.map((row) => enrichSessionLifecycle(row, now))
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -141,6 +214,52 @@ const courseController = {
 
   async createSession(req, res) {
     try {
+      // Hỗ trợ tạo hàng loạt nhiều buổi học cùng lúc (Batch/Weekly Multi-subject)
+      const rawSessions = Array.isArray(req.body)
+        ? req.body
+        : (Array.isArray(req.body?.sessions) ? req.body.sessions : null);
+
+      if (rawSessions && rawSessions.length > 0) {
+        let insertedIds = [];
+        for (const item of rawSessions) {
+          const { lop_hoc_phan_id, ngay_hoc, ca_hoc, phong_hoc, ghi_chu, gio_bat_dau, gio_ket_thuc } = item;
+          if (!lop_hoc_phan_id || !ngay_hoc || !ca_hoc || !phong_hoc) continue;
+
+          let formattedDate = ngay_hoc;
+          if (typeof ngay_hoc === 'string' && /^\d{4}-\d{2}-\d{2}/.test(ngay_hoc)) {
+            formattedDate = ngay_hoc.substring(0, 10);
+          } else {
+            const d = new Date(ngay_hoc);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            formattedDate = `${y}-${m}-${day}`;
+          }
+
+          let startTime = gio_bat_dau || '07:00:00';
+          let endTime = gio_ket_thuc || '09:15:00';
+          if (ca_hoc) {
+            const timeMatch = String(ca_hoc).match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+            if (timeMatch) {
+              startTime = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}:00`;
+              endTime = `${timeMatch[3].padStart(2, '0')}:${timeMatch[4]}:00`;
+            }
+          }
+
+          const [result] = await pool.execute(
+            'INSERT INTO buoi_hoc (lop_hoc_phan_id, ngay_hoc, ca_hoc, gio_bat_dau, gio_ket_thuc, phong_hoc, ghi_chu) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [lop_hoc_phan_id, formattedDate, String(ca_hoc), startTime, endTime, phong_hoc, ghi_chu || null]
+          );
+          insertedIds.push(result.insertId);
+        }
+
+        return res.status(201).json({
+          success: true,
+          message: `Thêm thành công ${insertedIds.length} buổi học vào lịch trình!`,
+          data: { insertedIds, count: insertedIds.length }
+        });
+      }
+
       const { lop_hoc_phan_id, ngay_hoc, ca_hoc, phong_hoc, ghi_chu, gio_bat_dau, gio_ket_thuc } = req.body;
       if (!lop_hoc_phan_id || !ngay_hoc || !ca_hoc || !phong_hoc) {
         return res.status(400).json({ success: false, message: 'Vui lòng nhập đủ lớp học phần, ngày học, ca học và phòng học.' });
@@ -239,6 +358,30 @@ const courseController = {
         ]
       );
 
+      // Tự động bắn thông báo FCM cho sinh viên trong lớp học phần khi có thay đổi lịch / phòng
+      try {
+        const [[sessionInfo]] = await pool.query(
+          `SELECT bh.lop_hoc_phan_id, lhp.ten_lhp, mh.ten_mon 
+           FROM buoi_hoc bh 
+           JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id 
+           JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id 
+           WHERE bh.id = ?`,
+          [id]
+        );
+        if (sessionInfo) {
+          fcmService.sendToClassCourse(sessionInfo.lop_hoc_phan_id, {
+            tieuDe: `🔄 Thay đổi lịch học môn ${sessionInfo.ten_mon || sessionInfo.ten_lhp}`,
+            noiDung: `Buổi học ngày ${formattedDate} (${ca_hoc}) đã cập nhật: Phòng học ${phong_hoc}. ${ghi_chu ? 'Ghi chú: ' + ghi_chu : ''}`,
+            loaiThongBao: 'SCHEDULE_CHANGE',
+            mucDoUuTien: 'URGENT',
+            duongDanDieuHuong: '/student/schedule',
+            duLieuPhu: { sessionId: id, courseId: sessionInfo.lop_hoc_phan_id }
+          });
+        }
+      } catch (errNoti) {
+        console.warn('FCM notify schedule change error:', errNoti.message);
+      }
+
       return res.status(200).json({ success: true, message: 'Cập nhật buổi học thành công!' });
     } catch (error) {
       return res.status(500).json({ success: false, message: 'Lỗi cập nhật buổi học: ' + error.message });
@@ -248,7 +391,39 @@ const courseController = {
   async deleteSession(req, res) {
     try {
       const { id } = req.params;
+
+      // Lấy thông tin buổi học trước khi xóa để bắn thông báo
+      let sessionInfo = null;
+      try {
+        const [[info]] = await pool.query(
+          `SELECT bh.lop_hoc_phan_id, bh.ngay_hoc, lhp.ten_lhp, mh.ten_mon 
+           FROM buoi_hoc bh 
+           JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id 
+           JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id 
+           WHERE bh.id = ?`,
+          [id]
+        );
+        sessionInfo = info;
+      } catch (e) {}
+
       await pool.execute('UPDATE buoi_hoc SET is_deleted = TRUE, is_active = FALSE WHERE id = ?', [id]);
+
+      // Tự động thông báo nghỉ học khẩn cấp cho sinh viên
+      if (sessionInfo) {
+        try {
+          fcmService.sendToClassCourse(sessionInfo.lop_hoc_phan_id, {
+            tieuDe: `🚨 THÔNG BÁO NGHỈ HỌC môn ${sessionInfo.ten_mon || sessionInfo.ten_lhp}`,
+            noiDung: `Buổi học ngày ${sessionInfo.ngay_hoc} được hủy/báo nghỉ. Vui lòng theo dõi lịch học bù cập nhật trên hệ thống.`,
+            loaiThongBao: 'SCHEDULE_CHANGE',
+            mucDoUuTien: 'URGENT',
+            duongDanDieuHuong: '/student/schedule',
+            duLieuPhu: { sessionId: id, courseId: sessionInfo.lop_hoc_phan_id }
+          });
+        } catch (errNoti) {
+          console.warn('FCM notify session cancelled error:', errNoti.message);
+        }
+      }
+
       return res.status(200).json({ success: true, message: 'Xóa buổi học thành công!' });
     } catch (error) {
       return res.status(500).json({ success: false, message: 'Lỗi xóa buổi học: ' + error.message });
@@ -258,10 +433,20 @@ const courseController = {
   async toggleSessionActive(req, res) {
     try {
       const { id } = req.params;
-      const [rows] = await pool.execute('SELECT is_active FROM buoi_hoc WHERE id = ?', [id]);
+      const [rows] = await pool.execute('SELECT is_active, ngay_hoc, ca_hoc FROM buoi_hoc WHERE id = ?', [id]);
       if (rows.length === 0) return res.status(404).json({ success: false, message: 'Buổi học không tồn tại.' });
 
       const newStatus = !rows[0].is_active;
+      if (newStatus) {
+        const w = evaluateClassSessionWindow(rows[0].ngay_hoc, rows[0].ca_hoc, new Date(), 15);
+        if (w.is_expired) {
+          return res.status(400).json({
+            success: false,
+            message: 'Buổi học này đã quá thời gian kết thúc thực tế (Đã hết giờ), không thể mở lại cổng điểm danh.'
+          });
+        }
+      }
+
       await pool.execute('UPDATE buoi_hoc SET is_active = ? WHERE id = ?', [newStatus, id]);
 
       return res.status(200).json({

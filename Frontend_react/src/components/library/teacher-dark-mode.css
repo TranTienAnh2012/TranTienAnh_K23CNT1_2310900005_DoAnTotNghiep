@@ -1,0 +1,127 @@
+/* ==============================================================================
+   TEACHER PORTAL DARK MODE STYLING (CHUYÊN BIỆT CHO PHÂN HỆ GIÁO VIÊN)
+   ============================================================================== */
+
+.teacher-layout-wrapper[data-theme="dark"] {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4) !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header h2 {
+  color: #f8fafc !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header .border-slate-200 {
+  border-color: #334155 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header button {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] header button:hover {
+  background-color: #273549 !important;
+  color: #ffffff !important;
+}
+
+/* Nội dung trang Dashboard & các trang của Giáo viên */
+.teacher-layout-wrapper[data-theme="dark"] main {
+  background-color: #0b1120 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .bg-white {
+  background-color: #151f32 !important;
+  border-color: #223249 !important;
+  color: #e2e8f0 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .bg-slate-50 {
+  background-color: #0f172a !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .text-slate-900,
+.teacher-layout-wrapper[data-theme="dark"] .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .text-slate-600,
+.teacher-layout-wrapper[data-theme="dark"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .border-slate-100,
+.teacher-layout-wrapper[data-theme="dark"] .border-slate-200 {
+  border-color: #23334d !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] .shadow-sm,
+.teacher-layout-wrapper[data-theme="dark"] .shadow-md,
+.teacher-layout-wrapper[data-theme="dark"] .shadow-lg {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] input,
+.teacher-layout-wrapper[data-theme="dark"] select,
+.teacher-layout-wrapper[data-theme="dark"] textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+/* Sidebar styling cho Giáo viên */
+.teacher-layout-wrapper[data-theme="dark"] aside {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] aside .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] aside .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.teacher-layout-wrapper[data-theme="dark"] aside .border-slate-100,
+.teacher-layout-wrapper[data-theme="dark"] aside .border-slate-200 {
+  border-color: #1e293b !important;
+}
+
+/* Modal and popups trong phân hệ giáo viên */
+.teacher-layout-wrapper[data-theme="dark"] .teacher-theme-modal {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}

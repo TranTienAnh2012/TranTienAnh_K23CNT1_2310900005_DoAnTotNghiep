@@ -41,12 +41,22 @@ export default function ExamManagement() {
   const [editExam, setEditExam] = useState(null);
   const [deleteExam, setDeleteExam] = useState(null);
 
+  const formatLocalYmd = (dateInput) => {
+    if (!dateInput) return '';
+    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateInput)) {
+      return dateInput.substring(0, 10);
+    }
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
   // Forms
   const [examForm, setExamForm] = useState({
     mon_hoc_id: '',
     hoc_ky_id: '',
     giang_vien_id: '',
-    ngay_thi: new Date().toISOString().split('T')[0],
+    ngay_thi: formatLocalYmd(new Date()),
     gio_bat_dau: '',
     gio_ket_thuc: '',
     phong_thi: ''
@@ -95,20 +105,24 @@ export default function ExamManagement() {
   };
 
   const getExamStatus = (exam) => {
-    if (!exam.ngay_thi) return { label: 'Chưa rõ', color: '#64748b', bg: '#f1f5f9' };
-    const dateStr = exam.ngay_thi.split('T')[0];
-    const startTimeStr = exam.gio_bat_dau || '00:00:00';
-    const endTimeStr = exam.gio_ket_thuc || '23:59:59';
-    const start = new Date(`${dateStr}T${startTimeStr}`);
-    const end = new Date(`${dateStr}T${endTimeStr}`);
+    if (exam.is_expired || exam.lifecycle_status === 'ENDED') {
+      return { label: 'Đã hết giờ thi', color: '#64748b', bg: '#f1f5f9', isExpired: true };
+    }
+    if (!exam.ngay_thi) return { label: 'Chưa rõ', color: '#64748b', bg: '#f1f5f9', isExpired: false };
+    const dateStr = formatLocalYmd(exam.ngay_thi);
+    const [yy, mm, dd] = dateStr.split('-').map(Number);
+    const [sh, sm] = String(exam.gio_bat_dau || '00:00').split(':').map(Number);
+    const [eh, em] = String(exam.gio_ket_thuc || '23:59').split(':').map(Number);
+    const start = new Date(yy, mm - 1, dd, sh || 0, sm || 0, 0);
+    const end = new Date(yy, mm - 1, dd, eh || 23, em || 59, 0);
     const now = new Date();
 
     if (now < start) {
-      return { label: 'Sắp diễn ra', color: '#2563eb', bg: '#eff6ff' };
+      return { label: 'Sắp diễn ra', color: '#2563eb', bg: '#eff6ff', isExpired: false };
     } else if (now >= start && now <= end) {
-      return { label: 'Đang thi', color: '#059669', bg: '#ecfdf5' };
+      return { label: 'Đang thi', color: '#059669', bg: '#ecfdf5', isExpired: false };
     } else {
-      return { label: 'Đã kết thúc', color: '#64748b', bg: '#f1f5f9' };
+      return { label: 'Đã hết giờ thi', color: '#64748b', bg: '#f1f5f9', isExpired: true };
     }
   };
 
@@ -276,27 +290,52 @@ export default function ExamManagement() {
     },
     {
       header: 'Cổng Check-In',
-      render: (row) => (
-        <button
-          onClick={() => handleToggleExamActive(row.id)}
-          style={{
-            border: 'none',
-            background: row.is_active ? '#ecfdf5' : '#fef2f2',
-            color: row.is_active ? '#059669' : '#dc2626',
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            cursor: 'pointer',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          {row.is_active ? <Unlock size={12} /> : <Lock size={12} />}
-          {row.is_active ? 'Đang mở' : 'Đã khóa'}
-        </button>
-      )
+      render: (row) => {
+        const st = getExamStatus(row);
+        if (st.isExpired) {
+          return (
+            <span
+              title="Ca thi đã hết giờ kết thúc thực tế"
+              style={{
+                background: '#f1f5f9',
+                color: '#64748b',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                border: '1px solid #cbd5e1'
+              }}
+            >
+              <Lock size={12} />
+              Đã đóng (Hết giờ)
+            </span>
+          );
+        }
+        return (
+          <button
+            onClick={() => handleToggleExamActive(row.id)}
+            style={{
+              border: 'none',
+              background: row.is_active ? '#ecfdf5' : '#fef2f2',
+              color: row.is_active ? '#059669' : '#dc2626',
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              cursor: 'pointer',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {row.is_active ? <Unlock size={12} /> : <Lock size={12} />}
+            {row.is_active ? 'Đang mở' : 'Đã khóa'}
+          </button>
+        );
+      }
     },
     {
       header: 'Thao tác',
@@ -404,25 +443,45 @@ export default function ExamManagement() {
           {item.checked_in_count || 0}/{item.total_candidates || 0} check-in
         </span>
 
-        <button
-          onClick={() => handleToggleExamActive(item.id)}
-          style={{
-            border: 'none',
-            background: item.is_active ? '#ecfdf5' : '#fef2f2',
-            color: item.is_active ? '#059669' : '#dc2626',
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            cursor: 'pointer',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          {item.is_active ? <Unlock size={12} /> : <Lock size={12} />}
-          {item.is_active ? 'Cổng mở' : 'Đã khóa'}
-        </button>
+        {getExamStatus(item).isExpired ? (
+          <span
+            style={{
+              background: '#f1f5f9',
+              color: '#64748b',
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              border: '1px solid #cbd5e1'
+            }}
+          >
+            <Lock size={12} />
+            Hết giờ
+          </span>
+        ) : (
+          <button
+            onClick={() => handleToggleExamActive(item.id)}
+            style={{
+              border: 'none',
+              background: item.is_active ? '#ecfdf5' : '#fef2f2',
+              color: item.is_active ? '#059669' : '#dc2626',
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              cursor: 'pointer',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {item.is_active ? <Unlock size={12} /> : <Lock size={12} />}
+            {item.is_active ? 'Cổng mở' : 'Đã khóa'}
+          </button>
+        )}
 
         <div style={{ display: 'flex', gap: '6px' }}>
           <button
@@ -584,7 +643,7 @@ export default function ExamManagement() {
   );
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto">
       {notice && (
         <Notification
           type={notice.type}
@@ -605,7 +664,7 @@ export default function ExamManagement() {
         actions={
           <button
             onClick={() => setIsExamModalOpen(true)}
-            className="inline-flex items-center gap-2 py-2 px-3.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
           >
             <Plus size={16} /> <span>Tạo Ca thi mới</span>
           </button>
@@ -614,47 +673,26 @@ export default function ExamManagement() {
 
       {/* Selected Exam Candidates Panel */}
       {selectedExam && (
-        <div style={{ marginTop: '32px', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <div className="mt-6 sm:mt-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: 700 }}>
+              <h3 className="m-0 text-base sm:text-lg text-slate-900 font-bold">
                 Thí sinh Ca thi: {selectedExam.ten_mon}
               </h3>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+              <p className="m-0 text-xs sm:text-sm text-slate-500">
                 Phòng: {selectedExam.phong_thi} • Ngày thi: {new Date(selectedExam.ngay_thi).toLocaleDateString('vi-VN')}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="flex flex-wrap gap-2.5">
               <button
                 onClick={() => setIsAssignModalOpen(true)}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: '#2563eb',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
+                className="px-4 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
                 <Plus size={15} /> Xếp Thí sinh
               </button>
               <button
                 onClick={() => setSelectedExam(null)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#475569',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer'
-                }}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
               >
                 Đóng
               </button>
@@ -724,7 +762,7 @@ export default function ExamManagement() {
               <select
                 value={examForm.mon_hoc_id}
                 onChange={(e) => setExamForm({ ...examForm, mon_hoc_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -741,7 +779,7 @@ export default function ExamManagement() {
               <select
                 value={examForm.hoc_ky_id}
                 onChange={(e) => setExamForm({ ...examForm, hoc_ky_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
               >
                 {semesters.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -762,7 +800,7 @@ export default function ExamManagement() {
                 required
                 value={examForm.ngay_thi}
                 onChange={(e) => setExamForm({ ...examForm, ngay_thi: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
               />
             </div>
 
@@ -776,7 +814,7 @@ export default function ExamManagement() {
                 placeholder="vd: P.Thi 401 - Nhà B1"
                 value={examForm.phong_thi}
                 onChange={(e) => setExamForm({ ...examForm, phong_thi: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
               />
             </div>
           </div>
@@ -788,7 +826,7 @@ export default function ExamManagement() {
             <select
               value={examForm.giang_vien_id}
               onChange={(e) => setExamForm({ ...examForm, giang_vien_id: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+              className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
             >
               <option value="">-- Chưa phân công giám thị --</option>
               {teachers.map((t) => (
@@ -810,7 +848,7 @@ export default function ExamManagement() {
                 placeholder="08:00:00"
                 value={examForm.gio_bat_dau}
                 onChange={(e) => setExamForm({ ...examForm, gio_bat_dau: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
               />
             </div>
 
@@ -824,12 +862,12 @@ export default function ExamManagement() {
                 placeholder="10:00:00"
                 value={examForm.gio_ket_thuc}
                 onChange={(e) => setExamForm({ ...examForm, gio_ket_thuc: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsExamModalOpen(false)}
@@ -853,15 +891,15 @@ export default function ExamManagement() {
         onClose={() => setIsAssignModalOpen(false)}
         title={`Xếp Thí sinh vào Ca thi: ${selectedExam?.ten_mon}`}
       >
-        <form onSubmit={handleAssignCandidate} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleAssignCandidate} className="flex flex-col gap-3.5">
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Chọn Sinh viên *
             </label>
             <select
               value={assignForm.sinh_vien_id}
               onChange={(e) => setAssignForm({ ...assignForm, sinh_vien_id: e.target.value })}
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             >
               {students.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -871,9 +909,9 @@ export default function ExamManagement() {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Số báo danh (SBD) *
               </label>
               <input
@@ -881,34 +919,34 @@ export default function ExamManagement() {
                 required
                 value={assignForm.so_bao_danh}
                 onChange={(e) => setAssignForm({ ...assignForm, so_bao_danh: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Vị trí ngồi thi
               </label>
               <input
                 type="text"
                 value={assignForm.vi_tri_ngoi}
                 onChange={(e) => setAssignForm({ ...assignForm, vi_tri_ngoi: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+          <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsAssignModalOpen(false)}
-              style={{ padding: '9px 18px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 600 }}
+              className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer font-semibold text-sm"
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+              className="px-5 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-sm cursor-pointer shadow-sm"
             >
               Xác nhận xếp chỗ
             </button>

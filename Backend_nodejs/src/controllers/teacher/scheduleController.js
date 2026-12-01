@@ -1,6 +1,10 @@
 const { pool } = require('../../config/db');
 const faceAiService = require('../../services/faceAiService');
 const sharedQueryService = require('../../services/sharedQueryService');
+const {
+  syncExpiredSchedulesAndExams,
+  enrichSessionLifecycle
+} = require('../../services/scheduleLifecycleService');
 
 /**
  * Controller Lịch giảng dạy & Hồ sơ của Giảng viên (Teacher)
@@ -64,7 +68,7 @@ const scheduleController = {
       // 2. Lưu face_embedding (JSON) vào bảng giang_vien (Không ghi đè avatar_url)
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(
-        `UPDATE giang_vien 
+        `UPDATE \`tk_khoa_&_giang_vien\` 
          SET face_embedding = ?, face_updated_at = NOW() 
          WHERE id = ?`,
         [embeddingJson, teacherId]
@@ -131,6 +135,7 @@ const scheduleController = {
   // Lấy lịch dạy theo tuần/ngày của giảng viên (Bảo mật nghiêm ngặt theo Khoa)
   async getMySchedule(req, res) {
     try {
+      await syncExpiredSchedulesAndExams();
       const teacherId = req.user.teacherProfile?.id;
       const khoaId = req.user.teacherProfile?.khoa_id;
       if (!teacherId) {
@@ -151,7 +156,7 @@ const scheduleController = {
         FROM buoi_hoc bh
         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
-        JOIN giang_vien gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+        JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         JOIN khoa k ON gv.khoa_id = k.id AND k.is_deleted = FALSE
         WHERE lhp.giang_vien_id = ? 
           AND (? IS NULL OR gv.khoa_id = ?)
@@ -170,9 +175,10 @@ const scheduleController = {
         facultyInfo = fRows[0] || null;
       }
 
+      const now = new Date();
       return res.status(200).json({ 
         success: true, 
-        data: rows,
+        data: rows.map((row) => enrichSessionLifecycle(row, now)),
         faculty: facultyInfo
       });
     } catch (error) {

@@ -23,9 +23,18 @@ router.post('/sessions/:sessionId/attendance/override', attendanceController.man
 router.post('/sessions/:sessionId/teacher-checkin', upload.single('frame'), attendanceController.teacherCheckin);
 router.post('/sessions/:sessionId/student-face-checkin', upload.single('frame'), attendanceController.studentAssistedCheckin);
 
-// 4. Giám sát ca thi
+// 4. Giám sát ca thi & Mở/Đóng cổng phòng thi
 router.get('/exams', examController.getExamList);
 router.get('/exams/:examId/supervision', examController.getExamSupervision);
+router.patch('/exams/:examId/toggle-active', examController.toggleExamGate);
 router.patch('/exams/:examId/candidates/status', examController.updateCandidateStatus);
+
+// 5. Quản lý & Nhập điểm học phần
+const gradeController = require('../../controllers/teacher/gradeController');
+router.get('/grades/courses', gradeController.getMyCourses);
+router.get('/grades/courses/:id', gradeController.getCourseGradeDetails);
+router.post('/grades/courses/:id/auto-attendance', gradeController.autoCalculateAttendance);
+router.post('/grades/courses/:id/save', gradeController.saveGrades);
+router.post('/grades/courses/:id/submit', gradeController.submitGrades);
 
 module.exports = router;

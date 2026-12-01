@@ -5,12 +5,12 @@ import EssentialInfoSection from '../../../components/layouts/landing/university
 
 export default function UniversityNewsPage() {
   return (
-    <div className="py-8 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
-        <nav className="flex items-center gap-2 text-xs text-gray-500 mb-4">
-          <Link to="/" className="hover:text-[#E85A2A]">Trang chủ</Link>
-          <span>/</span>
-          <span className="text-gray-800 font-semibold">Tin tức & Sự kiện NTU</span>
+    <div className="bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <Link to="/" className="hover:text-[#1B4498] transition-colors">Trang chủ</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900 font-semibold">Tin tức &amp; Sự kiện NTU</span>
         </nav>
       </div>
 

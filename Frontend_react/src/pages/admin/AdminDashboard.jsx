@@ -36,7 +36,8 @@ export default function AdminDashboard() {
     totalClasses: 0,
     todayCheckins: 0,
     facultyStats: [],
-    recentActivities: []
+    recentActivities: [],
+    gpsLocation: null
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -137,7 +138,7 @@ export default function AdminDashboard() {
       lightBg: 'bg-teal-50',
       textColor: 'text-teal-600',
       borderColor: 'border-teal-100',
-      link: '/admin/schedule'
+      link: '/admin/schedules'
     }
   ];
 
@@ -201,55 +202,52 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-300">
-      {/* 1. HERO TOP BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 md:p-8 text-white shadow-xl border border-slate-800">
-        <div className="absolute -right-16 -top-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in">
+      {/* 1. HERO TOP BANNER (Clean White Minimalist) */}
+      <div className="relative overflow-hidden rounded-2xl bg-white p-4 sm:p-6 md:p-7 border border-slate-200/90 shadow-sm">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-sky-300 backdrop-blur-md border border-white/10">
-                <Sparkles size={13} className="text-sky-400" />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-[#1B4498] border border-blue-200/80">
+                <Sparkles size={13} className="text-[#1B4498]" />
                 Hệ thống Quản trị Trung tâm
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Dịch vụ Sẵn sàng 100%
               </span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
               Bảng Điều Khiển Quản Trị Hệ Thống
             </h1>
-            <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs md:text-sm text-slate-500 leading-relaxed">
               Giám sát toàn diện học vụ SmartEdu, định danh sinh viên bằng sinh trắc học Face AI ArcFace 512 chiều và điều phối lớp học thông minh theo thời gian thực.
             </p>
           </div>
 
           {/* Quick Actions & Live Time */}
           <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
-            <div className="text-xs font-mono text-slate-300 flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
-              <Clock size={14} className="text-sky-400" />
+            <div className="text-xs font-mono text-slate-700 flex flex-wrap items-center gap-2 bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200">
+              <Clock size={14} className="text-[#1B4498]" />
               <span>{currentTime.toLocaleTimeString('vi-VN')}</span>
               <span className="opacity-40">|</span>
               <span>{currentTime.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => loadStats(true)}
                 disabled={refreshing}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-md transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 title="Làm mới dữ liệu"
               >
-                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                <RefreshCw size={13} className={refreshing ? 'animate-spin text-[#1B4498]' : ''} />
                 <span>Làm mới</span>
               </button>
               <Link
                 to="/admin/accounts"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-xs font-bold shadow-md shadow-sky-500/20 transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold shadow-sm transition"
               >
                 <UserPlus size={14} />
                 <span>Cấp tài khoản</span>
@@ -267,9 +265,9 @@ export default function AdminDashboard() {
             <Link
               key={i}
               to={c.link}
-              className="group bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-slate-300 transition-all duration-200 flex items-center justify-between"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex items-center justify-between gap-3"
             >
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   {c.title}
                 </span>
@@ -286,7 +284,7 @@ export default function AdminDashboard() {
               </div>
 
               <div
-                className={`w-12 h-12 rounded-2xl ${c.lightBg} ${c.textColor} flex items-center justify-center shrink-0 border ${c.borderColor} shadow-xs group-hover:scale-110 transition-transform`}
+                className={`w-12 h-12 rounded-2xl ${c.lightBg} ${c.textColor} flex items-center justify-center shrink-0 border ${c.borderColor} shadow-sm group-hover:scale-110 transition-transform`}
               >
                 <Icon size={24} />
               </div>
@@ -298,14 +296,14 @@ export default function AdminDashboard() {
       {/* 3. ROW 2: FACE AI READINESS & INFRASTRUCTURE HEALTH */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Face AI Readiness (7 Cols) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
                   <Camera size={18} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900">
                     Tình Trạng Kích Hoạt Sinh Trắc Học Face AI
                   </h3>
@@ -315,14 +313,14 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                 {facePercent}% Sẵn sàng
               </span>
             </div>
 
             {/* Progress Bar */}
             <div className="mt-5 space-y-2">
-              <div className="flex justify-between text-xs font-semibold">
+              <div className="flex flex-wrap justify-between gap-2 text-xs font-semibold">
                 <span className="text-slate-600">Sinh viên đã trích xuất mẫu khuôn mặt</span>
                 <span className="text-slate-900 font-bold">{stats.registeredFaces} / {stats.totalStudents} sinh viên</span>
               </div>
@@ -350,19 +348,23 @@ export default function AdminDashboard() {
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Hàng rào GPS</span>
-                <span className="text-xs font-bold text-sky-600 block">R = 100m</span>
-                <span className="text-[10px] text-slate-500 block">Cơ sở ĐH Nguyễn Trãi</span>
+                <span className="text-xs font-bold text-sky-600 block">
+                  R = {stats?.gpsLocation?.allowedRadius || 150}m
+                </span>
+                <span className="text-[10px] text-slate-500 block truncate" title={stats?.gpsLocation?.campusName || 'Cơ sở chính'}>
+                  {stats?.gpsLocation?.campusName || 'Cơ sở ĐH Nguyễn Trãi'}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-slate-500">
               Cần chụp bổ sung cho <strong>{Math.max(0, stats.totalStudents - stats.registeredFaces)}</strong> sinh viên chưa đăng ký.
             </span>
             <Link
               to="/admin/face-registration"
-              className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4498] hover:text-[#15367A] cursor-pointer shrink-0"
             >
               <span>Vào chụp mẫu Face AI</span>
               <ArrowRight size={13} />
@@ -371,67 +373,67 @@ export default function AdminDashboard() {
         </div>
 
         {/* Right: Infrastructure & Microservices Health (5 Cols) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
                   <Activity size={18} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900">
                     Trạng Thái Hạ Tầng Kỹ Thuật
                   </h3>
                   <p className="text-[11px] text-slate-400">Giám sát microservices & cơ sở dữ liệu</p>
                 </div>
               </div>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             </div>
 
             <div className="divide-y divide-slate-100 mt-2">
-              <div className="py-2.5 flex items-center justify-between">
+              <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Server size={14} className="text-blue-500" />
+                  <Server size={14} className="text-blue-500 shrink-0" />
                   <span className="text-xs font-medium text-slate-700">Core Node.js API (Port 5000)</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   Online
                 </span>
               </div>
 
-              <div className="py-2.5 flex items-center justify-between">
+              <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Cpu size={14} className="text-purple-500" />
+                  <Cpu size={14} className="text-purple-500 shrink-0" />
                   <span className="text-xs font-medium text-slate-700">AI Python Vision (Port 8000)</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   Sẵn sàng
                 </span>
               </div>
 
-              <div className="py-2.5 flex items-center justify-between">
+              <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Database size={14} className="text-amber-500" />
+                  <Database size={14} className="text-amber-500 shrink-0" />
                   <span className="text-xs font-medium text-slate-700">MySQL Database (Connection Pool)</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   10/10 Conn
                 </span>
               </div>
 
-              <div className="py-2.5 flex items-center justify-between">
+              <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <MapPin size={14} className="text-rose-500" />
+                  <MapPin size={14} className="text-rose-500 shrink-0" />
                   <span className="text-xs font-medium text-slate-700">GPS Geofencing Service</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
                   Hoạt động
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
             <span>Thời gian hoạt động: <strong>99.98%</strong></span>
             <span>Phiên bản: <strong>SmartEdu v2.4 LTS</strong></span>
           </div>
@@ -441,18 +443,18 @@ export default function AdminDashboard() {
       {/* 4. ROW 3: FACULTY DISTRIBUTION & RECENT CHECK-IN STREAM */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Faculty Breakdown (6 Cols) */}
-        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+        <div className="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 shrink-0">
                 <Building2 size={18} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900">Quy Mô Sinh Viên Theo Khoa Đào Tạo</h3>
                 <p className="text-[11px] text-slate-400">Phân bổ sinh viên và giảng viên trực thuộc</p>
               </div>
             </div>
-            <Link to="/admin/faculties" className="text-xs font-semibold text-sky-600 hover:text-sky-700">
+            <Link to="/admin/faculties" className="text-xs font-semibold text-[#1B4498] hover:text-[#15367A] shrink-0">
               Chi tiết →
             </Link>
           </div>
@@ -465,7 +467,7 @@ export default function AdminDashboard() {
                   : 0;
                 return (
                   <div key={f.id || idx} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                       <span className="font-semibold text-slate-800">{f.ten_khoa}</span>
                       <span className="text-slate-500 font-medium">
                         <strong>{f.total_students}</strong> SV ({percent}%) · <strong>{f.total_teachers}</strong> GV
@@ -473,7 +475,7 @@ export default function AdminDashboard() {
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                        className="h-full bg-[#1B4498] rounded-full transition-all duration-500"
                         style={{ width: `${Math.max(percent, 5)}%` }}
                       ></div>
                     </div>
@@ -489,19 +491,19 @@ export default function AdminDashboard() {
         </div>
 
         {/* Live Attendance Activity Feed (6 Cols) */}
-        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100 shrink-0">
                   <CheckCircle2 size={18} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900">Lịch Sử Điểm Danh Gần Đây</h3>
                   <p className="text-[11px] text-slate-400">Xác thực Face AI và điểm danh thủ công</p>
                 </div>
               </div>
-              <Link to="/admin/schedule" className="text-xs font-semibold text-sky-600 hover:text-sky-700">
+              <Link to="/admin/schedules" className="text-xs font-semibold text-[#1B4498] hover:text-[#15367A] shrink-0">
                 Lịch trình →
               </Link>
             </div>
@@ -509,8 +511,8 @@ export default function AdminDashboard() {
             <div className="divide-y divide-slate-100">
               {stats.recentActivities && stats.recentActivities.length > 0 ? (
                 stats.recentActivities.map((act) => (
-                  <div key={act.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                    <div className="min-w-0">
+                  <div key={act.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-slate-900 truncate">
                         {act.ten_sinh_vien} <span className="font-mono text-slate-400 font-normal">({act.ma_sv})</span>
                       </div>
@@ -519,7 +521,7 @@ export default function AdminDashboard() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                         {act.phuong_thuc === 'FaceAI' ? 'Face AI' : 'Thủ công'}
                       </span>
@@ -538,7 +540,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="mt-3 pt-3 border-t border-slate-100 text-right">
-            <Link to="/admin/schedule" className="text-xs font-bold text-sky-600 hover:text-sky-700">
+            <Link to="/admin/schedules" className="text-xs font-bold text-[#1B4498] hover:text-[#15367A]">
               Xem toàn bộ nhật ký điểm danh →
             </Link>
           </div>
@@ -548,7 +550,7 @@ export default function AdminDashboard() {
       {/* 5. QUICK NAVIGATION HUB */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-          <Layers size={15} className="text-sky-600" />
+          <Layers size={15} className="text-[#1B4498]" />
           <span>Trung Tâm Phím Tắt Quản Trị Nghiệp Vụ</span>
         </h2>
 
@@ -559,14 +561,14 @@ export default function AdminDashboard() {
               <Link
                 key={idx}
                 to={nav.link}
-                className="group bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-sky-300 hover:shadow-md transition-all flex items-start gap-3.5"
+                className="group bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-blue-300 hover:shadow-md transition-all flex items-start gap-3.5"
               >
-                <div className={`w-10 h-10 rounded-xl ${nav.color} text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
+                <div className={`w-10 h-10 rounded-xl ${nav.color} text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform`}>
                   <Icon size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-sky-600 transition-colors truncate">
+                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors truncate">
                       {nav.title}
                     </h4>
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">

@@ -83,10 +83,25 @@ async def verify_face(
             message=msg
         )
     except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
+        logger.warning(f"Verify-face kiểm tra không thành công: {ve}")
+        return VerifyFaceResponse(
+            success=False,
+            is_match=False,
+            similarity_score=0.0,
+            threshold=threshold,
+            checkin_embedding=None,
+            message=str(ve)
+        )
     except Exception as e:
         logger.error(f"Lỗi verify-face: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Lỗi xử lý xác thực khuôn mặt: {str(e)}")
+        return VerifyFaceResponse(
+            success=False,
+            is_match=False,
+            similarity_score=0.0,
+            threshold=threshold,
+            checkin_embedding=None,
+            message=f"Lỗi xử lý xác thực khuôn mặt: {str(e)}"
+        )
 
 @router.post("/detect-pose")
 @router.post("/face/detect-pose")

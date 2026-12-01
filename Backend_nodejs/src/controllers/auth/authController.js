@@ -57,9 +57,9 @@ const authController = {
           sv.id AS sv_id, sv.ma_sv, sv.email AS sv_email,
           qlk.id AS qlk_id, qlk.ma_can_bo, qlk.email AS qlk_email
         FROM users u
-        LEFT JOIN giang_vien gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
         LEFT JOIN sinh_vien sv ON u.id = sv.user_id AND sv.is_deleted = FALSE
-        LEFT JOIN quan_ly_khoa qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
         WHERE (
           LOWER(u.username) = LOWER(?)
           OR LOWER(gv.email) = LOWER(?)
@@ -196,7 +196,7 @@ const authController = {
         const [teachers] = await pool.query(`
           SELECT gv.id, gv.user_id, gv.ma_gv AS user_code, gv.ho_ten, gv.email, gv.avatar_url, gv.face_embedding,
                  u.username, u.role, u.is_active, k.ten_khoa AS extra_info
-          FROM giang_vien gv
+          FROM \`tk_khoa_&_giang_vien\` gv
           JOIN users u ON u.id = gv.user_id
           LEFT JOIN khoa k ON k.id = gv.khoa_id
           WHERE (gv.ma_gv = ? OR gv.email = ? OR u.username = ?)
@@ -212,7 +212,7 @@ const authController = {
           const [managers] = await pool.query(`
             SELECT qk.id, qk.user_id, qk.ma_can_bo AS user_code, qk.ho_ten, qk.email, qk.avatar_url, qk.face_embedding,
                    u.username, u.role, u.is_active, k.ten_khoa AS extra_info
-            FROM quan_ly_khoa qk
+            FROM \`tk_khoa_&_giang_vien\` qk
             JOIN users u ON u.id = qk.user_id
             LEFT JOIN khoa k ON k.id = qk.khoa_id
             WHERE (qk.ma_can_bo = ? OR qk.email = ? OR u.username = ?)
@@ -353,7 +353,7 @@ const authController = {
         const [gvList] = await pool.query(`
           SELECT gv.id AS profile_id, gv.user_id, gv.ma_gv AS user_code, gv.ho_ten, gv.email, gv.avatar_url, gv.face_embedding,
                  u.username, u.role, u.is_active, k.ten_khoa
-          FROM giang_vien gv
+          FROM \`tk_khoa_&_giang_vien\` gv
           JOIN users u ON u.id = gv.user_id
           LEFT JOIN khoa k ON k.id = gv.khoa_id
           WHERE (gv.ma_gv = ? OR gv.email = ? OR u.username = ?)
@@ -363,7 +363,7 @@ const authController = {
         const [qkList] = await pool.query(`
           SELECT qk.id AS profile_id, qk.user_id, qk.ma_can_bo AS user_code, qk.ho_ten, qk.email, qk.avatar_url, qk.face_embedding,
                  u.username, u.role, u.is_active, k.ten_khoa
-          FROM quan_ly_khoa qk
+          FROM \`tk_khoa_&_giang_vien\` qk
           JOIN users u ON u.id = qk.user_id
           LEFT JOIN khoa k ON k.id = qk.khoa_id
           WHERE (qk.ma_can_bo = ? OR qk.email = ? OR u.username = ?)
@@ -392,7 +392,7 @@ const authController = {
         const [giangVienRows] = await pool.query(`
           SELECT gv.id AS profile_id, gv.user_id, gv.ma_gv AS user_code, gv.ho_ten, gv.email, gv.avatar_url, gv.face_embedding,
                  u.username, u.role, u.is_active, k.ten_khoa
-          FROM giang_vien gv
+          FROM \`tk_khoa_&_giang_vien\` gv
           JOIN users u ON u.id = gv.user_id
           LEFT JOIN khoa k ON k.id = gv.khoa_id
           WHERE gv.face_embedding IS NOT NULL AND gv.is_deleted = FALSE AND u.is_deleted = FALSE
@@ -401,7 +401,7 @@ const authController = {
         const [quanLyKhoaRows] = await pool.query(`
           SELECT qk.id AS profile_id, qk.user_id, qk.ma_can_bo AS user_code, qk.ho_ten, qk.email, qk.avatar_url, qk.face_embedding,
                  u.username, u.role, u.is_active, k.ten_khoa
-          FROM quan_ly_khoa qk
+          FROM \`tk_khoa_&_giang_vien\` qk
           JOIN users u ON u.id = qk.user_id
           LEFT JOIN khoa k ON k.id = qk.khoa_id
           WHERE qk.face_embedding IS NOT NULL AND qk.is_deleted = FALSE AND u.is_deleted = FALSE
@@ -612,9 +612,9 @@ const authController = {
           sv.id AS sv_id, sv.ho_ten AS sv_name, sv.email AS sv_email,
           qlk.id AS qlk_id, qlk.ho_ten AS qlk_name, qlk.email AS qlk_email
         FROM users u
-        LEFT JOIN giang_vien gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
         LEFT JOIN sinh_vien sv ON u.id = sv.user_id AND sv.is_deleted = FALSE
-        LEFT JOIN quan_ly_khoa qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
         WHERE (
           LOWER(u.username) = LOWER(?)
           OR LOWER(gv.email) = LOWER(?)
@@ -675,23 +675,16 @@ const authController = {
         });
       }
 
-      // Vô hiệu hóa các OTP cũ của action này
-      await pool.execute(
-        `UPDATE password_reset_otps 
-         SET is_used = TRUE 
-         WHERE user_id = ? AND action_type = 'FORGOT_PASSWORD' AND is_used = FALSE`,
-        [user.id]
-      );
-
-      // Tạo OTP mới
+      // Tạo OTP mới và lưu trực tiếp vào bảng users
       const otpCode = emailService.generateOtp();
       const expireMinutes = config.RESET_PASSWORD_EXPIRES_MINUTES || 15;
       const expiresAt = new Date(Date.now() + expireMinutes * 60 * 1000);
 
       await pool.execute(
-        `INSERT INTO password_reset_otps (user_id, email, otp_code, action_type, expires_at)
-         VALUES (?, ?, ?, 'FORGOT_PASSWORD', ?)`,
-        [user.id, email, otpCode, expiresAt]
+        `UPDATE users 
+         SET reset_otp = ?, reset_otp_expires_at = ?, reset_otp_action = 'FORGOT_PASSWORD', reset_token = NULL 
+         WHERE id = ?`,
+        [otpCode, expiresAt, user.id]
       );
 
       // Gửi email OTP
@@ -739,14 +732,13 @@ const authController = {
       const cleanOtp = String(otpCode).replace(/\s+/g, '');
 
       const [otps] = await pool.execute(
-        `SELECT id, user_id, email, otp_code, expires_at 
-         FROM password_reset_otps 
-         WHERE user_id = ? 
-           AND otp_code = ? 
-           AND action_type = 'FORGOT_PASSWORD' 
-           AND is_used = FALSE 
-           AND expires_at > NOW() 
-         ORDER BY id DESC LIMIT 1`,
+        `SELECT id, reset_otp, reset_otp_expires_at 
+         FROM users 
+         WHERE id = ? 
+           AND reset_otp = ? 
+           AND reset_otp_action = 'FORGOT_PASSWORD' 
+           AND reset_otp_expires_at > NOW() 
+         LIMIT 1`,
         [userId, cleanOtp]
       );
 
@@ -757,15 +749,14 @@ const authController = {
         });
       }
 
-      const otpRecord = otps[0];
       const resetToken = crypto.randomBytes(32).toString('hex');
 
-      // Đánh dấu bản ghi đã xác thực OTP thành công và lưu resetToken
+      // Đánh dấu bản ghi đã xác thực OTP thành công và lưu resetToken vào users
       await pool.execute(
-        `UPDATE password_reset_otps 
-         SET is_verified = TRUE, reset_token = ? 
+        `UPDATE users 
+         SET reset_token = ? 
          WHERE id = ?`,
-        [resetToken, otpRecord.id]
+        [resetToken, userId]
       );
 
       return res.status(200).json({
@@ -813,40 +804,34 @@ const authController = {
         });
       }
 
-      // Kiểm tra resetToken hợp lệ và chưa dùng
-      const [otps] = await pool.execute(
-        `SELECT id, user_id, expires_at 
-         FROM password_reset_otps 
+      // Kiểm tra resetToken hợp lệ trong bảng users
+      const [users] = await pool.execute(
+        `SELECT id 
+         FROM users 
          WHERE reset_token = ? 
-           AND action_type = 'FORGOT_PASSWORD' 
-           AND is_verified = TRUE 
-           AND is_used = FALSE 
-           AND expires_at > NOW() 
+           AND reset_otp_action = 'FORGOT_PASSWORD' 
+           AND reset_otp_expires_at > NOW() 
          LIMIT 1`,
         [resetToken]
       );
 
-      if (otps.length === 0) {
+      if (users.length === 0) {
         return res.status(400).json({
           success: false,
           message: 'Phiên đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng thực hiện lại từ đầu.'
         });
       }
 
-      const otpRecord = otps[0];
+      const userRecord = users[0];
       const salt = await bcrypt.genSalt(10);
       const newHash = await bcrypt.hash(newPassword, salt);
 
-      // Cập nhật mật khẩu mới vào users
+      // Cập nhật mật khẩu mới vào users và xóa sạch token OTP
       await pool.execute(
-        `UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?`,
-        [newHash, otpRecord.user_id]
-      );
-
-      // Đánh dấu OTP đã sử dụng xong
-      await pool.execute(
-        `UPDATE password_reset_otps SET is_used = TRUE WHERE id = ?`,
-        [otpRecord.id]
+        `UPDATE users 
+         SET password_hash = ?, reset_otp = NULL, reset_otp_expires_at = NULL, reset_token = NULL, reset_otp_action = NULL, updated_at = NOW() 
+         WHERE id = ?`,
+        [newHash, userRecord.id]
       );
 
       return res.status(200).json({
@@ -886,9 +871,9 @@ const authController = {
           sv.ho_ten AS sv_name, sv.email AS sv_email,
           qlk.ho_ten AS qlk_name, qlk.email AS qlk_email
         FROM users u
-        LEFT JOIN giang_vien gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
         LEFT JOIN sinh_vien sv ON u.id = sv.user_id AND sv.is_deleted = FALSE
-        LEFT JOIN quan_ly_khoa qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
         WHERE u.id = ? AND u.is_deleted = FALSE
         LIMIT 1`,
         [userId]
@@ -940,23 +925,16 @@ const authController = {
         });
       }
 
-      // Vô hiệu hóa OTP cũ của action này
-      await pool.execute(
-        `UPDATE password_reset_otps 
-         SET is_used = TRUE 
-         WHERE user_id = ? AND action_type = 'CHANGE_PASSWORD' AND is_used = FALSE`,
-        [userId]
-      );
-
-      // Tạo OTP mới
+      // Tạo OTP mới và lưu trực tiếp vào bảng users
       const otpCode = emailService.generateOtp();
       const expireMinutes = config.EMAIL_VERIFY_EXPIRES_MINUTES || 15;
       const expiresAt = new Date(Date.now() + expireMinutes * 60 * 1000);
 
       await pool.execute(
-        `INSERT INTO password_reset_otps (user_id, email, otp_code, action_type, expires_at)
-         VALUES (?, ?, ?, 'CHANGE_PASSWORD', ?)`,
-        [userId, email, otpCode, expiresAt]
+        `UPDATE users 
+         SET reset_otp = ?, reset_otp_expires_at = ?, reset_otp_action = 'CHANGE_PASSWORD' 
+         WHERE id = ?`,
+        [otpCode, expiresAt, userId]
       );
 
       const emailResult = await emailService.sendOtpEmail({
@@ -1017,39 +995,33 @@ const authController = {
 
       const cleanOtp = String(otpCode).replace(/\s+/g, '');
 
-      // Kiểm tra OTP hợp lệ
-      const [otps] = await pool.execute(
-        `SELECT id FROM password_reset_otps 
-         WHERE user_id = ? 
-           AND otp_code = ? 
-           AND action_type = 'CHANGE_PASSWORD' 
-           AND is_used = FALSE 
-           AND expires_at > NOW() 
-         ORDER BY id DESC LIMIT 1`,
+      // Kiểm tra OTP hợp lệ trong bảng users
+      const [users] = await pool.execute(
+        `SELECT id FROM users 
+         WHERE id = ? 
+           AND reset_otp = ? 
+           AND reset_otp_action = 'CHANGE_PASSWORD' 
+           AND reset_otp_expires_at > NOW() 
+         LIMIT 1`,
         [userId, cleanOtp]
       );
 
-      if (otps.length === 0) {
+      if (users.length === 0) {
         return res.status(400).json({
           success: false,
           message: 'Mã OTP không chính xác hoặc đã hết thời gian hiệu lực (15 phút).'
         });
       }
 
-      const otpRecord = otps[0];
       const salt = await bcrypt.genSalt(10);
       const newHash = await bcrypt.hash(newPassword, salt);
 
-      // Cập nhật mật khẩu trong users
+      // Cập nhật mật khẩu trong users và xóa OTP
       await pool.execute(
-        `UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?`,
+        `UPDATE users 
+         SET password_hash = ?, reset_otp = NULL, reset_otp_expires_at = NULL, reset_otp_action = NULL, updated_at = NOW() 
+         WHERE id = ?`,
         [newHash, userId]
-      );
-
-      // Đánh dấu OTP đã dùng
-      await pool.execute(
-        `UPDATE password_reset_otps SET is_used = TRUE WHERE id = ?`,
-        [otpRecord.id]
       );
 
       return res.status(200).json({

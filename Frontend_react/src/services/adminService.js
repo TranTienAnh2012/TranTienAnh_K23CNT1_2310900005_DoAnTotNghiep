@@ -107,6 +107,39 @@ export const adminService = {
 
   // Cấu hình Vị trí GPS & Điểm danh
   getLocationSettings: () => api.get('/admin/location-settings'),
-  updateLocationSettings: (data) => api.put('/admin/location-settings', data)
+  updateLocationSettings: (data) => api.put('/admin/location-settings', data),
+
+  // Quản lý Truyền thông & Marketing
+  getMarketingStats: () => api.get('/admin/marketing/stats'),
+  getTestimonials: () => api.get('/admin/marketing/testimonials'),
+  createTestimonial: (data) =>
+    api.post(
+      '/admin/marketing/testimonials',
+      data,
+      data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
+    ),
+  updateTestimonial: (id, data) =>
+    api.put(
+      `/admin/marketing/testimonials/${id}`,
+      data,
+      data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
+    ),
+  toggleTestimonial: (id) => api.patch(`/admin/marketing/testimonials/${id}/toggle`),
+  deleteTestimonial: (id) => api.delete(`/admin/marketing/testimonials/${id}`),
+  getLeads: (params) => api.get('/admin/marketing/leads', { params }),
+  createLead: (data) => api.post('/admin/marketing/leads', data),
+  updateLead: (id, data) => api.put(`/admin/marketing/leads/${id}`, data),
+  deleteLead: (id) => api.delete(`/admin/marketing/leads/${id}`),
+
+  // Public Marketing APIs (Trang chủ & Form tuyển sinh)
+  getPublicTestimonials: () => api.get('/public/testimonials'),
+  submitConsultation: (data) => api.post('/public/consultations', data),
+
+  // Quản lý Bảng điểm & Khóa sổ (Phòng Đào Tạo)
+  getAllGradeCourses: (params) => api.get('/admin/grades/courses', { params }),
+  updateCourseWeights: (courseId, data) => api.put(`/admin/grades/courses/${courseId}/weights`, data),
+  publishCourseGrades: (courseId) => api.post(`/admin/grades/courses/${courseId}/publish`),
+  lockCourseGrades: (courseId) => api.post(`/admin/grades/courses/${courseId}/lock`),
+  calculateGpaCpaSummary: (data) => api.post('/admin/grades/gpa-summary/calculate', data)
 };
 

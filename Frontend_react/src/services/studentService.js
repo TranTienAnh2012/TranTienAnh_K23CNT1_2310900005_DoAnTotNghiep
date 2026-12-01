@@ -22,7 +22,7 @@ export const studentService = {
   getCurriculum: () => api.get('/student/curriculum'),
 
   // 4. Bảng điểm học tập & Cảnh báo học vụ
-  getGrades: () => api.get('/student/grades'),
+  getGrades: (params) => api.get('/student/grades', { params }),
   getAcademicWarnings: () => api.get('/student/academic-warnings'),
 
   // 5. Học phí & Công nợ
@@ -39,7 +39,7 @@ export const studentService = {
 
   // 8. Điểm danh buổi học (Face AI + GPS)
   getGpsConfig: () => api.get('/student/attendance/gps-config'),
-  getTodaySessions: () => api.get('/student/attendance/today'),
+  getTodaySessions: (params) => api.get('/student/attendance/today', { params }),
   getAttendanceHistory: () => api.get('/student/attendance/history'),
 
   checkinSession: (formData) => {

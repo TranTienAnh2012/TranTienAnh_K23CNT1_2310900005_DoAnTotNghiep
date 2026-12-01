@@ -906,65 +906,34 @@ export default function TeacherFaceRegistration() {
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', paddingBottom: '40px' }}>
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.02em' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               Đăng Ký Khuôn Mặt Giảng Viên (Apple FaceID 3D)
             </h1>
             {hasFace ? (
-              <span style={{
-                background: '#ecfdf5',
-                color: '#059669',
-                border: '1px solid #a7f3d0',
-                padding: '4px 10px',
-                borderRadius: '999px',
-                fontSize: '11px',
-                fontWeight: '700',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                 <ShieldCheck size={13} /> ĐÃ CÓ HỒ SƠ 512D
               </span>
             ) : (
-              <span style={{
-                background: '#fffbeb',
-                color: '#d97706',
-                border: '1px solid #fde68a',
-                padding: '4px 10px',
-                borderRadius: '999px',
-                fontSize: '11px',
-                fontWeight: '700'
-              }}>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                 CHƯA CÓ HỒ SƠ MẪU
               </span>
             )}
           </div>
-          <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-            Giảng viên: <strong style={{ color: '#2563eb' }}>{profile?.ho_ten || 'Đang tải...'}</strong>
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+            Giảng viên: <strong className="text-[#1B4498]">{profile?.ho_ten || 'Đang tải...'}</strong>
             {profile?.ma_gv && ` (Mã: ${profile.ma_gv})`}
             {profile?.khoa_ten && ` — Khoa: ${profile.khoa_ten}`}
           </p>
         </div>
 
         {/* Quick actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={loadProfile}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: '10px',
-              border: '1px solid #e2e8f0',
-              background: '#ffffff',
-              fontSize: '12px',
-              fontWeight: '600',
-              color: '#475569',
-              cursor: 'pointer'
-            }}
+            className="min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer transition-colors"
           >
             <RefreshCw size={14} className={loadingProfile ? 'spin' : ''} /> Làm mới
           </button>
@@ -986,18 +955,13 @@ export default function TeacherFaceRegistration() {
           color: notice.type === 'error' ? '#b91c1c' : notice.type === 'success' ? '#065f46' : '#1d4ed8',
           border: `1px solid ${notice.type === 'error' ? '#fecaca' : notice.type === 'success' ? '#a7f3d0' : '#bfdbfe'}`
         }}>
-          {notice.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+          {notice.type === 'error' ? <AlertCircle size={18} className="shrink-0" /> : <CheckCircle2 size={18} className="shrink-0" />}
           <span>{notice.message}</span>
         </div>
       )}
 
       {/* 5-Angle Steps Banner */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(5, 1fr)',
-        gap: '10px',
-        marginBottom: '20px'
-      }}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mb-5">
         {ANGLES_CONFIG.map((ang, idx) => {
           const Icon = ang.icon;
           const isDone = Boolean(capturedImages[ang.key]);
@@ -1011,9 +975,9 @@ export default function TeacherFaceRegistration() {
               style={{
                 padding: '12px 8px',
                 borderRadius: '16px',
-                border: isActive ? '2px solid #2563eb' : isDone ? '1px solid #10b981' : '1px solid #e2e8f0',
+                border: isActive ? '2px solid #1B4498' : isDone ? '1px solid #10b981' : '1px solid #e2e8f0',
                 background: isActive ? '#eff6ff' : isDone ? '#ecfdf5' : '#ffffff',
-                color: isActive ? '#1d4ed8' : isDone ? '#065f46' : '#64748b',
+                color: isActive ? '#1B4498' : isDone ? '#065f46' : '#64748b',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -1023,7 +987,7 @@ export default function TeacherFaceRegistration() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Icon size={16} color={isDone ? '#10b981' : isActive ? '#2563eb' : '#94a3b8'} />
+                <Icon size={16} color={isDone ? '#10b981' : isActive ? '#1B4498' : '#94a3b8'} />
                 <span style={{ fontSize: '12px', fontWeight: '700' }}>{ang.label}</span>
               </div>
               <span style={{ fontSize: '10px', fontWeight: '600' }}>
@@ -1035,130 +999,63 @@ export default function TeacherFaceRegistration() {
       </div>
 
       {/* Mode Selectors */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '12px',
-        marginBottom: '16px'
-      }}>
-        <div style={{
-          display: 'flex',
-          gap: '6px',
-          background: '#f1f5f9',
-          padding: '4px',
-          borderRadius: '14px',
-          border: '1px solid #e2e8f0'
-        }}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setTabMode('camera')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '10px',
-              border: 'none',
-              background: tabMode === 'camera' ? '#ffffff' : 'transparent',
-              color: tabMode === 'camera' ? '#2563eb' : '#64748b',
-              fontWeight: '700',
-              fontSize: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer',
-              boxShadow: tabMode === 'camera' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-            }}
+            className={`flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+              tabMode === 'camera' ? 'bg-white text-[#1B4498] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
           >
-            <Camera size={14} /> Camera Quét 3D FaceID
+            <Camera size={14} className="shrink-0" /> <span>Camera Quét 3D FaceID</span>
           </button>
           <button
             type="button"
             onClick={() => setTabMode('upload')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '10px',
-              border: 'none',
-              background: tabMode === 'upload' ? '#ffffff' : 'transparent',
-              color: tabMode === 'upload' ? '#2563eb' : '#64748b',
-              fontWeight: '700',
-              fontSize: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer',
-              boxShadow: tabMode === 'upload' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-            }}
+            className={`flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+              tabMode === 'upload' ? 'bg-white text-[#1B4498] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
           >
-            <Upload size={14} /> Tải Ảnh Lên
+            <Upload size={14} className="shrink-0" /> <span>Tải Ảnh Lên</span>
           </button>
           <button
             type="button"
             onClick={() => setTabMode('test')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '10px',
-              border: 'none',
-              background: tabMode === 'test' ? '#ffffff' : 'transparent',
-              color: tabMode === 'test' ? '#2563eb' : '#64748b',
-              fontWeight: '700',
-              fontSize: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer',
-              boxShadow: tabMode === 'test' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-            }}
+            className={`flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+              tabMode === 'test' ? 'bg-white text-[#1B4498] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
           >
-            <ScanFace size={14} /> Thử Nghiệm Nhận Diện AI
+            <ScanFace size={14} className="shrink-0" /> <span>Thử Nghiệm Nhận Diện AI</span>
           </button>
         </div>
 
         {/* Camera HUD quick toggles */}
         {tabMode === 'camera' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowMesh(!showMesh)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '11px',
-                fontWeight: '700',
-                border: '1px solid',
-                borderColor: showMesh ? '#a7f3d0' : '#e2e8f0',
-                background: showMesh ? '#ecfdf5' : '#ffffff',
-                color: showMesh ? '#065f46' : '#64748b',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                showMesh
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-slate-200 bg-white text-slate-500'
+              }`}
             >
               Lưới 3D Wireframe: {showMesh ? 'Bật' : 'Tắt'}
             </button>
             <button
               type="button"
               onClick={() => setAutoScanEnabled(!autoScanEnabled)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '11px',
-                fontWeight: '700',
-                border: '1px solid',
-                borderColor: autoScanEnabled ? '#bfdbfe' : '#e2e8f0',
-                background: autoScanEnabled ? '#eff6ff' : '#ffffff',
-                color: autoScanEnabled ? '#1d4ed8' : '#64748b',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                autoScanEnabled
+                  ? 'border-blue-200 bg-blue-50 text-[#1B4498]'
+                  : 'border-slate-200 bg-white text-slate-500'
+              }`}
             >
               Tự Động Chụp: {autoScanEnabled ? 'Bật' : 'Tắt'}
             </button>
-            <span style={{
-              padding: '4px 10px',
-              background: '#0f172a',
-              color: '#38bdf8',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '11px',
-              fontWeight: '700'
-            }}>
+            <span className="px-2.5 py-1 bg-slate-900 text-sky-400 rounded-lg font-mono text-[11px] font-bold">
               FPS: {fps}
             </span>
           </div>
@@ -1167,22 +1064,15 @@ export default function TeacherFaceRegistration() {
 
       {/* TAB 1: LIVE 3D FACEID CAMERA */}
       {tabMode === 'camera' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1.45fr 1fr', gap: '20px' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5">
           {/* Viewport Canvas Container */}
-          <div style={{
-            position: 'relative',
-            width: '100%',
-            height: '380px',
-            background: '#020617',
-            borderRadius: '24px',
-            overflow: 'hidden',
-            border: `2px solid ${telemetry.isTargetMet ? '#10b981' : '#1e293b'}`,
-            boxShadow: telemetry.isTargetMet ? '0 0 25px rgba(16, 185, 129, 0.25)' : 'inset 0 2px 4px rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
-          }}>
+          <div
+            className="relative w-full h-[300px] sm:h-[380px] bg-slate-950 rounded-3xl overflow-hidden flex items-center justify-center transition-all"
+            style={{
+              border: `2px solid ${telemetry.isTargetMet ? '#10b981' : '#1e293b'}`,
+              boxShadow: telemetry.isTargetMet ? '0 0 25px rgba(16, 185, 129, 0.25)' : 'inset 0 2px 4px rgba(0,0,0,0.5)'
+            }}
+          >
             <video
               ref={videoRef}
               style={{
@@ -1208,94 +1098,51 @@ export default function TeacherFaceRegistration() {
             <canvas ref={canvasRef} style={{ display: 'none' }} />
 
             {/* Instruction Banner at top */}
-            <div style={{
-              position: 'absolute',
-              top: '12px',
-              padding: '6px 16px',
-              borderRadius: '999px',
-              background: telemetry.isTargetMet ? '#059669' : 'rgba(15, 23, 42, 0.85)',
-              border: `1px solid ${telemetry.isTargetMet ? '#34d399' : 'rgba(255, 255, 255, 0.15)'}`,
-              color: '#ffffff',
-              fontSize: '12px',
-              fontWeight: '700',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              pointerEvents: 'none',
-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.3)'
-            }}>
-              <currentAngleObj.icon size={14} color={telemetry.isTargetMet ? '#ffffff' : '#38bdf8'} />
-              <span>{telemetry.isTargetMet ? `Đúng vị trí! Giữ cố định ${telemetry.remainSec || '2.5'}s để tự chụp...` : currentAngleObj.instruction}</span>
+            <div
+              className="absolute top-3 inset-x-3 sm:inset-x-auto sm:max-w-[90%] mx-auto px-3 sm:px-4 py-1.5 rounded-full text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-2 pointer-events-none shadow-md text-center"
+              style={{
+                background: telemetry.isTargetMet ? '#059669' : 'rgba(15, 23, 42, 0.85)',
+                border: `1px solid ${telemetry.isTargetMet ? '#34d399' : 'rgba(255, 255, 255, 0.15)'}`
+              }}
+            >
+              <currentAngleObj.icon size={14} color={telemetry.isTargetMet ? '#ffffff' : '#38bdf8'} className="shrink-0" />
+              <span className="truncate">{telemetry.isTargetMet ? `Đúng vị trí! Giữ cố định ${telemetry.remainSec || '2.5'}s để tự chụp...` : currentAngleObj.instruction}</span>
             </div>
 
-            {/* Realtime Pose Status Pill at bottom right */}
-            <div style={{
-              position: 'absolute',
-              bottom: '12px',
-              right: '12px',
-              pointerEvents: 'none'
-            }}>
-              <div style={{
-                padding: '6px 14px',
-                borderRadius: '999px',
-                fontSize: '11px',
-                fontWeight: '700',
-                background: faceInFrame
-                  ? telemetry.isTargetMet ? 'rgba(6, 78, 59, 0.95)' : 'rgba(15, 23, 42, 0.9)'
-                  : 'rgba(136, 19, 55, 0.9)',
-                border: `1px solid ${faceInFrame ? (telemetry.isTargetMet ? '#10b981' : 'rgba(255,255,255,0.2)') : '#f43f5e'}`,
-                color: faceInFrame ? (telemetry.isTargetMet ? '#6ee7b7' : '#e2e8f0') : '#fda4af',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
-              }}>
+            {/* Bottom HUD Bar (non-overlapping on mobile) */}
+            <div className="absolute bottom-3 inset-x-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              {/* Telemetry Indicator Bars */}
+              <div
+                className="flex items-center gap-2 bg-slate-900/85 px-2.5 py-1.5 rounded-xl border border-white/10 font-mono text-[10px] text-slate-400"
+              >
+                <span>Yaw: <b style={{ color: Math.abs(telemetry.yaw) > 10 ? '#38bdf8' : '#e2e8f0' }}>{telemetry.yaw}°</b></span>
+                <span>Pitch: <b style={{ color: Math.abs(telemetry.pitch) > 8 ? '#f59e0b' : '#e2e8f0' }}>{telemetry.pitch}°</b></span>
+              </div>
+
+              {/* Realtime Pose Status Pill */}
+              <div
+                className="px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold shadow-sm truncate max-w-[60%]"
+                style={{
+                  background: faceInFrame
+                    ? telemetry.isTargetMet ? 'rgba(6, 78, 59, 0.95)' : 'rgba(15, 23, 42, 0.9)'
+                    : 'rgba(136, 19, 55, 0.9)',
+                  border: `1px solid ${faceInFrame ? (telemetry.isTargetMet ? '#10b981' : 'rgba(255,255,255,0.2)') : '#f43f5e'}`,
+                  color: faceInFrame ? (telemetry.isTargetMet ? '#6ee7b7' : '#e2e8f0') : '#fda4af'
+                }}
+              >
                 {currentDetectedPose}
               </div>
-            </div>
-
-            {/* Telemetry Indicator Bars at bottom left */}
-            <div style={{
-              position: 'absolute',
-              bottom: '12px',
-              left: '12px',
-              display: 'flex',
-              gap: '8px',
-              background: 'rgba(15, 23, 42, 0.85)',
-              padding: '6px 12px',
-              borderRadius: '12px',
-              border: '1px solid rgba(255,255,255,0.1)',
-              fontFamily: 'monospace',
-              fontSize: '10px',
-              color: '#94a3b8',
-              pointerEvents: 'none'
-            }}>
-              <span>Yaw: <b style={{ color: Math.abs(telemetry.yaw) > 10 ? '#38bdf8' : '#e2e8f0' }}>{telemetry.yaw}°</b></span>
-              <span>Pitch: <b style={{ color: Math.abs(telemetry.pitch) > 8 ? '#f59e0b' : '#e2e8f0' }}>{telemetry.pitch}°</b></span>
             </div>
           </div>
 
           {/* Right Side Step Guidance & Snapshot Preview */}
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
-            <div style={{
-              background: '#ffffff',
-              borderRadius: '24px',
-              padding: '20px',
-              border: '1px solid #e2e8f0',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px'
-            }}>
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 flex flex-col gap-3">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: '#eff6ff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <currentAngleObj.icon size={20} color="#2563eb" />
+                <div className="w-9 h-9 rounded-xl bg-[#1B4498]/10 flex items-center justify-center shrink-0">
+                  <currentAngleObj.icon size={20} color="#1B4498" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#0f172a' }}>{currentAngleObj.label}</h3>
                   <p style={{ fontSize: '12px', color: '#64748b' }}>{currentAngleObj.desc}</p>
                 </div>
@@ -1380,44 +1227,18 @@ export default function TeacherFaceRegistration() {
                 type="button"
                 onClick={triggerCaptureCurrentAngle}
                 disabled={!isCameraActive}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '14px',
-                  border: 'none',
-                  background: '#2563eb',
-                  color: '#ffffff',
-                  fontWeight: '700',
-                  fontSize: '13px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  cursor: isCameraActive ? 'pointer' : 'not-allowed',
-                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)'
-                }}
+                className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-[#1B4498] hover:bg-[#153578] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 <Camera size={16} />
                 <span>{capturedImages[currentAngleObj.key] ? 'Chụp Lại Góc Này' : 'Chụp Ngay Góc Này'}</span>
               </button>
 
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={activeStep === 0}
                   onClick={() => setActiveStep(activeStep - 1)}
-                  style={{
-                    flex: 1,
-                    padding: '8px',
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
-                    background: '#ffffff',
-                    color: '#475569',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    cursor: activeStep === 0 ? 'not-allowed' : 'pointer',
-                    opacity: activeStep === 0 ? 0.4 : 1
-                  }}
+                  className="min-h-[40px] py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   ← Góc trước
                 </button>
@@ -1425,18 +1246,7 @@ export default function TeacherFaceRegistration() {
                   type="button"
                   disabled={activeStep === 4}
                   onClick={() => setActiveStep(activeStep + 1)}
-                  style={{
-                    flex: 1,
-                    padding: '8px',
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
-                    background: '#ffffff',
-                    color: '#475569',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    cursor: activeStep === 4 ? 'not-allowed' : 'pointer',
-                    opacity: activeStep === 4 ? 0.4 : 1
-                  }}
+                  className="min-h-[40px] py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Góc tiếp theo →
                 </button>
@@ -1448,15 +1258,7 @@ export default function TeacherFaceRegistration() {
 
       {/* TAB 2: MANUAL UPLOAD 5 ANGLES */}
       {tabMode === 'upload' && (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(5, 1fr)',
-          gap: '14px',
-          background: '#ffffff',
-          padding: '24px',
-          borderRadius: '24px',
-          border: '1px solid #e2e8f0'
-        }}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-3.5 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200">
           {ANGLES_CONFIG.map((ang) => {
             const Icon = ang.icon;
             const imgData = capturedImages[ang.key];
@@ -1464,49 +1266,21 @@ export default function TeacherFaceRegistration() {
             return (
               <div
                 key={ang.key}
-                style={{
-                  padding: '16px 12px',
-                  borderRadius: '18px',
-                  border: '2px dashed #cbd5e1',
-                  background: '#f8fafc',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '10px',
-                  textAlign: 'center'
-                }}
+                className="p-3 sm:p-4 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center gap-2.5 text-center"
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Icon size={16} color="#2563eb" />
-                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#0f172a' }}>{ang.label}</span>
+                <div className="flex items-center gap-1.5">
+                  <Icon size={15} color="#1B4498" className="shrink-0" />
+                  <span className="text-xs font-bold text-slate-900">{ang.label}</span>
                 </div>
 
                 {imgData ? (
                   <img
                     src={imgData.previewUrl}
                     alt={ang.key}
-                    style={{
-                      width: '74px',
-                      height: '74px',
-                      borderRadius: '14px',
-                      objectFit: 'cover',
-                      border: '2px solid #10b981'
-                    }}
+                    className="w-[74px] h-[74px] rounded-2xl object-cover border-2 border-emerald-500"
                   />
                 ) : (
-                  <div style={{
-                    width: '74px',
-                    height: '74px',
-                    borderRadius: '14px',
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '11px',
-                    color: '#94a3b8',
-                    fontWeight: '600'
-                  }}>
+                  <div className="w-[74px] h-[74px] rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 font-semibold">
                     Chưa có
                   </div>
                 )}
@@ -1520,21 +1294,7 @@ export default function TeacherFaceRegistration() {
                 />
                 <label
                   htmlFor={`upload_${ang.key}`}
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    borderRadius: '10px',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    color: '#2563eb',
-                    fontSize: '11px',
-                    fontWeight: '700',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '4px',
-                    cursor: 'pointer'
-                  }}
+                  className="w-full min-h-[38px] py-2 px-2 rounded-xl bg-white border border-slate-300 text-[#1B4498] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer hover:bg-blue-50 transition-colors"
                 >
                   <Upload size={12} /> {imgData ? 'Đổi ảnh' : 'Chọn ảnh'}
                 </label>
@@ -1546,15 +1306,7 @@ export default function TeacherFaceRegistration() {
 
       {/* TAB 3: TEST RECOGNITION MATCH VERIFY */}
       {tabMode === 'test' && (
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '24px',
-          padding: '24px',
-          border: '1px solid #e2e8f0',
-          display: 'grid',
-          gridTemplateColumns: '1.2fr 1fr',
-          gap: '24px'
-        }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 bg-white rounded-3xl p-4 sm:p-6 border border-slate-200">
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '8px', color: '#0f172a' }}>
               Kiểm Tra Nhận Diện Khuôn Mặt Trực Tiếp
@@ -1563,14 +1315,7 @@ export default function TeacherFaceRegistration() {
               Thử nghiệm đối soát khuôn mặt của Thầy/Cô thông qua mạng nơ-ron ArcFace / YuNet 512D.
             </p>
 
-            <div style={{
-              position: 'relative',
-              width: '100%',
-              height: '280px',
-              background: '#020617',
-              borderRadius: '20px',
-              overflow: 'hidden'
-            }}>
+            <div className="relative w-full h-[240px] sm:h-[280px] bg-slate-950 rounded-2xl overflow-hidden">
               <video
                 ref={videoRef}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
@@ -1584,22 +1329,7 @@ export default function TeacherFaceRegistration() {
               type="button"
               onClick={handleTestFaceVerification}
               disabled={isTesting || !isCameraActive}
-              style={{
-                marginTop: '16px',
-                width: '100%',
-                padding: '12px',
-                borderRadius: '12px',
-                border: 'none',
-                background: '#059669',
-                color: '#ffffff',
-                fontWeight: '700',
-                fontSize: '13px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-              }}
+              className="mt-4 w-full min-h-[44px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               {isTesting ? <Loader2 size={16} className="spin" /> : <ScanFace size={16} />}
               <span>{isTesting ? 'Đang trích xuất & đối soát AI...' : 'Bấm Đối Soát Khuôn Mặt Thử Nghiệm'}</span>
@@ -1619,7 +1349,7 @@ export default function TeacherFaceRegistration() {
                 gap: '8px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: testResult.matched ? '#065f46' : '#b91c1c' }}>
-                  {testResult.matched ? <ShieldCheck size={20} /> : <AlertCircle size={20} />}
+                  {testResult.matched ? <ShieldCheck size={20} className="shrink-0" /> : <AlertCircle size={20} className="shrink-0" />}
                   <span>{testResult.matched ? 'Xác thực thành công!' : 'Chưa khớp khuôn mặt'}</span>
                 </div>
                 <div style={{ fontSize: '12px', color: '#475569' }}>
@@ -1659,10 +1389,10 @@ export default function TeacherFaceRegistration() {
                 <img
                   src={`http://localhost:5000${profile.avatar_url}`}
                   alt="Avatar"
-                  style={{ width: '48px', height: '48px', borderRadius: '10px', objectFit: 'cover' }}
+                  className="w-12 h-12 rounded-xl object-cover shrink-0"
                 />
               )}
-              <div style={{ fontSize: '12px' }}>
+              <div style={{ fontSize: '12px' }} className="min-w-0">
                 <div style={{ fontWeight: '700', color: '#0f172a' }}>Hồ sơ lưu trữ: {profile?.ho_ten}</div>
                 <div style={{ color: '#64748b' }}>Cập nhật: {profile?.face_updated_at || 'Mới khởi tạo'}</div>
               </div>
@@ -1673,23 +1403,12 @@ export default function TeacherFaceRegistration() {
 
       {/* AI Quality Metadata Feedback Card */}
       {aiQualityResult && (
-        <div style={{
-          marginTop: '20px',
-          background: '#ecfdf5',
-          border: '1px solid #a7f3d0',
-          borderRadius: '20px',
-          padding: '16px 20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
+        <div className="mt-5 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#065f46', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={16} /> Thông số chất lượng mẫu AI (YuNet + ArcFace SFace):
+            <h4 className="text-sm font-extrabold text-emerald-900 flex items-center gap-1.5">
+              <Sparkles size={16} className="shrink-0" /> Thông số chất lượng mẫu AI (YuNet + ArcFace SFace):
             </h4>
-            <div style={{ fontSize: '12px', color: '#047857', marginTop: '4px', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            <div className="text-xs text-emerald-700 mt-1 flex gap-x-4 gap-y-1 flex-wrap">
               <span>Độ sáng: <b>{aiQualityResult.brightness || 120}</b> (Chuẩn: 40 - 240)</span>
               <span>Độ nét (Laplacian): <b>{aiQualityResult.blur_score || 88}</b> (Chuẩn &gt;= 15)</span>
               <span>Vector đặc trưng: <b>512 Dimensions (L2-Normalized)</b></span>
@@ -1700,25 +1419,14 @@ export default function TeacherFaceRegistration() {
       )}
 
       {/* Footer Submission Action Bar */}
-      <div style={{
-        marginTop: '24px',
-        padding: '16px 24px',
-        background: '#ffffff',
-        borderRadius: '20px',
-        border: '1px solid #e2e8f0',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px'
-      }}>
-        <div style={{ fontSize: '13px', color: '#475569' }}>
+      <div className="mt-6 p-4 sm:px-6 bg-white rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div className="text-xs sm:text-sm text-slate-600">
           Đã thu thập:{' '}
           <strong style={{ color: capturedCount >= 1 ? '#059669' : '#d97706', fontSize: '15px' }}>
             {capturedCount}/5
           </strong>{' '}
           góc khuôn mặt
-          <span style={{ fontSize: '12px', color: '#94a3b8', marginLeft: '8px' }}>
+          <span className="text-xs text-slate-400 block sm:inline sm:ml-2">
             (Cần tối thiểu góc 1. Chính diện để tạo vector mẫu)
           </span>
         </div>
@@ -1727,21 +1435,11 @@ export default function TeacherFaceRegistration() {
           type="button"
           onClick={handleSaveFaceProfile}
           disabled={submitting || capturedCount === 0}
-          style={{
-            padding: '12px 28px',
-            borderRadius: '14px',
-            border: 'none',
-            background: capturedCount === 0 ? '#94a3b8' : '#059669',
-            color: '#ffffff',
-            fontWeight: '800',
-            fontSize: '13px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: capturedCount === 0 || submitting ? 'not-allowed' : 'pointer',
-            boxShadow: capturedCount > 0 ? '0 4px 14px rgba(5, 150, 105, 0.3)' : 'none',
-            transition: 'all 0.2s ease'
-          }}
+          className={`w-full sm:w-auto min-h-[44px] px-7 py-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 text-white transition-all ${
+            capturedCount === 0 || submitting
+              ? 'bg-slate-400 cursor-not-allowed'
+              : 'bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/25 cursor-pointer'
+          }`}
         >
           {submitting ? (
             <>

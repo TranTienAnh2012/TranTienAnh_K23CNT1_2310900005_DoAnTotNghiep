@@ -1,90 +1,93 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, GraduationCap } from 'lucide-react';
 import AcademicsSection from '../../../components/layouts/landing/university/AcademicsSection';
 import AudienceBar from '../../../components/layouts/landing/university/AudienceBar';
 
 export default function UniversityAcademicsPage() {
   const schools = [
     {
-      name: 'Trường Công nghệ Thông tin & Trí tuệ Nhân tạo',
-      desc: 'Đào tạo kỹ sư CNTT, Trí tuệ nhân tạo (AI), Kỹ thuật phần mềm, An toàn thông tin, Thiết kế vi mạch.',
-      majorsCount: '6 ngành đào tạo',
-      color: 'from-blue-600 to-indigo-700'
-    },
-    {
-      name: 'Trường Kỹ thuật & Công nghệ',
-      desc: 'Cơ điện tử, Tự động hóa, Kỹ thuật ô tô điện, Kỹ thuật xây dựng, Kiến trúc công trình.',
+      name: 'Khoa Công nghệ Thông tin & AI',
+      desc: 'Đào tạo kỹ sư Công nghệ thông tin, Trí tuệ nhân tạo (AI), Kỹ thuật phần mềm, An toàn thông tin và Hệ thống thông minh.',
       majorsCount: '5 ngành đào tạo',
-      color: 'from-orange-500 to-amber-600'
     },
     {
-      name: 'Trường Kinh tế & Quản trị Kinh doanh',
-      desc: 'Quản trị kinh doanh, Marketing số, Logistics & Quản lý chuỗi cung ứng, Tài chính - Ngân hàng, Kế toán.',
+      name: 'Khoa Kinh tế',
+      desc: 'Quản trị kinh doanh, Tài chính – Ngân hàng, Kế toán, Marketing số và Logistics & Quản lý chuỗi cung ứng.',
       majorsCount: '5 ngành đào tạo',
-      color: 'from-emerald-600 to-teal-700'
     },
     {
-      name: 'Trường Ngôn ngữ & Khoa học Xã hội',
-      desc: 'Ngôn ngữ Anh, Ngôn ngữ Nhật Bản, Ngôn ngữ Hàn Quốc, Quan hệ công chúng & Truyền thông đa phương tiện.',
+      name: 'Khoa Kiến trúc & Mỹ thuật',
+      desc: 'Kiến trúc công trình, Thiết kế nội thất, Thiết kế đồ họa và Mỹ thuật ứng dụng gắn liền thực tế doanh nghiệp.',
       majorsCount: '4 ngành đào tạo',
-      color: 'from-purple-600 to-pink-600'
     },
     {
-      name: 'Trường Du lịch & Khách sạn Quốc tế',
-      desc: 'Quản trị dịch vụ du lịch & lữ hành, Quản trị khách sạn, Quản trị nhà hàng & ẩm thực cao cấp.',
+      name: 'Khoa Ngoại ngữ',
+      desc: 'Ngôn ngữ Anh, Ngôn ngữ Nhật Bản và Ngôn ngữ Hàn Quốc với định hướng ứng dụng, biên – phiên dịch và thương mại quốc tế.',
       majorsCount: '3 ngành đào tạo',
-      color: 'from-rose-500 to-red-600'
     },
     {
-      name: 'Viện Đào tạo Sau Đại học & Hợp tác Quốc tế',
-      desc: 'Chương trình Thạc sĩ QTKD, CNTT, đào tạo liên kết 2+2, 3+1 với các trường đối tác Nhật Bản, Hàn Quốc.',
-      majorsCount: 'Chương trình sau ĐH',
-      color: 'from-cyan-600 to-blue-700'
-    }
+      name: 'Khoa Truyền thông & Quan hệ công chúng',
+      desc: 'Quan hệ công chúng (PR), Truyền thông đa phương tiện, Tổ chức sự kiện và sản xuất nội dung số hiện đại.',
+      majorsCount: '3 ngành đào tạo',
+    },
+    {
+      name: 'Khoa Quản trị Kinh doanh, Du lịch & Viện ĐMST',
+      desc: 'Quản trị dịch vụ du lịch & lữ hành, Quản trị khách sạn cùng các chương trình Thạc sĩ, liên kết quốc tế 2+2, 3+1.',
+      majorsCount: 'ĐH & Sau Đại học',
+    },
   ];
 
   return (
-    <div className="py-8 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
-        <nav className="flex items-center gap-2 text-xs text-gray-500 mb-6">
-          <Link to="/" className="hover:text-[#E85A2A]">Trang chủ</Link>
-          <span>/</span>
-          <span className="text-gray-800 font-semibold">Khối ngành & Đào tạo</span>
+    <div className="pt-6 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-6">
+          <Link to="/" className="hover:text-[#1B4498] transition-colors">
+            Trang chủ
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900 font-semibold">Đơn vị đào tạo &amp; Ngành học</span>
         </nav>
 
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#E85A2A] block mb-2">
-            HỆ THỐNG TRƯỜNG THÀNH VIÊN & KHOA ĐÀO TẠO
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1B4498] block mb-2">
+            HỆ THỐNG KHOA &amp; VIỆN TRỰC THUỘC ĐẠI HỌC NGUYỄN TRÃI
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
             Chương trình đào tạo gắn liền với thực tiễn
           </h1>
-          <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+          <p className="text-sm text-slate-600 mt-3 leading-relaxed">
             Học tập trong môi trường hiện đại với 70% thời lượng thực hành, trải nghiệm dự án thực tế cùng các doanh nghiệp đầu ngành.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-10 md:mb-14">
           {schools.map((school, idx) => (
-            <div key={idx} className="rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <div className={`p-6 bg-gradient-to-r ${school.color} text-white`}>
-                <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full inline-block mb-3">
-                  {school.majorsCount}
-                </span>
-                <h3 className="text-lg font-bold leading-snug group-hover:underline">
+            <div
+              key={idx}
+              className="rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:border-blue-400 hover:shadow-lg transition-all duration-300 flex flex-col justify-between group bg-white"
+            >
+              <div className="p-6 bg-gradient-to-br from-[#1B4498] to-blue-800 text-white">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider bg-white/15 border border-white/20 px-2.5 py-1 rounded-full inline-block">
+                    {school.majorsCount}
+                  </span>
+                  <GraduationCap className="w-4 h-4 text-sky-200 shrink-0" />
+                </div>
+                <h2 className="text-lg font-bold leading-snug">
                   {school.name}
-                </h3>
+                </h2>
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between bg-white">
-                <p className="text-xs text-gray-600 leading-relaxed mb-6">
+                <p className="text-xs text-slate-600 leading-relaxed mb-6">
                   {school.desc}
                 </p>
                 <Link
                   to="/tuyensinh/nganh-hoc"
-                  className="text-xs font-bold text-[#E85A2A] group-hover:text-[#d44e20] inline-flex items-center gap-1"
+                  className="text-xs font-bold text-[#1B4498] group-hover:text-blue-700 inline-flex items-center gap-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <span>Chi tiết chỉ tiêu & xét tuyển</span>
-                  <span>→</span>
+                  <span>Chi tiết chỉ tiêu &amp; xét tuyển</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </div>
             </div>
@@ -97,4 +100,3 @@ export default function UniversityAcademicsPage() {
     </div>
   );
 }
-

@@ -1,8 +1,13 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { useGeolocation } from '../../hooks/useGeolocation';
-import { checkGpsInRange, DEFAULT_CAMPUS_LAT, DEFAULT_CAMPUS_LNG, DEFAULT_ALLOWED_RADIUS } from '../../utils/gpsHelper';
+import {
+  checkGpsInRange,
+  DEFAULT_CAMPUS_LAT,
+  DEFAULT_CAMPUS_LNG,
+  DEFAULT_ALLOWED_RADIUS
+} from '../../utils/gpsHelper';
 import {
   Camera,
   ScanFace,
@@ -12,9 +17,7 @@ import {
   Sparkles,
   ShieldCheck,
   RefreshCw,
-  UserCheck,
   X,
-  User,
   Clock,
   LogIn,
   MapPin,
@@ -23,55 +26,139 @@ import {
   Zap,
   BookOpen,
   Calendar,
-  Layers,
   ArrowRight,
+  ArrowLeft,
   Navigation,
   CheckCircle,
-  AlertTriangle
+  AlertTriangle,
+  Lock,
+  Unlock,
+  GraduationCap,
+  History,
+  Layers,
+  UserCheck
 } from 'lucide-react';
 
+function formatDateVi(dateStr) {
+  if (!dateStr) return '---';
+  const raw = String(dateStr).substring(0, 10);
+  const parts = raw.split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return raw;
+}
+
+function formatTimeVi(dateInput) {
+  if (!dateInput) return '---';
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return String(dateInput);
+  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function getLocalYmd(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function evalClientClassWindow(session, nowDate) {
+  const ymd = session.date_ymd || (session.ngay_hoc ? String(session.ngay_hoc).substring(0, 10) : null);
+  const todayYmd = getLocalYmd(nowDate);
+  let startAt = session.start_at ? new Date(session.start_at) : null;
+  let endAt = session.end_at ? new Date(session.end_at) : null;
+  let openAt = session.checkin_open_at ? new Date(session.checkin_open_at) : null;
+
+  if (!startAt || !endAt || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
+    const match = String(session.ca_hoc || '').match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+    const sh = match ? parseInt(match[1], 10) : 7;
+    const sm = match ? parseInt(match[2], 10) : 0;
+    const eh = match ? parseInt(match[3], 10) : 9;
+    const em = match ? parseInt(match[4], 10) : 15;
+    if (ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+      const [yy, mm, dd] = ymd.split('-').map(Number);
+      startAt = new Date(yy, mm - 1, dd, sh, sm, 0);
+      endAt = new Date(yy, mm - 1, dd, eh, em, 0);
+      openAt = new Date(startAt.getTime() - 15 * 60000);
+    }
+  }
+
+  if (!startAt || !endAt) {
+    return { isExpired: false, isTooEarly: false, isInWindow: true, openLabel: '', isToday: ymd === todayYmd };
+  }
+
+  const nowMs = nowDate.getTime();
+  const isToday = ymd === todayYmd;
+  const isExpired = nowMs > endAt.getTime();
+  const isTooEarly = !isExpired && (!isToday || (openAt && nowMs < openAt.getTime()));
+  const openLabel =
+    session.checkin_open_label ||
+    (openAt ? openAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
+
+  return {
+    isExpired,
+    isTooEarly,
+    isInWindow: !isExpired && !isTooEarly,
+    openLabel,
+    isToday
+  };
+}
+
 export default function ClassCheckin() {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialSessionId = searchParams.get('sessionId');
 
-  // Danh sách buổi học hôm nay
-  const [sessions, setSessions] = useState([]);
-  const [selectedSessionId, setSelectedSessionId] = useState(initialSessionId || '');
-  const [sessionsLoading, setSessionsLoading] = useState(true);
+  // Bước 1 (chọn lớp/ca học) vs Bước 2 (khung Camera Face AI + GPS)
+  const [activeSession, setActiveSession] = useState(null);
+  const [activeTab, setActiveTab] = useState('today'); // 'today' | 'classes' | 'history'
+  const [selectedClassId, setSelectedClassId] = useState('all');
+
+  // Dữ liệu từ API
+  const [studentInfo, setStudentInfo] = useState(null);
+  const [enrolledClasses, setEnrolledClasses] = useState([]);
+  const [todaySessions, setTodaySessions] = useState([]);
+  const [allSessions, setAllSessions] = useState([]);
+  const [historyList, setHistoryList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [gateNotice, setGateNotice] = useState('');
+  const [nowClock, setNowClock] = useState(() => new Date());
+
+  useEffect(() => {
+    const tick = setInterval(() => setNowClock(new Date()), 1000);
+    return () => clearInterval(tick);
+  }, []);
 
   // GPS Coordinates & Cấu hình giảng đường
-  const { coords, error: gpsError, loading: gpsLoading, simulationMode, switchMode, refreshLocation } = useGeolocation('campus');
   const [gpsConfig, setGpsConfig] = useState({
     campusLat: DEFAULT_CAMPUS_LAT,
     campusLng: DEFAULT_CAMPUS_LNG,
     allowedRadius: DEFAULT_ALLOWED_RADIUS
   });
+  const {
+    coords,
+    loading: gpsLoading,
+    simulationMode,
+    switchMode,
+    refreshLocation
+  } = useGeolocation('campus', gpsConfig);
 
-  // Đối soát phạm vi GPS theo thời gian thực
-  const gpsStatus = useMemo(() => {
-    return checkGpsInRange(coords, gpsConfig);
-  }, [coords, gpsConfig]);
-
+  const gpsStatus = useMemo(() => checkGpsInRange(coords, gpsConfig), [coords, gpsConfig]);
   const gpsStatusRef = useRef(gpsStatus);
   useEffect(() => {
     gpsStatusRef.current = gpsStatus;
   }, [gpsStatus]);
 
-  // Nạp cấu hình GPS từ Backend
   useEffect(() => {
-    studentService.getGpsConfig()
+    studentService
+      .getGpsConfig()
       .then((res) => {
-        if (res?.data?.success && res.data.data) {
-          setGpsConfig(res.data.data);
-        } else if (res?.success && res.data) {
-          setGpsConfig(res.data);
-        }
+        const cfg = res?.success ? res.data : res?.data?.success ? res.data.data : null;
+        if (cfg) setGpsConfig(cfg);
       })
-      .catch((e) => console.warn('Không tải được cấu hình GPS từ server, dùng mặc định:', e.message));
+      .catch(() => {});
   }, []);
 
-  // Video & Canvases
+  // Video & Canvases (Bước 2)
   const videoRef = useRef(null);
   const overlayCanvasRef = useRef(null);
   const processCanvasRef = useRef(null);
@@ -85,7 +172,7 @@ export default function ClassCheckin() {
   const currentLandmarksRef = useRef(null);
   const lastPoseInfoRef = useRef({ icon: '👤', text: 'Chờ camera...' });
 
-  // Realtime Biometrics Controls
+  // Biometric Controls
   const [showMesh, setShowMesh] = useState(true);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
@@ -94,41 +181,102 @@ export default function ClassCheckin() {
   const [faceDetected, setFaceDetected] = useState(false);
   const [currentPoseInfo, setCurrentPoseInfo] = useState({ icon: '👤', text: 'Chờ camera...' });
   const [errorMsg, setErrorMsg] = useState('');
+  const [checkinSuccessData, setCheckinSuccessData] = useState(null);
 
-  // Tự động trigger khi nhận diện ổn định
   const stableFaceCountRef = useRef(0);
   const isExecutingAutoRef = useRef(false);
   const cooldownUntilRef = useRef(0);
-
-  // Pop-up kết quả điểm danh thành công
-  const [checkinSuccessData, setCheckinSuccessData] = useState(null);
-
-  // Nạp danh sách buổi học của sinh viên hôm nay
-  const loadSessions = async () => {
-    try {
-      setSessionsLoading(true);
-      const res = await studentService.getTodaySessions();
-      const list = res?.data || (res?.data?.success ? res.data.data : (res?.success ? res.data : []));
-      if (Array.isArray(list) && list.length > 0) {
-        setSessions(list);
-        if (!selectedSessionId) {
-          setSelectedSessionId(list[0].buoi_hoc_id);
-        }
-      } else {
-        setSessions([]);
-      }
-    } catch (err) {
-      console.warn('Lỗi nạp buổi học:', err.message);
-    } finally {
-      setSessionsLoading(false);
-    }
-  };
+  const activeSessionRef = useRef(activeSession);
+  const deepLinkHandledRef = useRef(false);
 
   useEffect(() => {
-    loadSessions();
+    activeSessionRef.current = activeSession;
+  }, [activeSession]);
+
+  // Nạp danh sách lớp học phần, ca học hôm nay & toàn bộ ca học
+  const loadSessionsData = useCallback(async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const [todayRes, allRes] = await Promise.all([
+        studentService.getTodaySessions({ scope: 'today' }),
+        studentService.getTodaySessions({ scope: 'all' })
+      ]);
+
+      const todayList = Array.isArray(todayRes?.data) ? todayRes.data : [];
+      const allList = Array.isArray(allRes?.data) ? allRes.data : [];
+
+      setTodaySessions(todayList);
+      setAllSessions(allList);
+      if (todayRes?.studentInfo || allRes?.studentInfo) {
+        setStudentInfo(todayRes?.studentInfo || allRes?.studentInfo);
+      }
+      if (Array.isArray(todayRes?.enrolledClasses || allRes?.enrolledClasses)) {
+        setEnrolledClasses(todayRes?.enrolledClasses || allRes?.enrolledClasses);
+      }
+
+      // Đồng bộ lại thông tin activeSession nếu đang ở Bước 2 (ví dụ GV vừa đóng ca)
+      if (activeSessionRef.current) {
+        const updated = allList.find(
+          (s) => String(s.buoi_hoc_id) === String(activeSessionRef.current.buoi_hoc_id)
+        );
+        if (updated) {
+          setActiveSession(updated);
+        }
+      }
+
+      // Xử lý deep-link ?sessionId=... (chỉ tự vào Bước 2 khi GV đã mở ca hợp lệ)
+      if (initialSessionId && !deepLinkHandledRef.current && allList.length > 0) {
+        deepLinkHandledRef.current = true;
+        const matched = allList.find((s) => String(s.buoi_hoc_id) === String(initialSessionId));
+        if (matched) {
+          if (matched.can_checkin) {
+            setActiveSession(matched);
+            setGateNotice('');
+          } else if (matched.already_attended) {
+            setGateNotice(`Bạn đã điểm danh buổi học "${matched.ten_mon}" (${matched.ca_hoc}) trước đó.`);
+          } else if (matched.session_gate_status === 'CLOSED') {
+            setGateNotice(`Giảng viên đã đóng cổng điểm danh cho buổi học "${matched.ten_mon}".`);
+          } else {
+            setGateNotice(
+              `Ca học "${matched.ten_mon}" (${matched.ca_hoc}) hiện chưa mở — vui lòng chờ Giảng viên nhận diện khuôn mặt để bắt đầu ca học.`
+            );
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Lỗi nạp danh sách buổi học:', err.message);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [initialSessionId]);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      setHistoryLoading(true);
+      const res = await studentService.getAttendanceHistory();
+      setHistoryList(Array.isArray(res?.data) ? res.data : []);
+    } catch (err) {
+      console.warn('Lỗi nạp lịch sử điểm danh:', err.message);
+    } finally {
+      setHistoryLoading(false);
+    }
   }, []);
 
-  // Khởi tạo process canvas nhỏ (320x240 để detect siêu tốc ~80ms)
+  useEffect(() => {
+    loadSessionsData(false);
+    loadHistory();
+  }, [loadSessionsData, loadHistory]);
+
+  // Tự động làm mới mỗi 15 giây ở Bước 1 để phát hiện ngay khi Giảng viên quét mặt mở ca
+  useEffect(() => {
+    if (activeSession) return;
+    const timer = setInterval(() => {
+      loadSessionsData(true);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [activeSession, loadSessionsData]);
+
+  // Khởi tạo process canvas
   useEffect(() => {
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 320;
@@ -136,40 +284,8 @@ export default function ClassCheckin() {
     processCanvasRef.current = pCanvas;
   }, []);
 
-  // Bật camera
-  const startCamera = async () => {
-    setCameraLoading(true);
-    setErrorMsg('');
-    stableFaceCountRef.current = 0;
-    isExecutingAutoRef.current = false;
-    cooldownUntilRef.current = Date.now() + 800; // 0.8s ổn định camera
-    setAutoStatusText('Đang tự động quét khuôn mặt điểm danh...');
-
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ truy cập Webcam');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
-        setIsCameraActive(true);
-      }
-      startBiometricHUDLoop();
-    } catch (err) {
-      setErrorMsg('Không thể mở Camera: ' + (err.message || 'Thiết bị bận hoặc từ chối quyền.'));
-      setIsCameraActive(false);
-    } finally {
-      setCameraLoading(false);
-    }
-  };
-
-  // Tắt camera
-  const stopCamera = () => {
+  // Tắt camera an toàn
+  const stopCamera = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -193,15 +309,100 @@ export default function ClassCheckin() {
     currentLandmarksRef.current = null;
     stableFaceCountRef.current = 0;
     isExecutingAutoRef.current = false;
-  };
-
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
   }, []);
 
-  // ── VÒNG LẶP REALTIME BIOMETRIC HUD 60 FPS ───────────────────────
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
+
+  // Chuyển sang Bước 2 khi SV nhấp vào một ca học hợp lệ
+  const handleEnterSessionTerminal = (session) => {
+    if (!session) return;
+    setErrorMsg('');
+    setGateNotice('');
+
+    const rt = evalClientClassWindow(session, nowClock);
+    if (rt.isExpired) {
+      setGateNotice(`Ca học "${session.ten_mon}" đã qua giờ kết thúc theo thời gian thực, không thể điểm danh.`);
+      loadSessionsData(true);
+      return;
+    }
+    if (rt.isTooEarly) {
+      setGateNotice(
+        `Chưa đến giờ điểm danh ca học "${session.ten_mon}". Cổng chỉ mở từ ${rt.openLabel} ngày ${formatDateVi(session.ngay_hoc)} (trước giờ học 15 phút).`
+      );
+      return;
+    }
+    if (studentInfo && !studentInfo.has_face_registered) {
+      setGateNotice('Tài khoản của bạn chưa đăng ký khuôn mặt mẫu. Vui lòng vào mục "Đăng ký khuôn mặt" trước khi điểm danh.');
+      return;
+    }
+    if (session.already_attended) {
+      setGateNotice(`Bạn đã điểm danh ca học "${session.ten_mon}" lúc ${formatTimeVi(session.thoi_gian_checkin)}.`);
+      return;
+    }
+    if (session.session_gate_status === 'CLOSED') {
+      setGateNotice(`Ca học "${session.ten_mon}" đã được Giảng viên đóng cổng điểm danh.`);
+      return;
+    }
+    if (!session.teacher_started) {
+      setGateNotice(
+        `Giảng viên ${session.ten_giang_vien || ''} chưa nhận diện khuôn mặt để bắt đầu ca học "${session.ten_mon}". Vui lòng chờ giảng viên mở ca.`
+      );
+      return;
+    }
+
+    setActiveSession(session);
+  };
+
+  // Quay lại Bước 1
+  const handleBackToList = () => {
+    stopCamera();
+    setActiveSession(null);
+    setErrorMsg('');
+    if (searchParams.get('sessionId')) {
+      setSearchParams({});
+    }
+    loadSessionsData(true);
+  };
+
+  // Bật camera ở Bước 2
+  const startCamera = async () => {
+    if (!activeSession?.can_checkin) {
+      setErrorMsg('Ca học này chưa được giảng viên mở điểm danh hoặc đã đóng.');
+      return;
+    }
+    setCameraLoading(true);
+    setErrorMsg('');
+    stableFaceCountRef.current = 0;
+    isExecutingAutoRef.current = false;
+    cooldownUntilRef.current = Date.now() + 800;
+    setAutoStatusText('Đang tự động quét khuôn mặt điểm danh...');
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Trình duyệt không hỗ trợ truy cập Webcam');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+        setIsCameraActive(true);
+      }
+      startBiometricHUDLoop();
+    } catch (err) {
+      setErrorMsg('Không thể mở Camera: ' + (err.message || 'Thiết bị bận hoặc bị từ chối quyền.'));
+      setIsCameraActive(false);
+    } finally {
+      setCameraLoading(false);
+    }
+  };
+
+  // Vòng lặp HUD 60 FPS
   const startBiometricHUDLoop = () => {
     let isDetecting = false;
     let lastDetectTime = 0;
@@ -222,8 +423,6 @@ export default function ClassCheckin() {
         }
 
         const now = performance.now();
-
-        // 1. GỬI KHUNG HÌNH NHỎ (320x240, 50% JPEG) ĐỂ DETECT REALTIME (~85ms)
         if (!isDetecting && now - lastDetectTime >= 85) {
           isDetecting = true;
           lastDetectTime = now;
@@ -244,12 +443,10 @@ export default function ClassCheckin() {
                   try {
                     const fd = new FormData();
                     fd.append('file', blob, 'frame.jpg');
-
                     const directRes = await fetch('http://localhost:8000/detect-pose', {
                       method: 'POST',
                       body: fd
                     });
-
                     if (directRes.ok) {
                       const data = await directRes.json();
                       handleDetectionResult(data, overlay.width, overlay.height);
@@ -257,7 +454,6 @@ export default function ClassCheckin() {
                       fallbackClientDetection(overlay.width, overlay.height);
                     }
                   } catch (_) {
-                    // Fallback client detection if server offline
                     fallbackClientDetection(overlay.width, overlay.height);
                   } finally {
                     isDetecting = false;
@@ -274,7 +470,6 @@ export default function ClassCheckin() {
           }
         }
 
-        // 2. VẼ OVERLAY 60 FPS VỚI NỘI SUY MƯỢT MÀ (LERP)
         drawSmoothHUD(overlay);
       }
 
@@ -284,7 +479,6 @@ export default function ClassCheckin() {
     animationFrameRef.current = requestAnimationFrame(renderLoop);
   };
 
-  // Fallback khi không kết nối trực tiếp cổng 8000
   const fallbackClientDetection = (canvasW, canvasH) => {
     const boxW = Math.round(canvasW * 0.44);
     const boxH = Math.round(canvasH * 0.58);
@@ -314,7 +508,6 @@ export default function ClassCheckin() {
     );
   };
 
-  // Xử lý kết quả nhận diện từ AI
   const handleDetectionResult = (data, canvasW, canvasH) => {
     if (!data || !data.face_detected || !data.bbox) {
       setFaceDetected(false);
@@ -332,15 +525,10 @@ export default function ClassCheckin() {
     const rawBox = data.bbox;
     const scaledBoxW = rawBox.width * scaleX;
     const scaledBoxH = rawBox.height * scaleY;
-    const scaledBoxX = canvasW - (rawBox.x * scaleX + scaledBoxW); // Mirror X do lật camera
+    const scaledBoxX = canvasW - (rawBox.x * scaleX + scaledBoxW);
     const scaledBoxY = rawBox.y * scaleY;
 
-    targetBoxRef.current = {
-      x: scaledBoxX,
-      y: scaledBoxY,
-      width: scaledBoxW,
-      height: scaledBoxH
-    };
+    targetBoxRef.current = { x: scaledBoxX, y: scaledBoxY, width: scaledBoxW, height: scaledBoxH };
 
     if (data.landmarks) {
       const lm = data.landmarks;
@@ -365,21 +553,24 @@ export default function ClassCheckin() {
     setCurrentPoseInfo(poseObj);
     lastPoseInfoRef.current = poseObj;
 
-    // ── ĐIỀU KIỆN TIÊN QUYẾT: GPS BẮT BUỘC PHẢI KHỚP TRONG PHẠM VI ──
     const currentGps = gpsStatusRef.current;
     if (!currentGps?.isWithinRange) {
       stableFaceCountRef.current = 0;
       if (currentGps?.status === 'NO_GPS') {
-        setAutoStatusText('⚠️ Chờ vị trí GPS... Cần xác nhận trong khuôn viên giảng đường.');
+        setAutoStatusText('Chờ tọa độ GPS trong khuôn viên giảng đường...');
       } else {
-        setAutoStatusText(`🚫 Ngoài phạm vi giảng đường (${currentGps?.distanceMeters}m > ${currentGps?.allowedRadius}m) - Điểm danh bị khóa!`);
+        setAutoStatusText(
+          `Ngoài phạm vi giảng đường (${currentGps?.distanceMeters}m > ${currentGps?.allowedRadius}m) — Đã khóa!`
+        );
       }
       return;
     }
 
-    // Tự động kích hoạt điểm danh khi phát hiện khuôn mặt ổn định VÀ GPS hợp lệ
     stableFaceCountRef.current += 1;
-    setAutoStatusText(`GPS hợp lệ (${currentGps.distanceMeters}m)! Đang xác thực khuôn mặt (${stableFaceCountRef.current}/2)...`);
+    setAutoStatusText(
+      `GPS hợp lệ (${currentGps.distanceMeters}m)! Đang xác thực khuôn mặt (${stableFaceCountRef.current}/2)...`
+    );
+
     if (
       stableFaceCountRef.current >= 2 &&
       Date.now() > cooldownUntilRef.current &&
@@ -392,7 +583,6 @@ export default function ClassCheckin() {
     }
   };
 
-  // ── VẼ HUD NỘI SUY MƯỢT MÀ CHUẨN 60 FPS ─────────────────────────
   const drawSmoothHUD = (overlay) => {
     const ctx = overlay.getContext('2d');
     if (!ctx) return;
@@ -405,7 +595,6 @@ export default function ClassCheckin() {
       return;
     }
 
-    // Khởi tạo hoặc nội suy LERP mượt mà 0.40
     if (!currentBoxRef.current) {
       currentBoxRef.current = { ...targetBox };
     } else {
@@ -418,12 +607,11 @@ export default function ClassCheckin() {
 
     const box = currentBoxRef.current;
     const isGpsOk = Boolean(gpsStatusRef.current?.isWithinRange);
-    const mainColor = isGpsOk ? '#10b981' : '#ef4444'; // Emerald khi hợp lệ, Đỏ Neon khi ngoài phạm vi
+    const mainColor = isGpsOk ? '#10b981' : '#ef4444';
     const glowColor = isGpsOk ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.45)';
 
     ctx.save();
 
-    // 1. 3D WIREFRAME MESH & LANDMARKS
     if (showMesh && targetLandmarksRef.current) {
       const tLm = targetLandmarksRef.current;
       if (!currentLandmarksRef.current) {
@@ -498,7 +686,6 @@ export default function ClassCheckin() {
       }
     }
 
-    // 2. CORNER BRACKETS BOUNDING BOX BÁM THEO MẶT
     const cornerLength = Math.min(box.width, box.height) * 0.22;
     ctx.strokeStyle = mainColor;
     ctx.lineWidth = 3.5;
@@ -512,20 +699,16 @@ export default function ClassCheckin() {
     ctx.moveTo(box.x + cornerLength, box.y + box.height); ctx.lineTo(box.x, box.y + box.height); ctx.lineTo(box.x, box.y + box.height - cornerLength);
     ctx.stroke();
 
-    // 3. FLOATING BADGE TRÊN ĐẦU
-    const badgeH = 34;
-    const badgeW = Math.max(260, box.width * 1.15);
+    const badgeH = 32;
+    const badgeW = Math.max(240, box.width * 1.15);
     const badgeX = box.x + (box.width - badgeW) / 2;
-    const badgeY = box.y - badgeH - 12;
+    const badgeY = Math.max(10, box.y - badgeH - 10);
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = isGpsOk ? 'rgba(6, 78, 59, 0.95)' : 'rgba(127, 29, 29, 0.95)';
+    ctx.fillStyle = isGpsOk ? 'rgba(6, 78, 59, 0.94)' : 'rgba(127, 29, 29, 0.94)';
     ctx.beginPath();
-    if (ctx.roundRect) {
-      ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 6);
-    } else {
-      ctx.rect(badgeX, badgeY, badgeW, badgeH);
-    }
+    if (ctx.roundRect) ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 6);
+    else ctx.rect(badgeX, badgeY, badgeW, badgeH);
     ctx.fill();
 
     ctx.strokeStyle = mainColor;
@@ -538,19 +721,13 @@ export default function ClassCheckin() {
 
     const currentGpsInfo = gpsStatusRef.current;
     const badgeText = isGpsOk
-      ? `🎯 GPS HỢP LỆ (${currentGpsInfo?.distanceMeters ?? 0}m) • ${lastPoseInfoRef.current.text}`
-      : `🚫 NGOÀI PHẠM VI GPS (${currentGpsInfo?.distanceMeters != null ? currentGpsInfo.distanceMeters + 'm' : 'Chưa có'}) • ĐÃ KHÓA`;
+      ? `GPS HỢP LỆ (${currentGpsInfo?.distanceMeters ?? 0}m) • ${lastPoseInfoRef.current.text}`
+      : `NGOÀI PHẠM VI GPS (${currentGpsInfo?.distanceMeters != null ? currentGpsInfo.distanceMeters + 'm' : 'Chưa có'})`;
 
-    ctx.fillText(
-      badgeText,
-      badgeX + badgeW / 2,
-      badgeY + 21
-    );
-
+    ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + 20);
     ctx.restore();
   };
 
-  // Chụp ảnh độ phân giải cao để gửi xác thực
   const captureHighQualityBlob = () => {
     return new Promise((resolve) => {
       if (!videoRef.current) return resolve(null);
@@ -560,25 +737,26 @@ export default function ClassCheckin() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return resolve(null);
       ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1); // Mirror lại để khuôn mặt tự nhiên
+      ctx.scale(-1, 1);
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.92);
     });
   };
 
-  // ── THỰC HIỆN ĐIỂM DANH (TỰ ĐỘNG HOẶC THỦ CÔNG) ────────────────
   const executeCheckin = async () => {
-    if (!selectedSessionId) {
-      setErrorMsg('Vui lòng chọn một buổi học cần điểm danh.');
+    const currentSession = activeSessionRef.current;
+    if (!currentSession?.buoi_hoc_id) {
+      setErrorMsg('Chưa chọn ca học cần điểm danh.');
       isExecutingAutoRef.current = false;
       return;
     }
 
-    // ── KIỂM TRA ĐIỀU KIỆN GPS TIÊN QUYẾT ──
     const currentGpsCheck = checkGpsInRange(coords, gpsConfig);
     if (!currentGpsCheck.isWithinRange) {
       setErrorMsg(currentGpsCheck.message);
-      setAutoStatusText(`🚫 Ngoài phạm vi giảng đường (${currentGpsCheck.distanceMeters ?? 'Chưa có'}m > ${currentGpsCheck.allowedRadius}m) - Điểm danh bị chặn.`);
+      setAutoStatusText(
+        `Ngoài phạm vi giảng đường (${currentGpsCheck.distanceMeters ?? 'Chưa có'}m > ${currentGpsCheck.allowedRadius}m) — Điểm danh bị chặn.`
+      );
       isExecutingAutoRef.current = false;
       return;
     }
@@ -592,31 +770,26 @@ export default function ClassCheckin() {
       if (!blob) throw new Error('Không thể chụp khung hình từ camera.');
 
       const formData = new FormData();
-      formData.append('sessionId', selectedSessionId);
+      formData.append('sessionId', currentSession.buoi_hoc_id);
       formData.append('latitude', coords.latitude);
       formData.append('longitude', coords.longitude);
       formData.append('captured_image', blob, 'checkin.jpg');
 
       const res = await studentService.checkinSession(formData);
-      const payload = res?.data || (res?.data?.success ? res.data.data : (res?.success ? res.data : null));
+      const payload = res?.success ? res.data : res?.data?.success ? res.data.data : null;
 
-      if (res?.success || payload) {
-        setCheckinSuccessData(payload || {
-          sinh_vien: 'Sinh viên',
-          mon_hoc: 'Buổi học',
-          trang_thai: 'Present',
-          similarityScore: 0.95
-        });
-
-        // Tạm dừng tự động để không lặp lại
+      if (res?.success && payload) {
+        stopCamera();
+        setCheckinSuccessData(payload);
         cooldownUntilRef.current = Date.now() + 15000;
         stableFaceCountRef.current = 0;
-        loadSessions();
+        loadSessionsData(true);
+        loadHistory();
       } else {
         throw new Error(res?.message || 'Điểm danh không thành công.');
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Lỗi đối soát sinh trắc học.');
+      setErrorMsg(err?.response?.data?.message || err.message || 'Lỗi đối soát sinh trắc học.');
       setAutoStatusText('Đang canh góc và thử lại...');
       cooldownUntilRef.current = Date.now() + 3000;
       stableFaceCountRef.current = 0;
@@ -626,505 +799,1157 @@ export default function ClassCheckin() {
     }
   };
 
-  const selectedSession = sessions.find((s) => String(s.buoi_hoc_id) === String(selectedSessionId));
+  // Chỉ giữ lại các ca học chưa quá giờ kết thúc theo thời gian thực
+  const liveTodaySessions = useMemo(
+    () => todaySessions.filter((s) => !evalClientClassWindow(s, nowClock).isExpired),
+    [todaySessions, nowClock]
+  );
 
-  return (
-    <div className="space-y-6 pb-12">
-      {/* ── TOP HEADER ──────────────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shadow-inner">
-            <ScanFace className="w-6 h-6 animate-pulse" />
+  const liveAllSessions = useMemo(
+    () => allSessions.filter((s) => !evalClientClassWindow(s, nowClock).isExpired),
+    [allSessions, nowClock]
+  );
+
+  // Lọc danh sách buổi học theo lớp học phần trong tab "Lớp học phần của tôi"
+  const sessionsForSelectedClass = useMemo(() => {
+    if (selectedClassId === 'all') return liveAllSessions;
+    return liveAllSessions.filter((s) => String(s.lop_hoc_phan_id) === String(selectedClassId));
+  }, [liveAllSessions, selectedClassId]);
+
+  const openTodayCount = useMemo(
+    () =>
+      liveTodaySessions.filter((s) => {
+        const rt = evalClientClassWindow(s, nowClock);
+        return rt.isInWindow && s.can_checkin;
+      }).length,
+    [liveTodaySessions, nowClock]
+  );
+
+  // Helper render thẻ ca học chuẩn (tính trạng thái theo thời gian thực)
+  const renderSessionCard = (s, showDate = false) => {
+    const rt = evalClientClassWindow(s, nowClock);
+    const isAttended = s.already_attended;
+    const isClosed = s.session_gate_status === 'CLOSED';
+    const isTooEarly = rt.isTooEarly;
+    const isOpen = rt.isInWindow && s.teacher_started && !isClosed && !isAttended;
+
+    return (
+      <div
+        key={s.buoi_hoc_id}
+        className={`rounded-2xl border p-4 sm:p-5 transition-all flex flex-col justify-between gap-4 bg-white ${
+          isOpen
+            ? 'border-blue-400 ring-2 ring-blue-100 shadow-md'
+            : isAttended
+              ? 'border-emerald-200 bg-emerald-50/20'
+              : 'border-slate-200/90'
+        }`}
+      >
+        <div className="space-y-2.5">
+          {/* Top badges */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-50 text-[#1B4498] border border-blue-100">
+                {s.ma_lhp || s.ma_mon}
+              </span>
+              {showDate && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 inline-flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  {formatDateVi(s.ngay_hoc)}
+                </span>
+              )}
+            </div>
+
+            {isAttended ? (
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                  s.trang_thai === 'Late'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {s.trang_thai === 'Late' ? 'Đã điểm danh (Đi muộn)' : 'Đã điểm danh (Có mặt)'}
+              </span>
+            ) : isClosed ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                <Lock className="w-3 h-3" />
+                Đã kết thúc ca
+              </span>
+            ) : isTooEarly ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-[#1B4498] border border-blue-200">
+                <Clock className="w-3 h-3" />
+                Chưa đến giờ ({rt.isToday ? `Mở từ ${rt.openLabel}` : formatDateVi(s.ngay_hoc)})
+              </span>
+            ) : isOpen ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Đang mở điểm danh
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <Lock className="w-3 h-3" />
+                Chờ giảng viên mở ca
+              </span>
+            )}
           </div>
+
+          {/* Course & Session title */}
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-black tracking-tight text-white">
-                Trạm Điểm Danh Buổi Học (Face AI Biometric Terminal)
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                REALTIME 60FPS
+            <h3 className="text-base font-bold text-slate-900 leading-snug">{s.ten_mon}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{s.ten_lhp}</p>
+          </div>
+
+          {/* Metadata grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#1B4498] shrink-0" />
+              <span className="font-medium">{s.ca_hoc}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Building className="w-3.5 h-3.5 text-[#1B4498] shrink-0" />
+              <span className="font-medium">Phòng: {s.phong_hoc}</span>
+            </div>
+            <div className="flex items-center gap-1.5 sm:col-span-2">
+              <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>
+                Giảng viên: <strong className="text-slate-800">{s.ten_giang_vien || 'Đang cập nhật'}</strong>
               </span>
             </div>
-            <p className="text-xs text-indigo-200/70 mt-0.5">
-              Tự động bắt nét BoundingBox & 3D FaceLandmarks trực tiếp từ OpenCV YuNet + GPS định vị giảng đường
+          </div>
+
+          {/* Gate info */}
+          <div
+            className={`rounded-xl px-3 py-2 text-[11px] border ${
+              isOpen
+                ? 'bg-blue-50/70 border-blue-200 text-[#1B4498]'
+                : isAttended
+                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
+                  : isTooEarly
+                    ? 'bg-slate-50 border-slate-200 text-slate-600'
+                    : isClosed
+                      ? 'bg-slate-50 border-slate-200 text-slate-500'
+                      : 'bg-amber-50/60 border-amber-200/80 text-amber-800'
+            }`}
+          >
+            {isAttended ? (
+              <span>
+                Ghi nhận lúc <strong>{formatTimeVi(s.thoi_gian_checkin)}</strong>
+                {s.similarity_score ? ` • Độ khớp Face AI: ${(s.similarity_score * 100).toFixed(1)}%` : ''}
+              </span>
+            ) : isTooEarly ? (
+              <span>
+                Còn quá sớm để điểm danh. Khung giờ điểm danh chỉ mở từ{' '}
+                <strong>{rt.openLabel}</strong> ngày <strong>{formatDateVi(s.ngay_hoc)}</strong> (trước giờ học 15 phút).
+              </span>
+            ) : isOpen ? (
+              <span>
+                Giảng viên đã xác thực khuôn mặt mở ca lúc{' '}
+                <strong>{formatTimeVi(s.teacher_checkin_at)}</strong>. Bạn có thể vào điểm danh ngay.
+              </span>
+            ) : isClosed ? (
+              <span>
+                Giảng viên đã xác thực kết thúc ca
+                {s.teacher_checkout_at ? ` lúc ${formatTimeVi(s.teacher_checkout_at)}` : ''}. Cổng điểm danh đã đóng.
+              </span>
+            ) : (
+              <span>
+                Đang trong khung giờ ca học nhưng giảng viên chưa quét khuôn mặt bắt đầu ca. Hệ thống sẽ tự mở ngay khi giảng viên xác thực.
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Action Button */}
+        <div className="pt-1">
+          {isOpen ? (
+            <button
+              type="button"
+              onClick={() => handleEnterSessionTerminal(s)}
+              className="w-full py-2.5 px-4 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+            >
+              <ScanFace className="w-4 h-4 shrink-0" />
+              <span>Vào Trạm Điểm Danh (Face AI + GPS)</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          ) : isAttended ? (
+            <div className="w-full py-2.5 px-4 min-h-[44px] flex items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold text-center">
+              Hoàn tất điểm danh ca học này
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="w-full py-2.5 px-4 min-h-[44px] rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-not-allowed"
+            >
+              {isTooEarly ? <Clock className="w-3.5 h-3.5 shrink-0" /> : <Lock className="w-3.5 h-3.5 shrink-0" />}
+              <span>
+                {isClosed
+                  ? 'Cổng điểm danh đã đóng'
+                  : isTooEarly
+                    ? `Chưa đến giờ (Mở từ ${rt.openLabel})`
+                    : 'Chờ giảng viên mở ca'}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6 pb-12 animate-fade-in">
+      {/* ── TOP HEADER & STEPPER ────────────────────────────────────────── */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#1B4498] shrink-0">
+            <ScanFace className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                Trạm Điểm Danh Buổi Học (Face AI + GPS)
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200 uppercase">
+                {activeSession ? 'Bước 2 / 2 • Camera AI' : 'Bước 1 / 2 • Chọn Lớp & Ca'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              {activeSession
+                ? 'Đang mở trạm xác thực khuôn mặt & GPS cho ca học bạn đã chọn.'
+                : 'Chọn đúng lớp học phần & ca học đã được giảng viên xác thực khuôn mặt mở ca để bắt đầu điểm danh.'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Nút bật/tắt 3D Mesh */}
-          <button
-            onClick={() => setShowMesh(!showMesh)}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              showMesh
-                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-                : 'bg-white/5 text-slate-400 border-white/10 hover:text-white'
-            }`}
-            title="Bật/Tắt hiển thị lưới 3D Face Landmarks"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Lưới 3D Mesh</span>
-          </button>
+        {/* Live Clock + Step Indicator + Refresh */}
+        <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end flex-wrap">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold bg-blue-50 text-[#1B4498] px-3 py-1.5 rounded-xl border border-blue-200">
+            <Clock className="w-3.5 h-3.5" />
+            <span>
+              {nowClock.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} •{' '}
+              {nowClock.toLocaleDateString('vi-VN')}
+            </span>
+          </div>
 
-          {/* Nút tải lại buổi học */}
-          <button
-            onClick={loadSessions}
-            disabled={sessionsLoading}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-white transition-all cursor-pointer"
-            title="Làm mới danh sách buổi học"
-          >
-            <RefreshCw className={`w-4 h-4 ${sessionsLoading ? 'animate-spin' : ''}`} />
-          </button>
+          <div className="hidden xl:flex items-center gap-2 text-xs font-semibold bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <span className={!activeSession ? 'text-[#1B4498] font-bold' : 'text-emerald-600'}>
+              1. Chọn lớp &amp; ca
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+            <span className={activeSession ? 'text-[#1B4498] font-bold' : 'text-slate-400'}>
+              2. Quét Face AI
+            </span>
+          </div>
+
+          {activeSession ? (
+            <button
+              type="button"
+              onClick={handleBackToList}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Đổi ca học</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                loadSessionsData(false);
+                loadHistory();
+              }}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#1B4498]' : ''}`} />
+              <span>Làm mới</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── NỘI DUNG CHÍNH (CAMERA + GIÁM SÁT REALTIME) ─────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* CỘT TRÁI: CAMERA VIEW WITH REALTIME HUD OVERLAY */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="relative aspect-4/3 rounded-3xl overflow-hidden bg-black border-2 border-emerald-500/40 flex items-center justify-center shadow-2xl">
-            {/* Video Webcam */}
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className={`w-full h-full object-cover -scale-x-100 ${isCameraActive ? 'block' : 'hidden'}`}
-            />
-
-            {/* Overlaid Canvas HUD 60 FPS */}
-            <canvas
-              ref={overlayCanvasRef}
-              className={`absolute inset-0 w-full h-full pointer-events-none ${isCameraActive ? 'block' : 'hidden'}`}
-            />
-
-            {/* Badge trạng thái tự động điểm danh */}
-            {isCameraActive && (
-              <div className="absolute top-3 left-4 right-4 z-10 pointer-events-none flex items-center justify-between">
-                <div className={`backdrop-blur-md px-3.5 py-1.5 rounded-full border flex items-center gap-2 ${
-                  gpsStatus.isWithinRange
-                    ? 'bg-black/60 border-emerald-500/40 text-emerald-200'
-                    : 'bg-rose-950/80 border-rose-500/60 text-rose-200'
-                }`}>
-                  {gpsStatus.isWithinRange ? (
-                    <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                  ) : (
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400 animate-bounce" />
-                  )}
-                  <span className="text-xs font-bold">{autoStatusText}</span>
-                </div>
-
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
-                  gpsStatus.isWithinRange
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                }`}>
-                  {gpsStatus.isWithinRange ? 'GPS Khớp • Sẵn sàng' : 'GPS Ngoài Phạm Vi'}
+      {/* ── THẺ ĐỊNH DANH TÀI KHOẢN SINH VIÊN & LỚP SINH HOẠT ───────────── */}
+      {studentInfo && (
+        <div className="bg-gradient-to-r from-[#1B4498] to-blue-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-6 h-6 text-sky-200" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-sm sm:text-base">{studentInfo.ho_ten}</span>
+                <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-mono font-semibold">
+                  {studentInfo.ma_sv}
                 </span>
               </div>
-            )}
-
-            {/* Khi chưa bật camera */}
-            {!isCameraActive && (
-              <div className="flex flex-col items-center justify-center text-center p-6 gap-3.5 text-white">
-                <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-400/20 flex items-center justify-center text-emerald-300 shadow-inner">
-                  <Camera className="w-8 h-8" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Camera đang ở trạng thái nghỉ</p>
-                  <p className="text-xs text-slate-400 max-w-xs mt-1">
-                    Bấm <strong>Bật Camera Điểm Danh</strong> để hệ thống tự động quét và xác thực ngay khi bạn nhìn thẳng vào camera mà không cần nhấn nút.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Loading Overlay khi gửi dữ liệu điểm danh */}
-            {isSubmitting && (
-              <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center gap-3 text-white z-20">
-                <Loader2 className="w-10 h-10 animate-spin text-emerald-400" />
-                <p className="text-xs font-black tracking-wider uppercase text-emerald-200">
-                  Đang đối soát khuôn mặt ArcFace & GPS...
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-3">
-            {!isCameraActive ? (
-              <button
-                onClick={startCamera}
-                disabled={cameraLoading || sessions.length === 0}
-                className="flex-1 py-3.5 px-4 rounded-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer text-sm disabled:opacity-50"
-              >
-                {cameraLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-                Bật Camera Điểm Danh (Tự Động)
-              </button>
-            ) : (
-              <>
-                <button
-                  onClick={executeCheckin}
-                  disabled={isSubmitting || !gpsStatus.isWithinRange}
-                  className={`flex-1 py-3.5 px-4 rounded-2xl font-black text-white flex items-center justify-center gap-2 shadow-lg transition-all text-sm ${
-                    !gpsStatus.isWithinRange
-                      ? 'bg-rose-900/80 hover:bg-rose-900 cursor-not-allowed opacity-80 border border-rose-500/40 shadow-rose-950/30'
-                      : 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30 cursor-pointer'
-                  }`}
-                  title={!gpsStatus.isWithinRange ? gpsStatus.message : 'Bấm để điểm danh ngay'}
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : !gpsStatus.isWithinRange ? (
-                    <AlertTriangle className="w-4 h-4 text-rose-300" />
-                  ) : (
-                    <ScanFace className="w-4 h-4" />
-                  )}
-                  {!gpsStatus.isWithinRange
-                    ? `Khóa Điểm Danh (${gpsStatus.distanceMeters != null ? gpsStatus.distanceMeters + 'm' : 'Chờ GPS'})`
-                    : 'Điểm Danh Ngay'}
-                </button>
-
-                <button
-                  onClick={stopCamera}
-                  className="py-3.5 px-5 rounded-2xl font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer text-sm border border-slate-700 flex items-center justify-center gap-2"
-                >
-                  <X className="w-4 h-4" />
-                  Tắt Camera
-                </button>
-              </>
-            )}
-          </div>
-
-          {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span className="font-medium">{errorMsg}</span>
-            </div>
-          )}
-        </div>
-
-        {/* CỘT PHẢI: CHỌN BUỔI HỌC & GIÁM SÁT SINH TRẮC HỌC REALTIME */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          {/* Card Chọn buổi học */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black tracking-wider uppercase text-slate-800 flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-emerald-600" />
-                Buổi học cần điểm danh hôm nay
-              </h2>
-              <span className="text-[11px] font-bold text-sky-600">
-                {sessions.length} buổi học
-              </span>
-            </div>
-
-            {sessions.length === 0 ? (
-              <div className="py-6 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                Hôm nay bạn không có lịch học nào cần điểm danh.
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {sessions.map((s) => {
-                  const isSelected = String(s.buoi_hoc_id) === String(selectedSessionId);
-                  const isAttended = s.trang_thai === 'Present' || s.trang_thai === 'Late';
-
-                  return (
-                    <div
-                      key={s.buoi_hoc_id}
-                      onClick={() => setSelectedSessionId(s.buoi_hoc_id)}
-                      className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                        isSelected
-                          ? 'bg-emerald-50/80 border-emerald-400 shadow-xs'
-                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <strong className="text-xs text-slate-900 font-bold">{s.ten_mon}</strong>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                            {s.ma_lhp || s.ma_mon}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-slate-400" /> Ca {s.ca_hoc}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Building className="w-3 h-3 text-slate-400" /> {s.phong_hoc}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        {isAttended ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            Đã điểm danh
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
-                            Chưa có mặt
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Card Giám sát Sinh trắc học Realtime & GPS */}
-          <div className="bg-slate-900 text-white rounded-3xl p-5 border border-slate-800 shadow-md space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-xs font-black tracking-wider uppercase text-emerald-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Kiểm soát 2 Lớp (GPS + Face AI)
-              </h3>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
-                    gpsStatus.isWithinRange
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  }`}
-                >
-                  {gpsStatus.isWithinRange ? '1. GPS: ĐẠT' : '1. GPS: NGOÀI PHẠM VI'}
+              <div className="text-xs text-blue-100 mt-0.5 flex items-center gap-3 flex-wrap">
+                <span>
+                  Lớp sinh hoạt: <strong className="text-white">{studentInfo.ten_lop || 'Chưa xếp lớp'}</strong>
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
-                    faceDetected
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {faceDetected ? '2. FACE: PHÁT HIỆN' : '2. FACE: CHỜ'}
-                </span>
-              </div>
-            </div>
-
-            {/* BANNER ĐỐI SOÁT PHẠM VI GPS */}
-            <div
-              className={`p-3.5 rounded-2xl border text-xs flex flex-col gap-1.5 ${
-                gpsStatus.isWithinRange
-                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-                  : 'bg-rose-950/40 border-rose-500/30 text-rose-200'
-              }`}
-            >
-              <div className="flex items-center gap-2 font-bold">
-                {gpsStatus.isWithinRange ? (
-                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                {studentInfo.ten_khoa && (
+                  <span>
+                    • Khoa: <strong className="text-white">{studentInfo.ten_khoa}</strong>
+                  </span>
                 )}
                 <span>
-                  {gpsStatus.isWithinRange
-                    ? 'ĐỦ ĐIỀU KIỆN ĐỊA ĐIỂM (GPS KHỚP TRONG PHẠM VI)'
-                    : 'KHÔNG ĐỦ ĐIỀU KIỆN (NGOÀI PHẠM VI CHO PHÉP)'}
+                  • Đang theo học: <strong className="text-white">{enrolledClasses.length} lớp học phần</strong>
                 </span>
               </div>
-              <p className="text-[11px] opacity-90 leading-relaxed">
-                {gpsStatus.message}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {studentInfo.has_face_registered ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-xs font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                Face AI đã kích hoạt
+              </span>
+            ) : (
+              <Link
+                to="/student/face-registration"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4" />
+                <span>Chưa đăng ký Face AI — Đăng ký ngay</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Thông báo nghiệp vụ (nếu mở link ca chưa bắt đầu hoặc chưa đăng ký mặt) */}
+      {gateNotice && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <span className="font-medium leading-relaxed">{gateNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGateNotice('')}
+            className="text-amber-700 hover:text-amber-900 cursor-pointer"
+            aria-label="Đóng thông báo"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ====================================================================
+          BƯỚC 1: DANH SÁCH LỚP HỌC PHẦN & CA HỌC CỦA SINH VIÊN (CHƯA MỞ CAMERA)
+      ==================================================================== */}
+      {!activeSession ? (
+        <div className="space-y-5">
+          {/* Thanh chuyển Tab */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div className="flex flex-wrap items-center gap-2" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'today'}
+                onClick={() => setActiveTab('today')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeTab === 'today'
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Ca học hôm nay</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                    activeTab === 'today' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {liveTodaySessions.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'classes'}
+                onClick={() => setActiveTab('classes')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeTab === 'classes'
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Lớp học phần của tôi</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                    activeTab === 'classes' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {enrolledClasses.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'history'}
+                onClick={() => {
+                  setActiveTab('history');
+                  loadHistory();
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeTab === 'history'
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Lịch sử điểm danh</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                    activeTab === 'history' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {historyList.length}
+                </span>
+              </button>
+            </div>
+
+            {openTodayCount > 0 && activeTab !== 'history' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Có {openTodayCount} ca đang mở điểm danh
+              </span>
+            )}
+          </div>
+
+          {/* TAB 1: CA HỌC HÔM NAY */}
+          {activeTab === 'today' && (
+            <div className="space-y-4">
+              {loading ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
+                  <Loader2 className="w-7 h-7 animate-spin text-[#1B4498] mx-auto mb-2" />
+                  <p className="text-xs font-semibold">Đang kiểm tra lớp học &amp; ca học hôm nay của bạn...</p>
+                </div>
+              ) : liveTodaySessions.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+                  <Calendar className="w-10 h-10 text-slate-300 mx-auto" />
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      Hiện tại không còn ca học nào cần điểm danh trong hôm nay
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Các ca học đã qua giờ kết thúc được tự động ẩn khỏi màn hình điểm danh. Bạn có thể xem lịch sắp tới ở tab <strong>Lớp học phần của tôi</strong> hoặc tra cứu lại ở tab <strong>Lịch sử điểm danh</strong>.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('classes')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Xem các lớp học phần của tôi</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('history')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      <span>Xem lịch sử điểm danh</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {liveTodaySessions.map((s) => renderSessionCard(s, false))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: LỚP HỌC PHẦN CỦA TÔI -> CHỌN LỚP -> XEM CÁC CA HỌC */}
+          {activeTab === 'classes' && (
+            <div className="space-y-5">
+              {/* Danh sách thẻ Lớp học phần SV đã đăng ký */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-[#1B4498]" />
+                    Chọn Lớp Học Phần Bạn Đang Theo Học
+                  </h2>
+                  {selectedClassId !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedClassId('all')}
+                      className="text-xs font-semibold text-[#1B4498] hover:underline cursor-pointer"
+                    >
+                      Hiển thị tất cả lớp
+                    </button>
+                  )}
+                </div>
+
+                {enrolledClasses.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    Tài khoản của bạn chưa được ghi danh vào lớp học phần nào.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {enrolledClasses.map((cls) => {
+                      const isSelected = String(selectedClassId) === String(cls.lop_hoc_phan_id);
+                      const hasOpen = Number(cls.open_sessions_count) > 0;
+                      return (
+                        <button
+                          key={cls.lop_hoc_phan_id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedClassId(isSelected ? 'all' : String(cls.lop_hoc_phan_id))
+                          }
+                          className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-blue-50 border-[#1B4498] ring-2 ring-blue-100'
+                              : 'bg-slate-50/70 border-slate-200 hover:border-blue-300 hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <span className="text-[11px] font-mono font-bold text-[#1B4498] bg-white px-2 py-0.5 rounded border border-blue-100">
+                              {cls.ma_lhp}
+                            </span>
+                            {hasOpen ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                Đang mở ca
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-slate-500">
+                                {cls.attended_sessions_count}/{cls.total_sessions} buổi
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-bold text-sm text-slate-900 line-clamp-1">{cls.ten_mon}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
+                            GV: {cls.ten_giang_vien || 'Đang cập nhật'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Danh sách các Ca học thuộc lớp đang chọn */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Danh sách ca học ({sessionsForSelectedClass.length} buổi)
+                </h3>
+                {sessionsForSelectedClass.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
+                    Chưa có buổi học nào được xếp cho lớp học phần này.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {sessionsForSelectedClass.map((s) => renderSessionCard(s, true))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: LỊCH SỬ ĐIỂM DANH */}
+          {activeTab === 'history' && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <History className="w-4 h-4 text-[#1B4498]" />
+                  Nhật ký điểm danh của tôi
+                </h2>
+                <span className="text-xs text-slate-500">{historyList.length} bản ghi</span>
+              </div>
+
+              {historyLoading ? (
+                <div className="p-10 text-center text-slate-500 text-xs">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#1B4498] mx-auto mb-2" />
+                  Đang tải lịch sử điểm danh...
+                </div>
+              ) : historyList.length === 0 ? (
+                <div className="p-10 text-center text-slate-500 text-xs">
+                  Bạn chưa có dữ liệu điểm danh nào trên hệ thống.
+                </div>
+              ) : (
+                <>
+                  {/* Mobile History Cards (< md) */}
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {historyList.map((row) => (
+                      <div key={row.id} className="p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-slate-900 leading-snug">{row.ten_mon}</div>
+                            <div className="text-[11px] font-mono text-slate-500 mt-0.5">{row.ma_lhp}</div>
+                          </div>
+                          {row.trang_thai === 'Present' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                              Có mặt
+                            </span>
+                          ) : row.trang_thai === 'Late' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                              Đi muộn
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                              Vắng
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Ngày &amp; Ca học</span>
+                            <strong className="text-slate-800">{formatDateVi(row.ngay_hoc)}</strong>
+                            <div className="text-[11px] text-slate-500">{row.ca_hoc}</div>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Phòng / Giờ check-in</span>
+                            <strong className="text-slate-800">{row.phong_hoc}</strong>
+                            <div className="text-[11px] font-mono text-[#1B4498] font-semibold">
+                              {formatTimeVi(row.thoi_gian_checkin)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-500">Phương thức:</span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-100">
+                            {row.phuong_thuc === 'FaceAI'
+                              ? `Face AI${row.similarity_score ? ` (${(row.similarity_score * 100).toFixed(0)}%)` : ''}`
+                              : 'GV duyệt thủ công'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop History Table (md+) */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+                          <th className="py-3 px-4">Môn học / LHP</th>
+                          <th className="py-3 px-3">Ngày &amp; Ca học</th>
+                          <th className="py-3 px-3">Phòng</th>
+                          <th className="py-3 px-3">Giờ check-in</th>
+                          <th className="py-3 px-3">Phương thức</th>
+                          <th className="py-3 px-4">Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {historyList.map((row) => (
+                          <tr key={row.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4">
+                              <div className="font-bold text-slate-900">{row.ten_mon}</div>
+                              <div className="text-[11px] font-mono text-slate-500">{row.ma_lhp}</div>
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <div className="font-semibold text-slate-800">{formatDateVi(row.ngay_hoc)}</div>
+                              <div className="text-[11px] text-slate-500">{row.ca_hoc}</div>
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap text-slate-700 font-medium">
+                              {row.phong_hoc}
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap font-mono text-slate-700">
+                              {formatTimeVi(row.thoi_gian_checkin)}
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-100">
+                                {row.phuong_thuc === 'FaceAI'
+                                  ? `Face AI${row.similarity_score ? ` (${(row.similarity_score * 100).toFixed(0)}%)` : ''}`
+                                  : 'GV duyệt thủ công'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {row.trang_thai === 'Present' ? (
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Có mặt
+                                </span>
+                              ) : row.trang_thai === 'Late' ? (
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  Đi muộn
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                  Vắng
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Hộp hướng dẫn quy trình chuẩn */}
+          <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="font-bold text-[#1B4498] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4" />
+                Quy trình điểm danh chuẩn 3 lớp bảo mật
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                (1) Hệ thống xác định đúng các lớp học phần bạn đăng ký → (2) Giảng viên nhận diện khuôn mặt mở ca học → (3) Bạn nhấn vào ca đang mở để xác thực <strong>GPS giảng đường + Face AI</strong> (trong 15 phút đầu tính Đúng giờ, sau 15 phút tính Đi muộn).
               </p>
-              {!gpsStatus.isWithinRange && (
-                <div className="mt-1 p-2 rounded-xl bg-rose-900/40 text-[10px] font-semibold text-rose-300 border border-rose-700/40">
-                  ⚠️ Nhận diện khuôn mặt Face AI sẽ bị chặn cho đến khi bạn di chuyển vào đúng bán kính giảng đường ({gpsConfig.allowedRadius}m).
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ====================================================================
+           BƯỚC 2: TRẠM CAMERA FACE AI + GPS (CHỈ HIỆN SAU KHI CHỌN CA ĐANG MỞ)
+        ==================================================================== */
+        <div className="space-y-5">
+          {/* Tóm tắt ca học đang điểm danh */}
+          <div className="bg-white rounded-2xl border border-blue-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-50 text-[#1B4498] border border-blue-100">
+                  {activeSession.ma_lhp}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Unlock className="w-3 h-3" />
+                  GV đã mở ca lúc {formatTimeVi(activeSession.teacher_checkin_at)}
+                </span>
+              </div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                {activeSession.ten_mon} — {activeSession.ten_lhp}
+              </h2>
+              <div className="flex items-center gap-4 flex-wrap text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-[#1B4498]" />
+                  {activeSession.ca_hoc}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Building className="w-3.5 h-3.5 text-[#1B4498]" />
+                  Phòng {activeSession.phong_hoc}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                  GV: {activeSession.ten_giang_vien}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowMesh(!showMesh)}
+                className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  showMesh
+                    ? 'bg-blue-50 text-[#1B4498] border-blue-200'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Lưới 3D {showMesh ? 'Bật' : 'Tắt'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleBackToList}
+                className="px-3.5 py-2 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Quay lại</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Grid Camera + Giám sát 3 lớp */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Cột trái: Camera View */}
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950 border-2 border-[#1B4498]/40 shadow-xl flex flex-col">
+                <div className="relative aspect-[4/3] bg-slate-950 flex items-center justify-center overflow-hidden">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className={`w-full h-full object-cover -scale-x-100 ${isCameraActive ? 'block' : 'hidden'}`}
+                  />
+                  <canvas
+                    ref={overlayCanvasRef}
+                    className={`absolute inset-0 w-full h-full pointer-events-none ${isCameraActive ? 'block' : 'hidden'}`}
+                  />
+
+                  {!isCameraActive && (
+                    <div className="flex flex-col items-center justify-center text-center p-5 sm:p-6 gap-3.5 text-white">
+                      <div className="w-16 h-16 rounded-2xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-sky-300">
+                        <Camera className="w-8 h-8" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-white">Sẵn sàng mở Camera điểm danh</p>
+                        <p className="text-xs text-slate-400 max-w-sm mt-1">
+                          Bấm <strong>Bật Camera Điểm Danh</strong> để hệ thống quét khuôn mặt bằng YuNet + ArcFace và đối soát tọa độ GPS phòng học.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {isSubmitting && (
+                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white z-20">
+                      <Loader2 className="w-10 h-10 animate-spin text-sky-400" />
+                      <p className="text-xs font-bold tracking-wider uppercase text-sky-200 text-center px-4">
+                        Đang đối soát khuôn mặt ArcFace &amp; GPS...
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Trên < sm (375px): thanh pill nằm dưới video không che camera; từ sm+ nổi gọn trên khung video */}
+                {isCameraActive && (
+                  <div className="sm:absolute sm:top-3 sm:left-3 sm:right-3 z-10 pointer-events-none px-3 py-2.5 sm:p-0 bg-slate-900 sm:bg-transparent border-t border-slate-800 sm:border-t-0 flex items-center justify-between gap-2 flex-wrap">
+                    <div
+                      className={`backdrop-blur-md px-3 py-1.5 rounded-full border flex items-center gap-2 ${
+                        gpsStatus.isWithinRange
+                          ? 'bg-slate-900/75 border-emerald-400/40 text-emerald-200'
+                          : 'bg-rose-950/85 border-rose-500/60 text-rose-200'
+                      }`}
+                    >
+                      {gpsStatus.isWithinRange ? (
+                        <Zap className="w-3.5 h-3.5 text-emerald-400 animate-pulse shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      )}
+                      <span className="text-[11px] sm:text-xs font-bold">{autoStatusText}</span>
+                    </div>
+
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border shrink-0 ${
+                        gpsStatus.isWithinRange
+                          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                          : 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                      }`}
+                    >
+                      {gpsStatus.isWithinRange ? 'GPS Đạt • Sẵn sàng' : 'GPS Ngoài phạm vi'}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3">
+                {!isCameraActive ? (
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    disabled={cameraLoading || !activeSession.can_checkin}
+                    className="flex-1 min-w-[200px] py-3.5 px-4 min-h-[48px] rounded-xl font-bold bg-[#1B4498] hover:bg-blue-800 text-white flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer text-sm disabled:opacity-50"
+                  >
+                    {cameraLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                    <span>Bật Camera Điểm Danh (Tự Động)</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={executeCheckin}
+                      disabled={isSubmitting || !gpsStatus.isWithinRange}
+                      className={`flex-1 min-w-[210px] py-3.5 px-4 min-h-[48px] rounded-xl font-bold text-white flex items-center justify-center gap-2 shadow-md transition-colors text-sm ${
+                        !gpsStatus.isWithinRange
+                          ? 'bg-rose-800 cursor-not-allowed opacity-85'
+                          : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
+                      }`}
+                    >
+                      {isSubmitting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : !gpsStatus.isWithinRange ? (
+                        <AlertTriangle className="w-4 h-4" />
+                      ) : (
+                        <ScanFace className="w-4 h-4" />
+                      )}
+                      <span>
+                        {!gpsStatus.isWithinRange
+                          ? `Khóa Điểm Danh (${gpsStatus.distanceMeters != null ? gpsStatus.distanceMeters + 'm' : 'Chờ GPS'})`
+                          : 'Xác Thực & Điểm Danh Ngay'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="w-full sm:w-auto py-3.5 px-5 min-h-[48px] rounded-xl font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition-colors cursor-pointer text-sm inline-flex items-center justify-center gap-1.5"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Tắt Camera</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {errorMsg && (
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span className="font-medium">{errorMsg}</span>
                 </div>
               )}
             </div>
 
-            {/* CÔNG CỤ MÔ PHỎNG / KIỂM THỬ VỊ TRÍ GPS (DÀNH CHO BẢO VỆ ĐỒ ÁN & TEST) */}
-            <div className="p-3 rounded-2xl bg-black/40 border border-slate-800/80 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-bold flex items-center gap-1.5 text-slate-300">
-                  <Navigation className="w-3 h-3 text-sky-400" /> Vị trí kiểm thử GPS:
-                </span>
-                <span className="font-mono text-[10px] text-sky-300">
-                  {coords?.label || (simulationMode === 'real' ? 'GPS Trình duyệt' : simulationMode)}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-                <button
-                  type="button"
-                  onClick={() => switchMode('real')}
-                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
-                    simulationMode === 'real'
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
-                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
-                  }`}
-                  title="Lấy tọa độ GPS thực tế từ trình duyệt"
-                >
-                  📍 GPS Thật
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('campus')}
-                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
-                    simulationMode === 'campus'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
-                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
-                  }`}
-                  title="Giả lập tọa độ tại cổng trường (Cách 0m - Hợp lệ)"
-                >
-                  🏫 Tại Trường (0m)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('remote')}
-                  className={`py-1.5 px-2 rounded-xl border font-bold transition-all cursor-pointer text-center ${
-                    simulationMode === 'remote'
-                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
-                      : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
-                  }`}
-                  title="Giả lập tọa độ tại nhà (Cách ~8.2km - Bị chặn)"
-                >
-                  🏠 Tại Nhà (8.2km)
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              {/* Định vị GPS */}
-              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <MapPin className="w-4 h-4 text-sky-400" />
-                  <span>Tọa độ thiết bị:</span>
+            {/* Cột phải: Kiểm soát 3 lớp (GV mở ca + GPS + Face AI) */}
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-md space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                  <h3 className="text-xs font-bold tracking-wider uppercase text-sky-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-sky-400" />
+                    Kiểm soát 3 Lớp Bảo Mật
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={refreshLocation}
+                    disabled={gpsLoading}
+                    className="text-[11px] text-sky-300 hover:text-white inline-flex items-center gap-1 cursor-pointer min-h-[32px]"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${gpsLoading ? 'animate-spin' : ''}`} />
+                    Làm mới GPS
+                  </button>
                 </div>
-                <div className="text-right">
-                  {coords ? (
-                    <span className="font-mono text-emerald-400 font-bold">
-                      {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}
+
+                {/* 3 Checkpoints */}
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30">
+                    <div className="text-[10px] text-emerald-300 font-bold uppercase">1. GV Mở Ca</div>
+                    <div className="text-[11px] sm:text-xs font-extrabold text-white mt-0.5">ĐÃ MỞ</div>
+                  </div>
+                  <div
+                    className={`p-2 sm:p-2.5 rounded-xl border ${
+                      gpsStatus.isWithinRange
+                        ? 'bg-emerald-500/15 border-emerald-500/30'
+                        : 'bg-rose-500/15 border-rose-500/40'
+                    }`}
+                  >
+                    <div className="text-[10px] font-bold uppercase text-slate-300">2. GPS</div>
+                    <div
+                      className={`text-[11px] sm:text-xs font-extrabold mt-0.5 ${
+                        gpsStatus.isWithinRange ? 'text-emerald-300' : 'text-rose-300'
+                      }`}
+                    >
+                      {gpsStatus.isWithinRange ? 'HỢP LỆ' : 'NGOÀI VÙNG'}
+                    </div>
+                  </div>
+                  <div
+                    className={`p-2 sm:p-2.5 rounded-xl border ${
+                      faceDetected
+                        ? 'bg-sky-500/15 border-sky-400/40'
+                        : 'bg-slate-800 border-slate-700'
+                    }`}
+                  >
+                    <div className="text-[10px] font-bold uppercase text-slate-300">3. Face AI</div>
+                    <div className={`text-[11px] sm:text-xs font-extrabold mt-0.5 ${faceDetected ? 'text-sky-300' : 'text-slate-400'}`}>
+                      {faceDetected ? 'ĐÃ BẮT NÉT' : 'CHỜ QUÉT'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* GPS Banner */}
+                <div
+                  className={`p-3.5 rounded-xl border text-xs flex flex-col gap-1.5 ${
+                    gpsStatus.isWithinRange
+                      ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                      : 'bg-rose-950/40 border-rose-500/30 text-rose-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold">
+                    {gpsStatus.isWithinRange ? (
+                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    )}
+                    <span>
+                      {gpsStatus.isWithinRange
+                        ? 'Đủ điều kiện vị trí giảng đường'
+                        : 'Ngoài phạm vi bán kính cho phép'}
                     </span>
-                  ) : (
-                    <span className="text-amber-400">Đang lấy tọa độ...</span>
-                  )}
+                  </div>
+                  <p className="text-[11px] opacity-90 leading-relaxed">{gpsStatus.message}</p>
+                </div>
+
+                {/* Công cụ mô phỏng GPS (phục vụ kiểm thử & bảo vệ đồ án) */}
+                <div className="p-3 rounded-xl bg-black/40 border border-slate-800 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span className="font-bold flex items-center gap-1.5 text-slate-300">
+                      <Navigation className="w-3 h-3 text-sky-400" /> Chế độ vị trí GPS:
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-300">
+                      {coords?.label || (simulationMode === 'real' ? 'GPS Trình duyệt' : simulationMode)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('real')}
+                      className={`flex-1 min-w-[92px] py-2 px-2 min-h-[40px] rounded-lg border font-bold transition-colors cursor-pointer ${
+                        simulationMode === 'real'
+                          ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                          : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      GPS Thật
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('campus')}
+                      className={`flex-1 min-w-[92px] py-2 px-2 min-h-[40px] rounded-lg border font-bold transition-colors cursor-pointer ${
+                        simulationMode === 'campus'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                          : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      Tại Trường (0m)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('remote')}
+                      className={`flex-1 min-w-[92px] py-2 px-2 min-h-[40px] rounded-lg border font-bold transition-colors cursor-pointer ${
+                        simulationMode === 'remote'
+                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
+                          : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      Tại Nhà (8.2km)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Telemetry */}
+                <div className="space-y-2 text-xs">
+                  <div className="p-3 rounded-xl bg-black/40 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-400 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-sky-400" /> Tọa độ thiết bị:
+                    </span>
+                    <span className="font-mono text-emerald-400 font-bold">
+                      {coords ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` : 'Đang lấy...'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-black/40 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-400">Khoảng cách tới trường:</span>
+                    <span className={`font-mono font-bold ${gpsStatus.isWithinRange ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {gpsStatus.distanceMeters != null ? `${gpsStatus.distanceMeters} m` : '---'}
+                      <span className="text-[10px] text-slate-400 font-normal ml-1">
+                        (Tối đa {gpsConfig.allowedRadius}m)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-black/40 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-400">Tư thế khuôn mặt:</span>
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <span>{currentPoseInfo.icon}</span>
+                      <span>{currentPoseInfo.text}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
-
-              {/* Khoảng cách đến giảng đường */}
-              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
-                <span className="text-slate-400">Khoảng cách tới trường:</span>
-                <span className={`font-mono font-bold ${gpsStatus.isWithinRange ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {gpsStatus.distanceMeters != null ? `${gpsStatus.distanceMeters} m` : 'Chưa xác định'}
-                  <span className="text-[10px] text-slate-400 font-normal ml-1">
-                    (Tối đa: {gpsConfig.allowedRadius}m)
-                  </span>
-                </span>
-              </div>
-
-              {/* Trạng thái bắt góc mặt */}
-              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
-                <span className="text-slate-400">Tư thế khuôn mặt:</span>
-                <span className="font-bold text-white flex items-center gap-1.5">
-                  <span>{currentPoseInfo.icon}</span>
-                  <span>{currentPoseInfo.text}</span>
-                </span>
-              </div>
-
-              {/* Trích xuất ArcFace */}
-              <div className="p-3 rounded-2xl bg-black/40 border border-slate-800 flex items-center justify-between">
-                <span className="text-slate-400">So khớp đặc trưng:</span>
-                <span className="font-mono text-amber-300 font-bold">ArcFace ResNet100 (512D)</span>
-              </div>
-            </div>
-
-            {/* Cơ chế bảo mật 2 lớp */}
-            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-200/90 space-y-1">
-              <strong className="text-white block font-black">💡 Nguyên tắc điểm danh 2 lớp (GPS + Face AI):</strong>
-              <p>Chỉ khi GPS xác nhận bạn đang ở trong bán kính cho phép của giảng đường ({gpsConfig.allowedRadius}m), hệ thống Face AI mới mở khóa quét khuôn mặt và tự động ghi nhận điểm danh.</p>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* ── POP-UP MODAL XÁC NHẬN ĐIỂM DANH THÀNH CÔNG ─────────────── */}
+      {/* ── MODAL XÁC NHẬN ĐIỂM DANH THÀNH CÔNG ─────────────────────────── */}
       {checkinSuccessData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-white text-slate-900 w-full max-w-md p-6 rounded-3xl shadow-2xl border border-slate-200 flex flex-col items-center text-center gap-4 relative animate-in zoom-in-95 duration-200">
-            {/* Nút đóng */}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white text-slate-900 w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl shadow-2xl border border-slate-200 flex flex-col items-center text-center gap-4 relative animate-dropdown-in">
             <button
-              onClick={() => setCheckinSuccessData(null)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+              type="button"
+              onClick={() => {
+                setCheckinSuccessData(null);
+                handleBackToList();
+              }}
+              aria-label="Đóng"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
             >
               <X size={16} />
             </button>
 
-            {/* Success Icon */}
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-lg shadow-emerald-200">
-              <CheckCircle2 className="w-10 h-10" />
+            <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shrink-0">
+              <CheckCircle2 className="w-9 h-9" />
             </div>
 
-            {/* Title */}
             <div>
-              <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
-                Xác thực Điểm danh Thành công 🎉
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                  checkinSuccessData.trang_thai === 'Late'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {checkinSuccessData.trang_thai === 'Late'
+                  ? 'Điểm danh thành công (Đi muộn)'
+                  : 'Xác thực Điểm danh Đúng giờ'}
               </span>
-              <h3 className="text-xl font-black text-slate-900 mt-2">
-                {checkinSuccessData.sinh_vien || 'Sinh viên'}
+              <h3 className="text-xl font-extrabold text-slate-900 mt-2">
+                {checkinSuccessData.sinh_vien || studentInfo?.ho_ten || 'Sinh viên'}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Đã ghi nhận có mặt tại giảng đường thành công bằng Face AI + GPS
+                Đã ghi nhận vào hệ thống điểm danh Face AI + GPS
               </p>
             </div>
 
-            {/* Details Box */}
-            <div className="w-full bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5 text-xs text-left">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 flex items-center gap-1.5">
+            <div className="w-full bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5 text-xs text-left">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
                   <BookOpen className="w-3.5 h-3.5 text-slate-400" /> Học phần:
                 </span>
-                <span className="font-bold text-slate-800">
-                  {checkinSuccessData.mon_hoc || selectedSession?.ten_mon}
+                <span className="font-bold text-slate-900 text-right">
+                  {checkinSuccessData.mon_hoc || activeSession?.ten_mon}
                 </span>
               </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-slate-400" /> Phòng học:
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
+                  <Building className="w-3.5 h-3.5 text-slate-400" /> Phòng / Ca:
                 </span>
-                <span className="font-bold text-slate-800">
-                  {checkinSuccessData.phong_hoc || selectedSession?.phong_hoc}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" /> Thời gian check-in:
-                </span>
-                <span className="font-mono font-bold text-emerald-700">
-                  {new Date().toLocaleTimeString('vi-VN')} • {new Date().toLocaleDateString('vi-VN')}
+                <span className="font-bold text-slate-900 text-right">
+                  {checkinSuccessData.phong_hoc || activeSession?.phong_hoc} • {checkinSuccessData.ca_hoc || activeSession?.ca_hoc}
                 </span>
               </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" /> Thời gian:
+                </span>
+                <span className="font-mono font-bold text-[#1B4498]">
+                  {formatTimeVi(checkinSuccessData.thoi_gian)} • {new Date().toLocaleDateString('vi-VN')}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
                   <Award className="w-3.5 h-3.5 text-slate-400" /> Độ khớp ArcFace:
                 </span>
-                <span className="font-mono font-black text-emerald-600">
+                <span className="font-mono font-extrabold text-emerald-600">
                   {((checkinSuccessData.similarityScore || 0.95) * 100).toFixed(1)}%
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                <span className="text-slate-500">Trạng thái ghi nhận:</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-                  Có mặt (Present)
                 </span>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="w-full flex items-center gap-2 pt-1">
+            <div className="w-full flex flex-wrap items-center gap-2 pt-1">
               <button
-                onClick={() => setCheckinSuccessData(null)}
-                className="flex-1 py-3 px-4 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-200 cursor-pointer text-xs"
+                type="button"
+                onClick={() => {
+                  setCheckinSuccessData(null);
+                  handleBackToList();
+                }}
+                className="flex-1 min-w-[150px] py-2.5 px-4 min-h-[44px] rounded-xl font-bold bg-[#1B4498] hover:bg-blue-800 text-white transition-colors cursor-pointer text-xs"
               >
-                Hoàn tất & Đóng
+                Về danh sách lớp học
               </button>
               <button
-                onClick={() => navigate('/student/attendance/history')}
-                className="py-3 px-4 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer text-xs flex items-center gap-1"
+                type="button"
+                onClick={() => {
+                  setCheckinSuccessData(null);
+                  handleBackToList();
+                  setActiveTab('history');
+                }}
+                className="py-2.5 px-4 min-h-[44px] rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer text-xs inline-flex items-center justify-center gap-1"
               >
-                <span>Xem lịch sử</span>
+                <span>Lịch sử</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

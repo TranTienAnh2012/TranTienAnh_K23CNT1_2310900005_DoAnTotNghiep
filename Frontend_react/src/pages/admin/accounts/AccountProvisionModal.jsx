@@ -425,35 +425,35 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
   const invalidCount = excelData.length - validCount;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div
         className={`bg-white w-full ${
           provisionMode === 'bulk' && role === 'student' ? 'max-w-4xl' : 'max-w-3xl'
-        } rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[92vh] transition-all`}
+        } rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] transition-all`}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-inner">
+        <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#1B4498] via-blue-700 to-[#15367A] text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white shadow-inner shrink-0">
               <UserPlus size={22} />
             </div>
-            <div>
-              <h3 className="font-bold text-lg leading-tight">Cấp Tài khoản Nội bộ Mới</h3>
-              <p className="text-xs text-blue-100">
+            <div className="min-w-0">
+              <h3 className="font-bold text-base sm:text-lg leading-tight truncate">Cấp Tài khoản Nội bộ Mới</h3>
+              <p className="text-xs text-blue-100 line-clamp-1">
                 Tạo và phân quyền tài khoản cho Sinh viên, Giảng viên, Quản lý Khoa theo đúng Khoa & Lớp
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-white/80 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-colors cursor-pointer"
+            className="text-white/80 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Body Content */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
           {error && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm flex items-center gap-2.5">
               <AlertCircle size={18} className="shrink-0 text-rose-600" />
@@ -463,7 +463,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
 
           {/* SINGLE MODE SUCCESS SCREEN */}
           {successResult ? (
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 text-center space-y-4">
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 sm:p-6 text-center space-y-4">
               <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
                 <CheckCircle2 size={32} />
               </div>
@@ -472,22 +472,22 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                 <p className="text-xs text-slate-500 mt-1">{successResult.message}</p>
               </div>
 
-              <div className="bg-white p-4 rounded-xl border border-emerald-100 max-w-md mx-auto text-left space-y-2 text-sm shadow-xs font-mono">
-                <div className="flex justify-between border-b border-slate-100 pb-1.5">
+              <div className="bg-white p-4 rounded-xl border border-emerald-100 max-w-md mx-auto text-left space-y-2 text-sm shadow-sm font-mono">
+                <div className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-1.5">
                   <span className="text-slate-500 font-sans">Người dùng:</span>
                   <span className="font-bold text-slate-800">{successResult.ho_ten}</span>
                 </div>
-                <div className="flex justify-between border-b border-slate-100 pb-1.5">
+                <div className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-1.5">
                   <span className="text-slate-500 font-sans">Tên đăng nhập:</span>
                   <span className="font-bold text-blue-600">@{successResult.username}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-slate-500 font-sans">Mật khẩu:</span>
                   <span className="font-bold text-emerald-600">{successResult.password}</span>
                 </div>
               </div>
 
-              <div className="flex justify-center gap-3 pt-2">
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <button
                   type="button"
                   onClick={handleCopyCredentials}
@@ -502,7 +502,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     setSuccessResult(null);
                     resetForm();
                   }}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
+                  className="px-4 py-2 bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
                 >
                   Tiếp tục cấp thêm
                 </button>
@@ -520,7 +520,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                 </h4>
                 <p className="text-xs text-slate-600 mt-1">{bulkResult.message}</p>
 
-                <div className="flex justify-center gap-4 mt-3">
+                <div className="flex flex-wrap justify-center gap-3 mt-3">
                   <div className="px-3.5 py-1.5 rounded-lg bg-emerald-100/70 border border-emerald-200 text-emerald-800 text-xs font-bold">
                     Thành công: {bulkResult.summary?.successCount || 0}
                   </div>
@@ -534,38 +534,38 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
 
               {/* Bảng kết quả thành công */}
               {bulkResult.successList?.length > 0 && (
-                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                  <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex justify-between items-center">
+                <div className="border border-slate-200 rounded-xl shadow-sm">
+                  <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 rounded-t-xl">
                     <span className="text-xs font-bold text-slate-700">
                       Danh sách tài khoản vừa cấp ({bulkResult.successList.length} SV)
                     </span>
                     <button
                       type="button"
                       onClick={handleExportResultExcel}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-sm cursor-pointer"
                     >
                       <Download size={13} /> Xuất File Excel (.xlsx)
                     </button>
                   </div>
-                  <div className="max-h-60 overflow-y-auto">
-                    <table className="w-full text-xs text-left">
+                  <div className="max-h-60 overflow-x-auto overflow-y-auto">
+                    <table className="w-full min-w-[540px] text-xs text-left">
                       <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0">
                         <tr>
-                          <th className="py-2 px-3">MSSV</th>
-                          <th className="py-2 px-3">Họ và tên</th>
-                          <th className="py-2 px-3">Lớp</th>
-                          <th className="py-2 px-3">Tài khoản</th>
-                          <th className="py-2 px-3">Mật khẩu</th>
+                          <th className="py-2 px-3 whitespace-nowrap">MSSV</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Họ và tên</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Lớp</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Tài khoản</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Mật khẩu</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {bulkResult.successList.map((item, idx) => (
                           <tr key={idx} className="hover:bg-slate-50">
-                            <td className="py-2 px-3 font-mono font-medium text-slate-800">{item.ma_sv}</td>
-                            <td className="py-2 px-3 font-medium text-slate-800">{item.ho_ten}</td>
-                            <td className="py-2 px-3 text-slate-600">{item.ten_lop || item.ma_lop}</td>
-                            <td className="py-2 px-3 font-mono text-blue-600 font-semibold">@{item.username}</td>
-                            <td className="py-2 px-3 font-mono text-emerald-600">{item.password}</td>
+                            <td className="py-2 px-3 font-mono font-medium text-slate-800 whitespace-nowrap">{item.ma_sv}</td>
+                            <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">{item.ho_ten}</td>
+                            <td className="py-2 px-3 text-slate-600 whitespace-nowrap">{item.ten_lop || item.ma_lop}</td>
+                            <td className="py-2 px-3 font-mono text-blue-600 font-semibold whitespace-nowrap">@{item.username}</td>
+                            <td className="py-2 px-3 font-mono text-emerald-600 whitespace-nowrap">{item.password}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -590,7 +590,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -605,7 +605,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs shadow-sm transition-all cursor-pointer"
+                  className="px-5 py-2 bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold rounded-xl text-xs shadow-sm transition-all cursor-pointer"
                 >
                   Hoàn tất & Đóng
                 </button>
@@ -627,7 +627,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     }}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
                       role === 'student'
-                        ? 'border-emerald-500 bg-emerald-50/60 text-emerald-800 shadow-xs'
+                        ? 'border-emerald-500 bg-emerald-50/60 text-emerald-800 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300 text-slate-600 bg-white'
                     }`}
                   >
@@ -644,7 +644,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     }}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
                       role === 'teacher'
-                        ? 'border-blue-500 bg-blue-50/60 text-blue-800 shadow-xs'
+                        ? 'border-blue-500 bg-blue-50/60 text-blue-800 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300 text-slate-600 bg-white'
                     }`}
                   >
@@ -661,7 +661,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     }}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
                       role === 'faculty_manager'
-                        ? 'border-indigo-500 bg-indigo-50/60 text-indigo-800 shadow-xs'
+                        ? 'border-indigo-500 bg-indigo-50/60 text-indigo-800 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300 text-slate-600 bg-white'
                     }`}
                   >
@@ -678,7 +678,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     }}
                     className={`flex flex-col items-center justify-center p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
                       role === 'admin'
-                        ? 'border-amber-500 bg-amber-50/60 text-amber-800 shadow-xs'
+                        ? 'border-amber-500 bg-amber-50/60 text-amber-800 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300 text-slate-600 bg-white'
                     }`}
                   >
@@ -691,13 +691,13 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
 
               {/* Nút chuyển đổi chế độ Cấp đơn lẻ vs Import Excel cho Sinh viên */}
               {role === 'student' && (
-                <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/90 gap-1">
+                <div className="flex flex-col sm:flex-row bg-slate-100 p-1 rounded-xl border border-slate-200/90 gap-1">
                   <button
                     type="button"
                     onClick={() => setProvisionMode('single')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       provisionMode === 'single'
-                        ? 'bg-white text-blue-600 shadow-xs'
+                        ? 'bg-white text-[#1B4498] shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -708,9 +708,9 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                   <button
                     type="button"
                     onClick={() => setProvisionMode('bulk')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       provisionMode === 'bulk'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-600 text-white shadow-sm'
                         : 'text-emerald-700 hover:bg-emerald-50'
                     }`}
                   >
@@ -723,7 +723,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
               {/* 2. Đơn vị Khoa & Lớp (Dùng chung cho cả 2 mode) */}
               {role !== 'admin' && (
                 <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 space-y-3.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-slate-700 font-semibold text-xs uppercase tracking-wider">
                       <Building2 size={16} className="text-indigo-600" />
                       2. Đơn vị Đào tạo & Quản lý
@@ -743,7 +743,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                       <select
                         value={selectedFacultyId}
                         onChange={(e) => setSelectedFacultyId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
                         required
                       >
                         <option value="">-- Chọn Khoa phụ trách --</option>
@@ -763,7 +763,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                         <select
                           value={selectedClassId}
                           onChange={(e) => setSelectedClassId(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800"
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800"
                           required={provisionMode === 'single'}
                           disabled={!selectedFacultyId || filteredClasses.length === 0}
                         >
@@ -792,7 +792,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                   <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/50 p-4 rounded-xl border border-emerald-200/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-                        <FileSpreadsheet size={18} className="text-emerald-600" />
+                        <FileSpreadsheet size={18} className="text-emerald-600 shrink-0" />
                         <span>Cấp tài khoản hàng loạt bằng file Excel</span>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed">
@@ -803,7 +803,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     <button
                       type="button"
                       onClick={handleDownloadTemplate}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold rounded-xl shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Download size={14} className="text-emerald-600" />
                       <span>Tải file Excel mẫu</span>
@@ -844,8 +844,8 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                       Đang phân tích dữ liệu file Excel...
                     </div>
                   ) : excelData.length > 0 ? (
-                    <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs space-y-0">
-                      <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
+                    <div className="border border-slate-200 rounded-xl shadow-sm space-y-0">
+                      <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2 rounded-t-xl">
                         <div className="flex items-center gap-2">
                           <FileCheck size={16} className="text-emerald-600" />
                           <span className="text-xs font-bold text-slate-700">
@@ -864,30 +864,30 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                         </div>
                       </div>
 
-                      <div className="max-h-60 overflow-y-auto">
-                        <table className="w-full text-xs text-left">
+                      <div className="max-h-60 overflow-x-auto overflow-y-auto">
+                        <table className="w-full min-w-[680px] text-xs text-left">
                           <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
                             <tr>
-                              <th className="py-2 px-3">STT</th>
-                              <th className="py-2 px-3">Mã SV (MSSV)</th>
-                              <th className="py-2 px-3">Họ và tên</th>
-                              <th className="py-2 px-3">Lớp gán</th>
-                              <th className="py-2 px-3">Username dự kiến</th>
-                              <th className="py-2 px-3">Mật khẩu</th>
-                              <th className="py-2 px-3 text-center">Trạng thái</th>
+                              <th className="py-2 px-3 whitespace-nowrap">STT</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Mã SV (MSSV)</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Họ và tên</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Lớp gán</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Username dự kiến</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Mật khẩu</th>
+                              <th className="py-2 px-3 text-center whitespace-nowrap">Trạng thái</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {excelData.map((row, idx) => (
                               <tr key={idx} className={row.isValid ? 'hover:bg-slate-50' : 'bg-rose-50/50'}>
-                                <td className="py-2 px-3 text-slate-500">{row.stt}</td>
-                                <td className="py-2 px-3 font-mono font-bold text-slate-800">
+                                <td className="py-2 px-3 text-slate-500 whitespace-nowrap">{row.stt}</td>
+                                <td className="py-2 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">
                                   {row.ma_sv || <span className="text-rose-500">(Trống)</span>}
                                 </td>
-                                <td className="py-2 px-3 font-medium text-slate-800">
+                                <td className="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">
                                   {row.ho_ten || <span className="text-rose-500">(Trống)</span>}
                                 </td>
-                                <td className="py-2 px-3">
+                                <td className="py-2 px-3 whitespace-nowrap">
                                   {row.ma_lop ? (
                                     <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium">
                                       {row.ma_lop}
@@ -900,9 +900,9 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                                     <span className="text-rose-500">Chưa có lớp</span>
                                   )}
                                 </td>
-                                <td className="py-2 px-3 font-mono text-blue-600">@{row.username}</td>
-                                <td className="py-2 px-3 font-mono text-slate-600">{row.password}</td>
-                                <td className="py-2 px-3 text-center">
+                                <td className="py-2 px-3 font-mono text-blue-600 whitespace-nowrap">@{row.username}</td>
+                                <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">{row.password}</td>
+                                <td className="py-2 px-3 text-center whitespace-nowrap">
                                   {row.isValid ? (
                                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
                                       <CheckCircle2 size={13} /> Sẵn sàng
@@ -922,7 +922,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                   ) : null}
 
                   {/* Actions for Bulk */}
-                  <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                  <div className="pt-3 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={onClose}
@@ -962,7 +962,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                           placeholder="Ví dụ: Nguyễn Văn An"
                           value={hoTen}
                           onChange={(e) => setHoTen(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
                           required
                         />
                       </div>
@@ -988,7 +988,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                             }
                             value={maDinhDanh}
                             onChange={(e) => handleMaChange(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
                             required
                           />
                         </div>
@@ -1000,7 +1000,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                             placeholder="Quản trị Hệ thống / Ban CNTT"
                             value={maDinhDanh}
                             onChange={(e) => setMaDinhDanh(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
                           />
                         </div>
                       )}
@@ -1016,7 +1016,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                           <select
                             value={chucVu}
                             onChange={(e) => setChucVu(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800"
                           >
                             <option value="Trợ lý Khoa">Trợ lý Khoa</option>
                             <option value="Giáo vụ Khoa">Giáo vụ Khoa</option>
@@ -1033,7 +1033,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                             placeholder="Ví dụ: 0912345678"
                             value={soDienThoai}
                             onChange={(e) => setSoDienThoai(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"
                           />
                         </div>
                       </div>
@@ -1047,7 +1047,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                             type="date"
                             value={ngaySinh}
                             onChange={(e) => setNgaySinh(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-800"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
                           />
                         </div>
                         <div>
@@ -1074,7 +1074,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
 
                   {/* 4. Tài khoản Đăng nhập & Mật khẩu khởi tạo */}
                   <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 space-y-3.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-slate-700 font-semibold text-xs uppercase tracking-wider">
                         <KeyRound size={16} className="text-amber-600" />
                         4. Thông tin Đăng nhập Hệ thống
@@ -1094,7 +1094,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                           placeholder="vd: sv01 hoặc 2310900005"
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"
                           required
                         />
                       </div>
@@ -1106,7 +1106,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                           placeholder="name@smartedu.edu.vn"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"
                         />
                       </div>
                     </div>
@@ -1130,7 +1130,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                           type={showPassword ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className="w-full px-3 py-2 pr-10 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
+                          className="w-full px-3 py-2 pr-10 bg-white border border-slate-300 rounded-xl text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"
                           required
                         />
                         <button
@@ -1145,7 +1145,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+                  <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={onClose}
@@ -1156,7 +1156,7 @@ export default function AccountProvisionModal({ isOpen, onClose, onSuccess, init
                     <button
                       type="submit"
                       disabled={loading}
-                      className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-500/20 disabled:opacity-50 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2 bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-500/20 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       <UserPlus size={16} />
                       {loading ? 'Đang cấp tài khoản...' : 'Cấp tài khoản ngay'}

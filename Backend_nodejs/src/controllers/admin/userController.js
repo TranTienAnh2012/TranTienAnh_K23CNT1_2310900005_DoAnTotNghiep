@@ -2,6 +2,8 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../../config/db');
 const config = require('../../config/env');
 const faceAiService = require('../../services/faceAiService');
+const gpsService = require('../../services/gpsService');
+const fcmService = require('../../services/fcmService');
 
 /**
  * Tính Cosine Similarity giữa 2 vector đặc trưng
@@ -35,7 +37,7 @@ async function findDuplicateFace(cameraVec, excludeStudentId = null, excludeTeac
   }
   const [students] = await pool.execute(studentQuery, studentParams);
 
-  let teacherQuery = 'SELECT id, user_id, ma_gv AS user_code, ho_ten, face_embedding, \'teacher\' AS role FROM giang_vien WHERE face_embedding IS NOT NULL AND is_deleted = FALSE';
+  let teacherQuery = 'SELECT id, user_id, ma_gv AS user_code, ho_ten, face_embedding, \'teacher\' AS role FROM \`tk_khoa_&_giang_vien\` WHERE face_embedding IS NOT NULL AND is_deleted = FALSE';
   const teacherParams = [];
   if (excludeTeacherId) {
     teacherQuery += ' AND id != ?';
@@ -98,7 +100,7 @@ const userController = {
   async getDashboardStats(req, res) {
     try {
       const [[{ totalUsers }]] = await pool.query('SELECT COUNT(*) AS totalUsers FROM users WHERE is_deleted = FALSE');
-      const [[{ totalTeachers }]] = await pool.query('SELECT COUNT(*) AS totalTeachers FROM giang_vien WHERE is_deleted = FALSE');
+      const [[{ totalTeachers }]] = await pool.query('SELECT COUNT(*) AS totalTeachers FROM \`tk_khoa_&_giang_vien\` WHERE is_deleted = FALSE');
       const [[{ totalStudents }]] = await pool.query('SELECT COUNT(*) AS totalStudents FROM sinh_vien WHERE is_deleted = FALSE');
       const [[{ registeredFaces }]] = await pool.query('SELECT COUNT(*) AS registeredFaces FROM sinh_vien WHERE face_embedding IS NOT NULL AND is_deleted = FALSE');
       const [[{ totalClasses }]] = await pool.query('SELECT COUNT(*) AS totalClasses FROM lop_hoc_phan WHERE is_deleted = FALSE');
@@ -117,7 +119,7 @@ const userController = {
           FROM khoa k
           LEFT JOIN lop l ON l.khoa_id = k.id AND l.is_deleted = FALSE
           LEFT JOIN sinh_vien sv ON sv.lop_id = l.id AND sv.is_deleted = FALSE
-          LEFT JOIN giang_vien gv ON gv.khoa_id = k.id AND gv.is_deleted = FALSE
+          LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON gv.khoa_id = k.id AND gv.is_deleted = FALSE
           WHERE k.is_deleted = FALSE
           GROUP BY k.id, k.ten_khoa, k.ma_khoa
           ORDER BY total_students DESC
@@ -154,6 +156,14 @@ const userController = {
         console.warn('Recent activities fallback:', e.message);
       }
 
+      // Thông số cấu hình vị trí GPS động từ hệ thống
+      let gpsLocation = null;
+      try {
+        gpsLocation = await gpsService.getCampusLocation();
+      } catch (e) {
+        console.warn('GPS location fetch fallback in dashboard:', e.message);
+      }
+
       return res.status(200).json({
         success: true,
         data: {
@@ -164,7 +174,8 @@ const userController = {
           totalClasses,
           todayCheckins,
           facultyStats,
-          recentActivities
+          recentActivities,
+          gpsLocation
         }
       });
     } catch (error) {
@@ -207,12 +218,12 @@ const userController = {
           l.ma_lop,
           l.id AS lop_id
         FROM users u
-        LEFT JOIN giang_vien gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON u.id = gv.user_id AND gv.is_deleted = FALSE
         LEFT JOIN khoa k_gv ON gv.khoa_id = k_gv.id
         LEFT JOIN sinh_vien sv ON u.id = sv.user_id AND sv.is_deleted = FALSE
         LEFT JOIN lop l ON sv.lop_id = l.id
         LEFT JOIN khoa k_sv ON l.khoa_id = k_sv.id
-        LEFT JOIN quan_ly_khoa qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` qlk ON u.id = qlk.user_id AND qlk.is_deleted = FALSE
         LEFT JOIN khoa k_qlk ON qlk.khoa_id = k_qlk.id
         WHERE u.is_deleted = FALSE
         ORDER BY u.id DESC
@@ -282,7 +293,7 @@ const userController = {
         const maGv = ma_dinh_danh || username;
         // Kiểm tra xem đã có giảng viên này trong hệ thống chưa
         const [existGv] = await connection.execute(
-          'SELECT id, user_id FROM giang_vien WHERE ma_gv = ? AND is_deleted = FALSE',
+          'SELECT id, user_id FROM \`tk_khoa_&_giang_vien\` WHERE ma_gv = ? AND is_deleted = FALSE',
           [maGv]
         );
 
@@ -291,15 +302,15 @@ const userController = {
             throw new Error(`Giảng viên có mã "${maGv}" đã được cấp tài khoản trước đó.`);
           }
           // Đã có hồ sơ thông tin, nay liên kết tài khoản user_id
-          await connection.execute('UPDATE giang_vien SET user_id = ? WHERE id = ?', [userId, existGv[0].id]);
+          await connection.execute('UPDATE \`tk_khoa_&_giang_vien\` SET user_id = ? WHERE id = ?', [userId, existGv[0].id]);
         } else {
           // Chưa có hồ sơ -> tạo mới
           if (!khoa_id) {
             throw new Error('Vui lòng chọn Khoa công tác cho giảng viên.');
           }
           await connection.execute(
-            'INSERT INTO giang_vien (user_id, ma_gv, ho_ten, email, khoa_id) VALUES (?, ?, ?, ?, ?)',
-            [userId, maGv, ho_ten, email || `${username}@smartedu.edu.vn`, khoa_id]
+            'INSERT INTO \`tk_khoa_&_giang_vien\` (user_id, ma_gv, ho_ten, email, khoa_id, chuc_vu) VALUES (?, ?, ?, ?, ?, ?)',
+            [userId, maGv, ho_ten, email || `${username}@smartedu.edu.vn`, khoa_id, 'GiangVien']
           );
         }
       } else if (role === 'faculty_manager') {
@@ -308,9 +319,9 @@ const userController = {
           throw new Error('Vui lòng chọn Khoa phụ trách cho cán bộ Quản lý Khoa.');
         }
 
-        // Kiểm tra xem cán bộ này đã có trong bảng quan_ly_khoa chưa
+        // Kiểm tra xem cán bộ này đã có trong bảng tk_khoa_&_giang_vien chưa
         const [existCb] = await connection.execute(
-          'SELECT id, user_id FROM quan_ly_khoa WHERE ma_can_bo = ? AND is_deleted = FALSE',
+          'SELECT id, user_id FROM \`tk_khoa_&_giang_vien\` WHERE ma_gv = ? AND is_deleted = FALSE',
           [maCb]
         );
 
@@ -319,12 +330,12 @@ const userController = {
             throw new Error(`Cán bộ Quản lý Khoa có mã "${maCb}" đã được cấp tài khoản trước đó.`);
           }
           await connection.execute(
-            'UPDATE quan_ly_khoa SET user_id = ?, khoa_id = ?, chuc_vu = COALESCE(?, chuc_vu) WHERE id = ?',
-            [userId, khoa_id, chuc_vu || null, existCb[0].id]
+            'UPDATE \`tk_khoa_&_giang_vien\` SET user_id = ?, khoa_id = ?, chuc_vu = COALESCE(?, chuc_vu) WHERE id = ?',
+            [userId, khoa_id, chuc_vu || 'Trợ lý Khoa', existCb[0].id]
           );
         } else {
           await connection.execute(
-            `INSERT INTO quan_ly_khoa (user_id, ma_can_bo, ho_ten, email, so_dien_thoai, khoa_id, chuc_vu)
+            `INSERT INTO \`tk_khoa_&_giang_vien\` (user_id, ma_gv, ho_ten, email, so_dien_thoai, khoa_id, chuc_vu)
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
               userId,
@@ -596,7 +607,7 @@ const userController = {
           gv.face_embedding, gv.face_updated_at, gv.is_active,
           (gv.face_embedding IS NOT NULL) AS has_face_registered,
           k.ten_khoa, k.ma_khoa, u.username
-        FROM giang_vien gv
+        FROM \`tk_khoa_&_giang_vien\` gv
         LEFT JOIN users u ON gv.user_id = u.id AND u.is_deleted = FALSE
         LEFT JOIN khoa k ON gv.khoa_id = k.id
         WHERE gv.is_deleted = FALSE
@@ -619,7 +630,7 @@ const userController = {
 
       // Kiểm tra trùng ma_gv
       const [existGv] = await pool.execute(
-        'SELECT id FROM giang_vien WHERE ma_gv = ? AND is_deleted = FALSE',
+        'SELECT id FROM \`tk_khoa_&_giang_vien\` WHERE ma_gv = ? AND is_deleted = FALSE',
         [ma_gv.trim()]
       );
       if (existGv.length > 0) {
@@ -628,7 +639,7 @@ const userController = {
 
       // Kiểm tra trùng email
       const [existEmail] = await pool.execute(
-        'SELECT id FROM giang_vien WHERE email = ? AND is_deleted = FALSE',
+        'SELECT id FROM \`tk_khoa_&_giang_vien\` WHERE email = ? AND is_deleted = FALSE',
         [email.trim()]
       );
       if (existEmail.length > 0) {
@@ -637,7 +648,7 @@ const userController = {
 
       // Tạo hồ sơ giảng viên (chưa gán tài khoản)
       const [gvRes] = await pool.execute(
-        'INSERT INTO giang_vien (user_id, ma_gv, ho_ten, email, khoa_id) VALUES (NULL, ?, ?, ?, ?)',
+        'INSERT INTO \`tk_khoa_&_giang_vien\` (user_id, ma_gv, ho_ten, email, khoa_id, chuc_vu) VALUES (NULL, ?, ?, ?, ?, \'GiangVien\')',
         [ma_gv.trim(), ho_ten.trim(), email.trim(), khoa_id]
       );
 
@@ -761,10 +772,9 @@ const userController = {
 
       // Soft delete user
       await connection.execute('UPDATE users SET is_deleted = TRUE, is_active = FALSE WHERE id = ?', [id]);
-      // Soft delete related giang_vien, sinh_vien or quan_ly_khoa
-      await connection.execute('UPDATE giang_vien SET is_deleted = TRUE, is_active = FALSE WHERE user_id = ?', [id]);
+      // Soft delete related tk_khoa_&_giang_vien or sinh_vien
+      await connection.execute('UPDATE \`tk_khoa_&_giang_vien\` SET is_deleted = TRUE, is_active = FALSE WHERE user_id = ?', [id]);
       await connection.execute('UPDATE sinh_vien SET is_deleted = TRUE, is_active = FALSE WHERE user_id = ?', [id]);
-      await connection.execute('UPDATE quan_ly_khoa SET is_deleted = TRUE, is_active = FALSE WHERE user_id = ?', [id]);
 
       await connection.commit();
       return res.status(200).json({ success: true, message: 'Xóa tài khoản thành công!' });
@@ -787,7 +797,7 @@ const userController = {
       }
 
       await pool.execute(
-        'UPDATE giang_vien SET ho_ten = ?, email = ?, khoa_id = ?, is_active = ? WHERE id = ?',
+        'UPDATE \`tk_khoa_&_giang_vien\` SET ho_ten = ?, email = ?, khoa_id = ?, is_active = ? WHERE id = ?',
         [ho_ten, email, khoa_id, typeof is_active !== 'undefined' ? (is_active ? 1 : 0) : 1, id]
       );
 
@@ -804,13 +814,13 @@ const userController = {
       const { id } = req.params;
 
       // Tìm user_id của giảng viên
-      const [rows] = await connection.execute('SELECT user_id FROM giang_vien WHERE id = ?', [id]);
+      const [rows] = await connection.execute('SELECT user_id FROM \`tk_khoa_&_giang_vien\` WHERE id = ?', [id]);
       if (rows.length === 0) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên.' });
       }
       const userId = rows[0].user_id;
 
-      await connection.execute('UPDATE giang_vien SET is_deleted = TRUE, is_active = FALSE WHERE id = ?', [id]);
+      await connection.execute('UPDATE \`tk_khoa_&_giang_vien\` SET is_deleted = TRUE, is_active = FALSE WHERE id = ?', [id]);
       if (userId) {
         await connection.execute('UPDATE users SET is_deleted = TRUE, is_active = FALSE WHERE id = ?', [userId]);
       }
@@ -922,6 +932,20 @@ const userController = {
         [embeddingJson, avatarRelativePath, id]
       );
 
+      // Tự động bắn thông báo FCM cho sinh viên
+      try {
+        fcmService.sendToStudents([id], {
+          tieuDe: '✅ Mẫu sinh trắc học Face AI đã được duyệt',
+          noiDung: 'Khuôn mặt của bạn đã được kiểm duyệt và tích hợp thành công. Bạn đã có thể sử dụng tính năng Điểm danh AI & Check-in phòng thi.',
+          loaiThongBao: 'FACE_VERIFICATION',
+          mucDoUuTien: 'URGENT',
+          duongDanDieuHuong: '/student/face-registration',
+          duLieuPhu: { status: 'APPROVED', studentId: id }
+        });
+      } catch (errNoti) {
+        console.warn('FCM notify student face error:', errNoti.message);
+      }
+
       return res.status(200).json({
         success: true,
         message: `Đăng ký dữ liệu khuôn mặt cho sinh viên ${students[0].ho_ten} (${students[0].ma_sv}) thành công!`,
@@ -940,10 +964,29 @@ const userController = {
   async deleteStudentFace(req, res) {
     try {
       const { id } = req.params;
+      const [students] = await pool.execute('SELECT user_id, ho_ten, ma_sv FROM sinh_vien WHERE id = ?', [id]);
+
       await pool.execute(
         'UPDATE sinh_vien SET face_embedding = NULL, face_updated_at = NULL WHERE id = ?',
         [id]
       );
+
+      // Bắn thông báo FCM yêu cầu cập nhật lại khuôn mặt
+      if (students.length > 0 && students[0].user_id) {
+        try {
+          fcmService.sendToStudents([id], {
+            tieuDe: '⚠️ Yêu cầu cập nhật lại khuôn mặt Face AI',
+            noiDung: `Hồ sơ sinh trắc học của sinh viên ${students[0].ho_ten} (${students[0].ma_sv}) cần được chụp lại. Vui lòng vào trang Xác minh Face AI để cập nhật ảnh mẫu mới.`,
+            loaiThongBao: 'FACE_VERIFICATION',
+            mucDoUuTien: 'URGENT',
+            duongDanDieuHuong: '/student/face-registration',
+            duLieuPhu: { status: 'RESET', studentId: id }
+          });
+        } catch (e) {
+          console.warn('FCM notify reset face error:', e.message);
+        }
+      }
+
       return res.status(200).json({ success: true, message: 'Đã xóa dữ liệu khuôn mặt mẫu của sinh viên thành công!' });
     } catch (error) {
       return res.status(500).json({ success: false, message: 'Lỗi xóa dữ liệu khuôn mặt: ' + error.message });
@@ -954,7 +997,7 @@ const userController = {
   async registerTeacherFace(req, res) {
     try {
       const { id } = req.params;
-      const [teachers] = await pool.execute('SELECT id, ma_gv, ho_ten FROM giang_vien WHERE id = ? AND is_deleted = FALSE', [id]);
+      const [teachers] = await pool.execute('SELECT id, ma_gv, ho_ten FROM \`tk_khoa_&_giang_vien\` WHERE id = ? AND is_deleted = FALSE', [id]);
       if (teachers.length === 0) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
       }
@@ -990,11 +1033,25 @@ const userController = {
 
       const embeddingJson = JSON.stringify(aiResult.embedding);
       await pool.execute(
-        `UPDATE giang_vien 
+        `UPDATE \`tk_khoa_&_giang_vien\` 
          SET face_embedding = ?, avatar_url = ?, face_updated_at = NOW() 
          WHERE id = ?`,
         [embeddingJson, avatarRelativePath, id]
       );
+
+      // Tự động bắn thông báo FCM cho giảng viên
+      try {
+        fcmService.sendToTeachers([id], {
+          tieuDe: '✅ Mẫu sinh trắc học Face AI giảng viên đã cập nhật',
+          noiDung: 'Khuôn mặt của Thầy/Cô đã được cập nhật thành công vào hệ thống SmartEdu.',
+          loaiThongBao: 'FACE_VERIFICATION',
+          mucDoUuTien: 'NORMAL',
+          duongDanDieuHuong: '/teacher/schedule',
+          duLieuPhu: { status: 'APPROVED', teacherId: id }
+        });
+      } catch (errNoti) {
+        console.warn('FCM notify teacher face error:', errNoti.message);
+      }
 
       return res.status(200).json({
         success: true,
@@ -1062,7 +1119,7 @@ const userController = {
     try {
       const { id } = req.params;
       await pool.execute(
-        'UPDATE giang_vien SET face_embedding = NULL, face_updated_at = NULL WHERE id = ?',
+        'UPDATE \`tk_khoa_&_giang_vien\` SET face_embedding = NULL, face_updated_at = NULL WHERE id = ?',
         [id]
       );
       return res.status(200).json({ success: true, message: 'Đã xóa dữ liệu khuôn mặt mẫu của giảng viên thành công!' });

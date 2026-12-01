@@ -105,12 +105,30 @@ const academicController = {
         return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
       }
 
-      // Lấy danh sách điểm các môn theo học kỳ trực tiếp từ dang_ky_hoc_phan
+      const { hoc_ky_id } = req.query;
+
+      // 1. Lấy danh mục các học kỳ sinh viên đã/đang học
+      const [semesters] = await pool.execute(
+        `SELECT DISTINCT hk.id, hk.ten_hoc_ky, hk.nam_hoc
+         FROM dang_ky_hoc_phan dkhp
+         JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
+         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id
+         WHERE dkhp.sinh_vien_id = ?
+         ORDER BY hk.nam_hoc DESC, hk.id DESC`,
+        [studentId]
+      );
+
+      // 2. Lấy danh sách điểm tất cả các môn theo học kỳ trực tiếp từ dang_ky_hoc_phan
       const [grades] = await pool.execute(
         `SELECT 
           dkhp.id AS dang_ky_hoc_phan_id,
           hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
+          lhp.id AS lop_hoc_phan_id,
           lhp.ma_lhp, lhp.ten_lhp, lhp.phong_hoc_mac_dinh,
+          lhp.trang_thai_nhap_diem,
+          COALESCE(lhp.ty_le_chuyen_can, mh.ty_le_chuyen_can, 0.1) AS ty_le_chuyen_can,
+          COALESCE(lhp.ty_le_giua_ky, mh.ty_le_giua_ky, 0.3) AS ty_le_giua_ky,
+          COALESCE(lhp.ty_le_cuoi_ky, mh.ty_le_cuoi_ky, 0.6) AS ty_le_cuoi_ky,
           mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
           gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien,
           -- Điểm thành phần trực tiếp từ dang_ky_hoc_phan
@@ -122,6 +140,7 @@ const academicController = {
           dkhp.diem_chu,
           dkhp.ket_qua,
           dkhp.dieu_kien_du_thi,
+          dkhp.ghi_chu AS ghi_chu_diem,
           -- Thông tin thi cử
           dkhp.so_bao_danh,
           dkhp.vi_tri_ngoi,
@@ -138,7 +157,7 @@ const academicController = {
          JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
          JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
          JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id
-         LEFT JOIN giang_vien gv ON lhp.giang_vien_id = gv.id
+         LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id
          LEFT JOIN ca_thi ct ON dkhp.ca_thi_id = ct.id
          WHERE dkhp.sinh_vien_id = ?
          ORDER BY hk.id DESC, mh.ma_mon ASC`,
@@ -273,19 +292,33 @@ const academicController = {
       }
 
       // Format gọn điểm số nếu có sai số dấu phẩy động FLOAT từ MySQL
-      const formattedGrades = grades.map(g => ({
-        ...g,
-        diem_chuyen_can: g.diem_chuyen_can !== null ? Number(Number(g.diem_chuyen_can).toFixed(1)) : null,
-        diem_giua_ky: g.diem_giua_ky !== null ? Number(Number(g.diem_giua_ky).toFixed(1)) : null,
-        diem_cuoi_ky: g.diem_cuoi_ky !== null ? Number(Number(g.diem_cuoi_ky).toFixed(1)) : null,
-        diem_tong_ket_he10: g.diem_tong_ket_he10 !== null ? Number(Number(g.diem_tong_ket_he10).toFixed(1)) : null,
-        diem_tong_ket_he4: g.diem_tong_ket_he4 !== null ? Number(Number(g.diem_tong_ket_he4).toFixed(2)) : null,
-      }));
+      const formattedGrades = grades.map(g => {
+        const isPublished = ['DaCongBo', 'DaKhoa'].includes(g.trang_thai_nhap_diem);
+        return {
+          ...g,
+          da_cong_bo: isPublished,
+          trang_thai_nhap_diem: g.trang_thai_nhap_diem || 'ChuaNhap',
+          diem_chuyen_can: g.diem_chuyen_can !== null ? Number(Number(g.diem_chuyen_can).toFixed(1)) : null,
+          diem_giua_ky: g.diem_giua_ky !== null ? Number(Number(g.diem_giua_ky).toFixed(1)) : null,
+          diem_cuoi_ky: isPublished && g.diem_cuoi_ky !== null ? Number(Number(g.diem_cuoi_ky).toFixed(1)) : null,
+          diem_tong_ket_he10: isPublished && g.diem_tong_ket_he10 !== null ? Number(Number(g.diem_tong_ket_he10).toFixed(1)) : null,
+          diem_tong_ket_he4: isPublished && g.diem_tong_ket_he4 !== null ? Number(Number(g.diem_tong_ket_he4).toFixed(2)) : null,
+          diem_chu: isPublished ? g.diem_chu : null,
+          ket_qua: isPublished ? g.ket_qua : (g.dieu_kien_du_thi === 'CamThi' ? 'CamThi' : 'DangHoc'),
+        };
+      });
+
+      // Nếu có query param hoc_ky_id, lọc danh sách môn hiển thị theo học kỳ đó
+      const filteredGrades = hoc_ky_id && hoc_ky_id !== 'all'
+        ? formattedGrades.filter(g => String(g.hoc_ky_id) === String(hoc_ky_id))
+        : formattedGrades;
 
       return res.status(200).json({
         success: true,
         data: {
-          grades: formattedGrades,
+          grades: filteredGrades,
+          allGrades: formattedGrades,
+          semesters,
           summaries
         }
       });

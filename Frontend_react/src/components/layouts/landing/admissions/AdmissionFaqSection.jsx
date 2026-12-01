@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function AdmissionFaqSection() {
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
@@ -33,31 +34,33 @@ export default function AdmissionFaqSection() {
   ];
 
   return (
-    <section className="py-20 bg-white" data-purpose="faq-section" id="faq">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <section className="py-12 md:py-20 bg-white" data-purpose="faq-section" id="faq">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Left Side */}
           <div className="lg:col-span-4">
-            <span className="text-[#f05a22] text-xs font-bold uppercase tracking-wider block mb-2">
-              — BẠN HỎI, ĐẠI HỌC NGUYỄN TRÃI ĐỒNG HÀNH
-            </span>
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight leading-snug mb-4">
-              Những điều bạn đang băn khoăn.
-            </h2>
-            <p className="text-sm text-slate-600 mb-8 leading-relaxed">
-              Chọn trường là một quyết định quan trọng. Hãy tìm hiểu kỹ và trao đổi cùng gia đình trước khi bắt đầu.
-            </p>
-            
-            <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl">
-              <h4 className="text-sm font-bold text-slate-900 mb-1">Chủ động kế hoạch tài chính</h4>
-              <p className="text-xs text-slate-600 mb-3 leading-relaxed">
-                Tìm hiểu học phí, học bổng và chính sách hỗ trợ theo thông báo áp dụng cho khóa tuyển sinh 2026.
+            <ScrollReveal animation="fade-up" delay={50}>
+              <span className="text-[#1B4498] text-xs font-bold uppercase tracking-wider block mb-2">
+                — BẠN HỎI, ĐẠI HỌC NGUYỄN TRÃI ĐỒNG HÀNH
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug mb-4">
+                Những điều bạn đang băn khoăn.
+              </h2>
+              <p className="text-sm text-slate-600 mb-6 sm:mb-8 leading-relaxed">
+                Chọn trường là một quyết định quan trọng. Hãy tìm hiểu kỹ và trao đổi cùng gia đình trước khi bắt đầu.
               </p>
-              <Link className="inline-flex items-center text-xs font-bold text-[#f05a22] hover:underline" to="/tuyensinh/hoc-phi">
-                <span>Xem chính sách học phí & học bổng</span>
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
+              
+              <div className="human-card p-5 sm:p-6 bg-blue-50/50 border border-blue-100 rounded-2xl shadow-sm">
+                <h4 className="text-sm font-bold text-slate-900 mb-1">Chủ động kế hoạch tài chính</h4>
+                <p className="text-xs text-slate-600 mb-3 leading-relaxed">
+                  Tìm hiểu học phí, học bổng và chính sách hỗ trợ theo thông báo áp dụng cho khóa tuyển sinh 2026.
+                </p>
+                <Link className="human-interactive inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] hover:underline" to="/tuyensinh/hoc-phi">
+                  <span>Xem chính sách học phí &amp; học bổng</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                </Link>
+              </div>
+            </ScrollReveal>
           </div>
 
           {/* Right Accordion List */}
@@ -65,35 +68,47 @@ export default function AdmissionFaqSection() {
             {faqList.map((faq, index) => {
               const isOpen = openFaqIndex === index;
               return (
-                <div
-                  key={index}
-                  className={`border rounded-xl p-5 bg-white transition-all cursor-pointer ${
-                    isOpen ? 'border-[#f05a22]/50 shadow-sm' : 'border-slate-200 hover:border-slate-300'
-                  }`}
-                  onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
-                >
-                  <div className="flex justify-between items-center gap-4">
-                    <h4 className={`text-sm sm:text-base font-bold ${isOpen ? 'text-[#f05a22]' : 'text-slate-900'}`}>
-                      {faq.q}
-                    </h4>
-                    <span className={`text-lg font-bold leading-none shrink-0 transition-transform ${isOpen ? 'text-[#f05a22] rotate-180' : 'text-slate-400'}`}>
-                      {isOpen ? '—' : '+'}
-                    </span>
-                  </div>
-
-                  {isOpen && (
-                    <div className="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3 animate-in fade-in duration-200">
-                      <p>{faq.a}</p>
-                      <Link
-                        to="/tuyensinh/dang-ky"
-                        className="inline-flex items-center text-xs font-bold text-[#f05a22] mt-2 hover:underline"
+                <ScrollReveal key={index} animation="fade-up" staggerIndex={(index % 4) + 1}>
+                  <div
+                    className={`border rounded-2xl bg-white transition-all duration-200 ${
+                      isOpen ? 'border-[#1B4498]/60 shadow-md ring-2 ring-[#1B4498]/10' : 'border-slate-200 hover:border-blue-300 shadow-sm'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
+                      className="w-full text-left flex justify-between items-center gap-4 p-4 sm:p-5 min-h-[56px] cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4498]"
+                    >
+                      <span className={`text-sm sm:text-base font-bold ${isOpen ? 'text-[#1B4498]' : 'text-slate-900'}`}>
+                        {faq.q}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-base font-bold leading-none shrink-0 transition-all duration-200 ${
+                          isOpen ? 'bg-blue-50 text-[#1B4498]' : 'bg-slate-100 text-slate-500'
+                        }`}
                       >
-                        <span>Đặt câu hỏi trực tiếp cho ban tuyển sinh</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                        {isOpen ? '−' : '+'}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-4 sm:px-5 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed animate-fade-in">
+                        <div className="border-t border-slate-100 pt-3">
+                          <p>{faq.a}</p>
+                          <Link
+                            to="/tuyensinh/dang-ky"
+                            className="human-interactive inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] mt-2 hover:underline"
+                          >
+                            <span>Đặt câu hỏi trực tiếp cho ban tuyển sinh</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -102,4 +117,3 @@ export default function AdmissionFaqSection() {
     </section>
   );
 }
-

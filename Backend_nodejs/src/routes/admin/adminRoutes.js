@@ -113,4 +113,25 @@ const settingController = require('../../controllers/admin/settingController');
 router.get('/location-settings', settingController.getLocationSettings);
 router.put('/location-settings', settingController.updateLocationSettings);
 
+// 14. Quản lý Truyền thông & Marketing (Dashboard, Testimonials, Tuyển sinh Leads)
+const marketingController = require('../../controllers/admin/marketingController');
+router.get('/marketing/stats', marketingController.getMarketingStats);
+router.get('/marketing/testimonials', marketingController.getTestimonials);
+router.post('/marketing/testimonials', upload.single('avatar'), marketingController.createTestimonial);
+router.put('/marketing/testimonials/:id', upload.single('avatar'), marketingController.updateTestimonial);
+router.patch('/marketing/testimonials/:id/toggle', marketingController.toggleTestimonial);
+router.delete('/marketing/testimonials/:id', marketingController.deleteTestimonial);
+router.get('/marketing/leads', marketingController.getLeads);
+router.post('/marketing/leads', marketingController.createLead);
+router.put('/marketing/leads/:id', marketingController.updateLead);
+router.delete('/marketing/leads/:id', marketingController.deleteLead);
+
+// 15. Quản lý Bảng điểm toàn trường & Khóa sổ điểm (Phòng Đào Tạo)
+const gradeController = require('../../controllers/admin/gradeController');
+router.get('/grades/courses', gradeController.getAllCoursesGrades);
+router.put('/grades/courses/:id/weights', gradeController.updateCourseWeights);
+router.post('/grades/courses/:id/publish', gradeController.publishGrades);
+router.post('/grades/courses/:id/lock', gradeController.lockGrades);
+router.post('/grades/gpa-summary/calculate', gradeController.calculateGpaCpaSummary);
+
 module.exports = router;

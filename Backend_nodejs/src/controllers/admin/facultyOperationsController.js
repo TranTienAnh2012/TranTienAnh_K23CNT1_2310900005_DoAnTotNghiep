@@ -22,7 +22,7 @@ const facultyOperationsController = {
           qlk.*,
           u.username, u.is_active AS user_active,
           k.ma_khoa, k.ten_khoa
-        FROM quan_ly_khoa qlk
+        FROM \`tk_khoa_&_giang_vien\` qlk
         JOIN users u ON qlk.user_id = u.id
         JOIN khoa k ON qlk.khoa_id = k.id
         WHERE qlk.is_deleted = FALSE AND u.is_deleted = FALSE
@@ -86,7 +86,7 @@ const facultyOperationsController = {
 
       // Kiểm tra ma_can_bo hoặc email đã tồn tại
       const [dupQlk] = await connection.execute(
-        'SELECT id FROM quan_ly_khoa WHERE ma_can_bo = ? OR email = ?',
+        'SELECT id FROM \`tk_khoa_&_giang_vien\` WHERE ma_can_bo = ? OR email = ?',
         [ma_can_bo.trim(), email.trim()]
       );
       if (dupQlk.length > 0) {
@@ -104,7 +104,7 @@ const facultyOperationsController = {
 
       // 2. Tạo bản ghi quan_ly_khoa
       await connection.execute(
-        `INSERT INTO quan_ly_khoa (user_id, ma_can_bo, ho_ten, email, so_dien_thoai, khoa_id, chuc_vu)
+        `INSERT INTO \`tk_khoa_&_giang_vien\` (user_id, ma_can_bo, ho_ten, email, so_dien_thoai, khoa_id, chuc_vu)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [userId, ma_can_bo.trim(), ho_ten.trim(), email.trim(), so_dien_thoai || null, khoa_id, chuc_vu || 'Trợ lý khoa']
       );
@@ -133,7 +133,7 @@ const facultyOperationsController = {
       const { ho_ten, email, so_dien_thoai, khoa_id, chuc_vu, is_active } = req.body;
 
       await pool.execute(
-        `UPDATE quan_ly_khoa SET
+        `UPDATE \`tk_khoa_&_giang_vien\` SET
           ho_ten = ?, email = ?, so_dien_thoai = ?, khoa_id = ?, chuc_vu = ?,
           is_active = ?, updated_at = NOW()
          WHERE id = ?`,
@@ -156,11 +156,11 @@ const facultyOperationsController = {
   async deleteFacultyManager(req, res) {
     try {
       const { id } = req.params;
-      const [qlk] = await pool.execute('SELECT user_id FROM quan_ly_khoa WHERE id = ?', [id]);
+      const [qlk] = await pool.execute('SELECT user_id FROM \`tk_khoa_&_giang_vien\` WHERE id = ?', [id]);
       if (qlk.length > 0) {
         await pool.execute('UPDATE users SET is_deleted = TRUE WHERE id = ?', [qlk[0].user_id]);
       }
-      await pool.execute('UPDATE quan_ly_khoa SET is_deleted = TRUE WHERE id = ?', [id]);
+      await pool.execute('UPDATE \`tk_khoa_&_giang_vien\` SET is_deleted = TRUE WHERE id = ?', [id]);
 
       return res.status(200).json({
         success: true,

@@ -4,15 +4,20 @@ const { pool } = require('../config/db');
 
 async function authMiddleware(req, res, next) {
   try {
+    let token = null;
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.query && req.query.token) {
+      token = req.query.token;
+    }
+
+    if (!token) {
       return res.status(401).json({
         success: false,
         message: 'Không tìm thấy mã xác thực (Token). Vui lòng đăng nhập.'
       });
     }
-
-    const token = authHeader.split(' ')[1];
     let decoded;
     try {
       decoded = jwt.verify(token, config.JWT_SECRET);
@@ -53,7 +58,7 @@ async function authMiddleware(req, res, next) {
 
     if (user.role === 'teacher') {
       const [gvRows] = await pool.execute(
-        'SELECT id, ma_gv, ho_ten, email, khoa_id FROM giang_vien WHERE user_id = ? AND is_deleted = FALSE',
+        'SELECT id, ma_gv, ho_ten, email, khoa_id FROM \`tk_khoa_&_giang_vien\` WHERE user_id = ? AND is_deleted = FALSE',
         [user.id]
       );
       if (gvRows.length > 0) {
@@ -69,7 +74,7 @@ async function authMiddleware(req, res, next) {
       }
     } else if (user.role === 'faculty_manager') {
       const [qlkRows] = await pool.execute(
-        'SELECT qlk.id, qlk.ma_can_bo, qlk.ho_ten, qlk.email, qlk.khoa_id, qlk.chuc_vu, k.ma_khoa, k.ten_khoa FROM quan_ly_khoa qlk JOIN khoa k ON qlk.khoa_id = k.id WHERE qlk.user_id = ? AND qlk.is_deleted = FALSE',
+        'SELECT qlk.id, qlk.ma_can_bo, qlk.ho_ten, qlk.email, qlk.khoa_id, qlk.chuc_vu, k.ma_khoa, k.ten_khoa FROM \`tk_khoa_&_giang_vien\` qlk JOIN khoa k ON qlk.khoa_id = k.id WHERE qlk.user_id = ? AND qlk.is_deleted = FALSE',
         [user.id]
       );
       if (qlkRows.length > 0) {

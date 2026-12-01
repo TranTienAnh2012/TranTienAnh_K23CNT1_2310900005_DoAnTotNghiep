@@ -33,4 +33,11 @@ router.put('/feedback/:id/reply', facultyController.replyFeedback);
 // 7. Theo dõi Học phí & Công nợ sinh viên trong Khoa
 router.get('/tuition', facultyController.getFacultyTuition);
 
+// 8. Quản lý & Xét duyệt bảng điểm của Khoa
+const gradeController = require('../../controllers/faculty/gradeController');
+router.get('/grades/courses', gradeController.getFacultyCoursesGrades);
+router.get('/grades/courses/:id', gradeController.getCourseGradeDetails);
+router.post('/grades/courses/:id/approve', gradeController.approveGrades);
+router.post('/grades/courses/:id/reject', gradeController.rejectGrades);
+
 module.exports = router;

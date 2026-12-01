@@ -210,12 +210,60 @@ export default function StudentTuition() {
       </div>
 
       {/* MỤC I. TỔNG HỢP CHUNG */}
-      <div className="space-y-2 pt-2">
-        <h2 className="text-sm sm:text-base font-bold text-sky-500 uppercase tracking-wide">
+      <div className="space-y-3 pt-2">
+        <h2 className="text-sm sm:text-base font-bold text-[#1B4498] uppercase tracking-wide">
           I. TỔNG HỢP CHUNG
         </h2>
 
-        <div className="overflow-x-auto border-t border-b border-slate-200">
+        {/* Mobile/Tablet Cards (< lg) */}
+        <div className="lg:hidden space-y-3">
+          {loading ? (
+            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Đang tải dữ liệu tổng hợp chung...
+            </div>
+          ) : tong_hop_chung.length === 0 ? (
+            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Chưa có khoản thu nào.
+            </div>
+          ) : (
+            tong_hop_chung.map((item, index) => (
+              <div
+                key={index}
+                className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-sm text-slate-900">{item.khoan_thu}</div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500 shrink-0">
+                    #{item.stt || index + 1}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                    <div className="text-[11px] text-slate-500">Phải nộp</div>
+                    <div className="font-bold text-slate-900 text-sm mt-0.5">{formatNumber(item.so_tien_phai_nop)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                    <div className="text-[11px] text-slate-500">Đã nộp</div>
+                    <div className="font-bold text-emerald-700 text-sm mt-0.5">{formatNumber(item.so_tien_da_nop)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                    <div className="text-[11px] text-slate-500">Hoàn trả</div>
+                    <div className="font-bold text-slate-700 text-sm mt-0.5">{formatNumber(item.so_tien_hoan_tra)}</div>
+                  </div>
+                  <div className="bg-blue-50/70 rounded-lg p-2.5 border border-blue-200/80">
+                    <div className="text-[11px] text-[#1B4498] font-semibold">Còn nợ / Thiếu</div>
+                    <div className={`font-extrabold text-sm mt-0.5 ${item.so_tien_thieu_thua > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                      {formatNumber(item.so_tien_thieu_thua)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto border-t border-b border-slate-200">
           <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
             <thead>
               <tr className="bg-slate-50/50 text-slate-700 font-bold border-b border-slate-200">
@@ -258,12 +306,62 @@ export default function StudentTuition() {
       </div>
 
       {/* MỤC II. CÁC KHOẢN PHẢI NỘP */}
-      <div className="space-y-2 pt-2">
-        <h2 className="text-sm sm:text-base font-bold text-sky-500 uppercase tracking-wide">
+      <div className="space-y-3 pt-2">
+        <h2 className="text-sm sm:text-base font-bold text-[#1B4498] uppercase tracking-wide">
           II. CÁC KHOẢN PHẢI NỘP
         </h2>
 
-        <div className="overflow-x-auto border-t border-b border-slate-200">
+        {/* Mobile/Tablet Cards (< lg) */}
+        <div className="lg:hidden space-y-3">
+          {loading ? (
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Đang tải danh sách khoản phải nộp...
+            </div>
+          ) : cac_khoan_phai_nop.length === 0 ? (
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Không có khoản phải nộp.
+            </div>
+          ) : (
+            cac_khoan_phai_nop.map((item, index) => (
+              <div
+                key={item.id || index}
+                className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-100">
+                      HK {item.hoc_ky} • {item.nam_hoc}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                      Đợt {item.dot || 1}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-400 font-semibold">#{item.stt || index + 1}</span>
+                </div>
+
+                <div className="font-bold text-sm text-slate-900">{item.khoan_thu}</div>
+
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80">
+                    <div className="text-[10px] text-slate-500">Phải nộp</div>
+                    <div className="font-bold text-slate-900 mt-0.5">{formatNumber(item.so_tien_phai_nop)}</div>
+                  </div>
+                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80">
+                    <div className="text-[10px] text-slate-500">Miễn giảm</div>
+                    <div className="font-bold text-emerald-700 mt-0.5">{formatNumber(item.so_tien_mien_giam)}</div>
+                  </div>
+                  <div className="bg-blue-50/70 rounded-lg p-2 border border-blue-200/80">
+                    <div className="text-[10px] text-[#1B4498] font-semibold">Còn nộp</div>
+                    <div className="font-extrabold text-[#1B4498] mt-0.5">{formatNumber(item.so_tien_con_nop)}</div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto border-t border-b border-slate-200">
           <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
             <thead>
               <tr className="bg-slate-50/50 text-slate-700 font-bold border-b border-slate-200">
@@ -310,12 +408,87 @@ export default function StudentTuition() {
       </div>
 
       {/* MỤC III. CÁC BIÊN LAI ĐÃ THU/CHI */}
-      <div className="space-y-2 pt-2">
-        <h2 className="text-sm sm:text-base font-bold text-sky-500 uppercase tracking-wide">
+      <div className="space-y-3 pt-2">
+        <h2 className="text-sm sm:text-base font-bold text-[#1B4498] uppercase tracking-wide">
           III. CÁC BIÊN LAI ĐÃ THU/CHI
         </h2>
 
-        <div className="overflow-x-auto border-t border-b border-slate-200">
+        {/* Mobile/Tablet Receipt Cards (< lg) */}
+        <div className="lg:hidden space-y-3">
+          {loading ? (
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Đang tải danh sách biên lai thu/chi...
+            </div>
+          ) : bien_lai_thu_chi.length === 0 ? (
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+              Chưa có biên lai thu tiền.
+            </div>
+          ) : (
+            bien_lai_thu_chi.map((item, index) => (
+              <div
+                key={item.id || index}
+                className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-100 font-mono">
+                      Phiếu: {item.so_phieu}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                      HK {item.hoc_ky} ({item.nam_hoc})
+                    </span>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      item.thu
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}
+                  >
+                    {item.thu ? 'Biên lai Thu' : 'Phiếu Chi'}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="font-bold text-sm text-slate-900">{item.khoan_thu_chi}</div>
+                  <div className="text-xs text-slate-500 mt-1 space-y-0.5">
+                    <div>
+                      Ngày GD:{' '}
+                      <strong className="text-slate-700">
+                        {item.ngay_thang ? String(item.ngay_thang).replace('T', ' ').slice(0, 19) : '---'}
+                      </strong>
+                    </div>
+                    {item.so_hd_dien_tu && (
+                      <div>
+                        Số HĐĐT: <strong className="font-mono text-slate-700">{item.so_hd_dien_tu}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+                  <div>
+                    <div className="text-[11px] text-slate-500">Số tiền thanh toán</div>
+                    <div className="text-base font-extrabold text-emerald-700">
+                      {formatNumber(item.so_tien)} VNĐ
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenInvoice(item)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] w-full sm:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>In hóa đơn</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto border-t border-b border-slate-200">
           <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
             <thead>
               <tr className="bg-slate-50/50 text-slate-700 font-bold border-b border-slate-200">
@@ -369,7 +542,7 @@ export default function StudentTuition() {
                         type="checkbox"
                         checked={item.thu}
                         readOnly
-                        className="w-3.5 h-3.5 text-sky-600 rounded border-slate-300 accent-sky-600 cursor-default"
+                        className="w-3.5 h-3.5 text-[#1B4498] rounded border-slate-300 accent-[#1B4498] cursor-default"
                       />
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -377,13 +550,13 @@ export default function StudentTuition() {
                         type="checkbox"
                         checked={item.chi}
                         readOnly
-                        className="w-3.5 h-3.5 text-sky-600 rounded border-slate-300 accent-sky-600 cursor-default"
+                        className="w-3.5 h-3.5 text-[#1B4498] rounded border-slate-300 accent-[#1B4498] cursor-default"
                       />
                     </td>
                     <td className="py-2 px-3 text-center">
                       <button
                         onClick={() => handleOpenInvoice(item)}
-                        className="text-sky-600 hover:text-sky-800 hover:underline font-medium text-xs whitespace-nowrap cursor-pointer"
+                        className="text-[#1B4498] hover:text-blue-800 hover:underline font-semibold text-xs whitespace-nowrap cursor-pointer"
                       >
                         In hóa đơn
                       </button>
@@ -403,25 +576,26 @@ export default function StudentTuition() {
 
       {/* MODAL IN HÓA ĐƠN / BIÊN LAI ĐIỆN TỬ */}
       {showInvoiceModal && selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 print:shadow-none print:border-none print:max-w-none print:w-full print:m-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in print:p-0 print:bg-white">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 print:shadow-none print:border-none print:max-w-none print:max-h-none print:overflow-visible print:w-full print:m-0">
             {/* Action Bar (ẩn khi in) */}
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl print:hidden">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-slate-800 text-sm">Hóa đơn điện tử / Biên lai thu tiền</h3>
+            <div className="sticky top-0 z-10 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-t-2xl print:hidden">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-5 h-5 text-[#1B4498] shrink-0" />
+                <h3 className="font-bold text-slate-800 text-sm truncate">Hóa đơn điện tử / Biên lai thu tiền</h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>In hóa đơn (PDF)</span>
                 </button>
                 <button
                   onClick={() => setShowInvoiceModal(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition cursor-pointer"
+                  aria-label="Đóng"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -429,15 +603,15 @@ export default function StudentTuition() {
             </div>
 
             {/* Nội dung hóa đơn chính */}
-            <div className="p-8 space-y-6 text-slate-800 font-serif print:p-6 print:text-black">
+            <div className="p-4 sm:p-8 space-y-6 text-slate-800 font-serif print:p-6 print:text-black">
               {/* Header trường */}
-              <div className="flex justify-between items-start border-b border-slate-300 pb-5">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-3 border-b border-slate-300 pb-5">
                 <div>
                   <p className="text-xs uppercase font-sans font-bold text-slate-600 tracking-wider">BỘ GIÁO DỤC VÀ ĐÀO TẠO</p>
                   <p className="text-sm font-sans font-bold text-slate-900 tracking-wide">TRƯỜNG ĐẠI HỌC SMART EDU</p>
-                  <p className="text-xs font-sans text-slate-500">Phòng Kế hoạch & Tài chính</p>
+                  <p className="text-xs font-sans text-slate-500">Phòng Kế hoạch &amp; Tài chính</p>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs font-sans text-slate-500">Mẫu số: <strong>01-BLHP/2025</strong></p>
                   <p className="text-xs font-sans text-slate-500">Số phiếu / Mã GD: <strong className="text-slate-900 font-mono text-sm">{selectedReceipt.so_phieu}</strong></p>
                   {selectedReceipt.so_hd_dien_tu && (
@@ -448,7 +622,7 @@ export default function StudentTuition() {
 
               {/* Tên Biên lai */}
               <div className="text-center space-y-1">
-                <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wider text-slate-900">
+                <h2 className="text-lg sm:text-2xl font-bold uppercase tracking-wider text-slate-900">
                   BIÊN LAI THU TIỀN HỌC PHÍ
                 </h2>
                 <p className="text-xs italic text-slate-600 font-sans">
@@ -460,7 +634,7 @@ export default function StudentTuition() {
               </div>
 
               {/* Thông tin sinh viên */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 text-xs font-sans border border-slate-200 rounded-lg p-4 bg-slate-50/50 print:bg-white print:border-black">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 text-xs font-sans border border-slate-200 rounded-lg p-4 bg-slate-50/50 print:bg-white print:border-black">
                 <div>
                   <span className="text-slate-500">Họ và tên người nộp:</span>{' '}
                   <strong className="text-slate-900 uppercase">{studentInfo.ho_ten || 'Trần Tiến Anh'}</strong>
@@ -481,7 +655,7 @@ export default function StudentTuition() {
 
               {/* Bảng chi tiết khoản thu */}
               <div className="overflow-x-auto">
-                <table className="w-full text-left border border-slate-300 text-xs font-sans">
+                <table className="w-full min-w-[460px] text-left border border-slate-300 text-xs font-sans">
                   <thead>
                     <tr className="bg-slate-100 font-bold border-b border-slate-300">
                       <th className="p-2.5 text-center border-r border-slate-300 w-12">STT</th>
@@ -527,11 +701,11 @@ export default function StudentTuition() {
               </div>
 
               {/* Chữ ký & QR code */}
-              <div className="pt-6 grid grid-cols-3 gap-4 text-center text-xs font-sans">
+              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-4 text-center text-xs font-sans">
                 <div>
                   <p className="font-bold text-slate-800">Người nộp tiền</p>
                   <p className="text-[11px] text-slate-400 italic">(Ký, ghi rõ họ tên)</p>
-                  <div className="h-16 flex items-center justify-center">
+                  <div className="h-14 sm:h-16 flex items-center justify-center">
                     <span className="font-semibold text-slate-700 italic">{studentInfo.ho_ten || 'Trần Tiến Anh'}</span>
                   </div>
                 </div>
@@ -546,7 +720,7 @@ export default function StudentTuition() {
                 <div>
                   <p className="font-bold text-slate-800">Thủ quỹ / Kế toán</p>
                   <p className="text-[11px] text-slate-400 italic">(Đã ký số điện tử)</p>
-                  <div className="h-16 flex flex-col items-center justify-center text-emerald-600 font-semibold text-[11px]">
+                  <div className="h-14 sm:h-16 flex flex-col items-center justify-center text-emerald-600 font-semibold text-[11px]">
                     <div className="border border-emerald-500 rounded px-2 py-0.5 bg-emerald-50 text-[10px] uppercase font-bold">
                       ✓ ĐÃ XÁC THỰC
                     </div>

@@ -1,4 +1,10 @@
 const { pool } = require('../../config/db');
+const fcmService = require('../../services/fcmService');
+const {
+  syncExpiredSchedulesAndExams,
+  enrichExamLifecycle
+} = require('../../services/scheduleLifecycleService');
+const { evaluateExamWindow } = require('../../utils/scheduleTimeHelper');
 
 /**
  * Controller Quản lý Thi cử (Admin)
@@ -8,6 +14,7 @@ const examController = {
   // Lấy danh sách ca thi
   async getAllExams(req, res) {
     try {
+      await syncExpiredSchedulesAndExams();
       const query = `
         SELECT 
           ct.*,
@@ -19,12 +26,16 @@ const examController = {
         FROM ca_thi ct
         JOIN mon_hoc mh ON ct.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
         JOIN hoc_ky hk ON ct.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
-        LEFT JOIN giang_vien gv ON ct.giang_vien_id = gv.id AND gv.is_deleted = FALSE
+        LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON ct.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         WHERE ct.is_deleted = FALSE
         ORDER BY ct.ngay_thi DESC, ct.gio_bat_dau DESC
       `;
       const [rows] = await pool.query(query);
-      return res.status(200).json({ success: true, data: rows });
+      const now = new Date();
+      return res.status(200).json({
+        success: true,
+        data: rows.map((row) => enrichExamLifecycle(row, now))
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -42,6 +53,46 @@ const examController = {
         'INSERT INTO ca_thi (mon_hoc_id, hoc_ky_id, giang_vien_id, ngay_thi, gio_bat_dau, gio_ket_thuc, phong_thi) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [mon_hoc_id, hoc_ky_id, giang_vien_id || null, ngay_thi, gio_bat_dau, gio_ket_thuc, phong_thi]
       );
+
+      // Tự động bắn thông báo FCM
+      try {
+        const [[mon]] = await pool.query('SELECT ten_mon, ma_mon FROM mon_hoc WHERE id = ?', [mon_hoc_id]);
+        const tenMon = mon?.ten_mon || 'Học phần';
+
+        // Gửi thông báo cho sinh viên học môn này
+        const [svRows] = await pool.query(
+          `SELECT DISTINCT dk.sinh_vien_id 
+           FROM dang_ky_hoc_phan dk
+           JOIN lop_hoc_phan lhp ON dk.lop_hoc_phan_id = lhp.id
+           WHERE lhp.mon_hoc_id = ?`,
+          [mon_hoc_id]
+        );
+        const svIds = svRows.map(r => r.sinh_vien_id);
+        if (svIds.length > 0) {
+          fcmService.sendToStudents(svIds, {
+            tieuDe: `📅 Có lịch thi mới môn ${tenMon}`,
+            noiDung: `Ca thi bắt đầu lúc ${gio_bat_dau} ngày ${ngay_thi} tại ${phong_thi}. Vui lòng kiểm tra phòng thi và chuẩn bị nhận diện Face AI.`,
+            loaiThongBao: 'EXAM_SCHEDULE',
+            mucDoUuTien: 'HIGH',
+            duongDanDieuHuong: '/student/exams',
+            duLieuPhu: { examId: result.insertId, monHocId: mon_hoc_id }
+          });
+        }
+
+        // Nếu có phân công cán bộ coi thi, thông báo cho giảng viên
+        if (giang_vien_id) {
+          fcmService.sendToTeachers([giang_vien_id], {
+            tieuDe: `📋 Phân công coi thi môn ${tenMon}`,
+            noiDung: `Thầy/Cô được phân công coi thi ca thi lúc ${gio_bat_dau} ngày ${ngay_thi} tại ${phong_thi}.`,
+            loaiThongBao: 'EXAM_PROCTOR',
+            mucDoUuTien: 'HIGH',
+            duongDanDieuHuong: '/teacher/schedule',
+            duLieuPhu: { examId: result.insertId }
+          });
+        }
+      } catch (notifyErr) {
+        console.warn('[Notification Error in createExam]:', notifyErr.message);
+      }
 
       return res.status(201).json({
         success: true,
@@ -109,10 +160,20 @@ const examController = {
   async toggleExamActive(req, res) {
     try {
       const { id } = req.params;
-      const [rows] = await pool.execute('SELECT is_active FROM ca_thi WHERE id = ?', [id]);
+      const [rows] = await pool.execute('SELECT is_active, ngay_thi, gio_bat_dau, gio_ket_thuc FROM ca_thi WHERE id = ?', [id]);
       if (rows.length === 0) return res.status(404).json({ success: false, message: 'Ca thi không tồn tại.' });
 
       const newStatus = !rows[0].is_active;
+      if (newStatus) {
+        const w = evaluateExamWindow(rows[0].ngay_thi, rows[0].gio_bat_dau, rows[0].gio_ket_thuc, new Date(), 30);
+        if (w.is_expired) {
+          return res.status(400).json({
+            success: false,
+            message: 'Ca thi này đã hết giờ kết thúc theo thời gian thực, không thể mở lại cổng check-in.'
+          });
+        }
+      }
+
       await pool.execute('UPDATE ca_thi SET is_active = ? WHERE id = ?', [newStatus, id]);
 
       return res.status(200).json({

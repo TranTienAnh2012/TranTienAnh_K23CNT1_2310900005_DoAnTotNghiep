@@ -64,12 +64,12 @@ export default function FacultyWarningsManager() {
   }
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 sm:space-y-6 pb-12">
       {/* Header */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-600 mb-1">
-            <ShieldAlert className="w-4 h-4" />
+            <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>Xử lý Quy chế & Học vụ Khoa</span>
           </div>
           <h1 className="text-xl font-bold text-slate-900">Danh sách Cảnh báo Học vụ</h1>
@@ -80,15 +80,64 @@ export default function FacultyWarningsManager() {
 
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm transition-all shadow-md shadow-rose-500/20 active:scale-95"
+          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm transition-all shadow-md shadow-rose-500/20 active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Lập quyết định Cảnh báo</span>
         </button>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden space-y-3">
+        {warnings.length === 0 ? (
+          <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100 shadow-sm text-sm">
+            Khoa hiện không có sinh viên nào bị cảnh báo học vụ.
+          </div>
+        ) : (
+          warnings.map((w, idx) => (
+            <div key={w.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 text-sm">{w.ho_ten}</p>
+                  <p className="text-xs text-slate-500 font-mono">
+                    {w.ma_sv} · Lớp <strong className="text-slate-700">{w.ma_lop}</strong> · #{idx + 1}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 shrink-0">
+                  {w.muc_canh_bao}
+                </span>
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2 text-xs">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-400 uppercase block mb-0.5">Lý do xử lý</span>
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-wrap break-words">{w.ly_do || '—'}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Học kỳ</span>
+                    <span className="font-medium text-slate-700">{w.ten_hoc_ky || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Số quyết định</span>
+                    <span className="font-mono text-slate-700">{w.so_quyet_dinh || '—'}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase">Trạng thái</span>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 shrink-0">
+                  {w.trang_thai_khac_phuc}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop / Tablet Table (md+) */}
+      <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -131,7 +180,7 @@ export default function FacultyWarningsManager() {
                         {w.muc_canh_bao}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-xs text-slate-600 max-w-xs truncate">
+                    <td className="py-2 px-3 text-xs text-slate-600 max-w-xs truncate" title={w.ly_do}>
                       {w.ly_do}
                     </td>
                     <td className="py-2 px-3 text-xs font-mono text-slate-500 whitespace-nowrap">
@@ -152,83 +201,87 @@ export default function FacultyWarningsManager() {
 
       {/* Modal Lập Quyết định Cảnh báo */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900 pb-2 border-b">Lập Quyết định Cảnh báo Học vụ</h3>
-            <form onSubmit={handleCreateWarning} className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Mã ID Sinh viên (*)</label>
-                <input
-                  type="number"
-                  required
-                  placeholder="ID Sinh viên trong CSDL"
-                  value={warningForm.sinh_vien_id}
-                  onChange={(e) => setWarningForm({ ...warningForm, sinh_vien_id: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 shrink-0">
+              <h3 className="text-base font-bold text-slate-900">Lập Quyết định Cảnh báo Học vụ</h3>
+            </div>
+            <form onSubmit={handleCreateWarning} className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-5 overflow-y-auto space-y-3 flex-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mã ID Sinh viên (*)</label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="ID Sinh viên trong CSDL"
+                    value={warningForm.sinh_vien_id}
+                    onChange={(e) => setWarningForm({ ...warningForm, sinh_vien_id: e.target.value })}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Học kỳ áp dụng</label>
+                  <select
+                    value={warningForm.hoc_ky_id}
+                    onChange={(e) => setWarningForm({ ...warningForm, hoc_ky_id: e.target.value })}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498] bg-white"
+                  >
+                    {semesters.map((s) => (
+                      <option key={s.id} value={s.id}>{s.ten_hoc_ky} - {s.nam_hoc}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mức độ cảnh báo (*)</label>
+                  <select
+                    value={warningForm.muc_canh_bao}
+                    onChange={(e) => setWarningForm({ ...warningForm, muc_canh_bao: e.target.value })}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498] bg-white"
+                  >
+                    <option value="NhacNho">Nhắc nhở học tập</option>
+                    <option value="CanhBao_Muc1">Cảnh báo học vụ Mức 1</option>
+                    <option value="CanhBao_Muc2">Cảnh báo học vụ Mức 2</option>
+                    <option value="BuocThoiHoc">Buộc thôi học</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Lý do xử lý (*)</label>
+                  <textarea
+                    required
+                    rows="3"
+                    placeholder="VD: GPA kỳ 1 dưới 1.0; vắng điểm danh Face AI quá 25% tổng số buổi..."
+                    value={warningForm.ly_do}
+                    onChange={(e) => setWarningForm({ ...warningForm, ly_do: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                  ></textarea>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Số quyết định</label>
+                  <input
+                    type="text"
+                    placeholder="VD: QĐ-CBHV-2026/01"
+                    value={warningForm.so_quyet_dinh}
+                    onChange={(e) => setWarningForm({ ...warningForm, so_quyet_dinh: e.target.value })}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-base sm:text-sm outline-none focus:border-[#1B4498]"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Học kỳ áp dụng</label>
-                <select
-                  value={warningForm.hoc_ky_id}
-                  onChange={(e) => setWarningForm({ ...warningForm, hoc_ky_id: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                >
-                  {semesters.map((s) => (
-                    <option key={s.id} value={s.id}>{s.ten_hoc_ky} - {s.nam_hoc}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Mức độ cảnh báo (*)</label>
-                <select
-                  value={warningForm.muc_canh_bao}
-                  onChange={(e) => setWarningForm({ ...warningForm, muc_canh_bao: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                >
-                  <option value="NhacNho">Nhắc nhở học tập</option>
-                  <option value="CanhBao_Muc1">Cảnh báo học vụ Mức 1</option>
-                  <option value="CanhBao_Muc2">Cảnh báo học vụ Mức 2</option>
-                  <option value="BuocThoiHoc">Buộc thôi học</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Lý do xử lý (*)</label>
-                <textarea
-                  required
-                  rows="3"
-                  placeholder="VD: GPA kỳ 1 dưới 1.0; vắng điểm danh Face AI quá 25% tổng số buổi..."
-                  value={warningForm.ly_do}
-                  onChange={(e) => setWarningForm({ ...warningForm, ly_do: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                ></textarea>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Số quyết định</label>
-                <input
-                  type="text"
-                  placeholder="VD: QĐ-CBHV-2026/01"
-                  value={warningForm.so_quyet_dinh}
-                  onChange={(e) => setWarningForm({ ...warningForm, so_quyet_dinh: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-end gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600"
+                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-semibold"
+                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold"
                 >
                   Ban hành quyết định
                 </button>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard,
@@ -8,6 +8,7 @@ import {
   KeyRound,
   Building2,
   BookOpen,
+  Bell,
   Calendar,
   CalendarDays,
   BookOpenCheck,
@@ -25,14 +26,19 @@ import {
   Award,
   Layers,
   ShieldCheck,
-  MapPin
+  MapPin,
+  Megaphone,
+  MessageSquareQuote,
+  UserCheck,
+  X
 } from 'lucide-react';
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const role = user?.role;
 
-  // Trạng thái thu nhỏ / mở rộng sidebar, lưu vào localStorage để giữ trạng thái khi đổi trang
+  // Trạng thái thu nhỏ / mở rộng sidebar (chỉ áp dụng từ breakpoint lg trở lên)
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
       const saved = localStorage.getItem('smartedu_sidebar_collapsed');
@@ -41,6 +47,24 @@ export default function Sidebar() {
       return false;
     }
   });
+
+  // Tự động đóng mobile drawer khi điều hướng sang route khác
+  useEffect(() => {
+    if (mobileOpen && onCloseMobile) {
+      onCloseMobile();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  // Đóng mobile drawer khi nhấn phím Escape
+  useEffect(() => {
+    if (!mobileOpen || !onCloseMobile) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const toggleSidebar = () => {
     setIsCollapsed((prev) => {
@@ -93,13 +117,24 @@ export default function Sidebar() {
       items: [
         { to: '/admin/courses', label: 'Quản lý Lớp học phần', icon: BookOpenCheck },
         { to: '/admin/schedules', label: 'Lịch học & Buổi học', icon: CalendarDays },
-        { to: '/admin/exams', label: 'Quản lý Ca thi', icon: CalendarCheck }
+        { to: '/admin/exams', label: 'Quản lý Ca thi', icon: CalendarCheck },
+        { to: '/admin/grades', label: 'Quản lý Điểm & Khóa sổ', icon: Award }
       ]
     },
     {
       title: 'Hệ Thống & Điểm Danh',
       items: [
-        { to: '/admin/location-settings', label: 'Cấu hình Vị trí GPS', icon: MapPin }
+        { to: '/admin/location-settings', label: 'Cấu hình Vị trí GPS', icon: MapPin },
+        { to: '/admin/notifications', label: 'Điều hành Thông báo FCM', icon: Bell },
+        { to: '/admin/rag-ai', label: 'Trợ lý AI & Kho tri thức RAG', icon: Sparkles }
+      ]
+    },
+    {
+      title: 'Truyền Thông & Marketing',
+      items: [
+        { to: '/admin/marketing', label: 'Tổng quan Marketing', icon: Megaphone },
+        { to: '/admin/marketing/testimonials', label: 'Góc nhìn NTU', icon: MessageSquareQuote },
+        { to: '/admin/marketing/consultations', label: 'Tư vấn tuyển sinh (Leads)', icon: UserCheck }
       ]
     }
   ];
@@ -116,6 +151,7 @@ export default function Sidebar() {
       title: 'Đào Tạo & Học Vụ',
       items: [
         { to: '/faculty/curriculums', label: 'Chương trình Đào tạo', icon: BookOpenCheck },
+        { to: '/faculty/grades', label: 'Duyệt bảng điểm Khoa', icon: Award },
         { to: '/faculty/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle }
       ]
     },
@@ -150,8 +186,10 @@ export default function Sidebar() {
     {
       title: 'Điểm Danh & Khảo Thí',
       items: [
+        { to: '/teacher/grades', label: 'Nhập & Quản lý điểm', icon: Award },
         { to: '/teacher/attendance', label: 'Duyệt điểm danh', icon: CheckCircle2 },
-        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 }
+        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 },
+        { to: '/teacher/face-registration', label: 'Đăng ký khuôn mặt AI', icon: Camera }
       ]
     }
   ];
@@ -198,124 +236,162 @@ export default function Sidebar() {
           : studentSections;
 
   return (
-    <aside
-      className={`relative ${isCollapsed ? 'w-20' : 'w-64'
-        } bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 select-none h-screen sticky top-0 transition-all duration-300 z-30`}
-    >
-      {/* NÚT THU NHỎ / MỞ RỘNG TRÒN XANH NGỌC NHÔ RA Ở MÉP PHẢI (CHUẨN HÌNH ẢNH) */}
-      <button
-        type="button"
-        onClick={toggleSidebar}
-        title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-        aria-label={isCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-        className="absolute -right-3.5 top-8 z-40 w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-90 text-white flex items-center justify-center shadow-lg border-2 border-slate-900 transition-all cursor-pointer hover:shadow-emerald-500/30"
-      >
-        {isCollapsed ? (
-          <ChevronRight size={15} className="stroke-[2.5]" />
-        ) : (
-          <ChevronLeft size={15} className="stroke-[2.5]" />
-        )}
-      </button>
+    <>
+      {/* Backdrop phủ mờ cho Mobile/Tablet Drawer (< lg) */}
+      {mobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onCloseMobile}
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden animate-fade-in"
+        />
+      )}
 
-      {/* Brand Logo Header */}
-      <div
-        className={`p-4 border-b border-slate-800/80 flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'
+      <aside
+        aria-label="Thanh điều hướng chính"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] ${
+          isCollapsed ? 'lg:w-20' : 'lg:w-64'
+        } ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0 lg:static lg:z-30 bg-white border-r border-slate-200/90 flex flex-col shrink-0 select-none h-screen h-[100dvh] lg:sticky lg:top-0 transition-all duration-300 shadow-xl lg:shadow-sm`}
+      >
+        {/* Nút thu nhỏ / mở rộng chỉ hiện trên Desktop (lg+) */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          title={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
+          aria-label={isCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+          className="hidden lg:flex absolute -right-3 top-7 z-40 w-6 h-6 rounded-full bg-white hover:bg-slate-100 active:scale-95 text-slate-500 hover:text-slate-800 items-center justify-center shadow-sm border border-slate-200 transition-all cursor-pointer"
+        >
+          {isCollapsed ? (
+            <ChevronRight size={13} className="stroke-[2.5]" />
+          ) : (
+            <ChevronLeft size={13} className="stroke-[2.5]" />
+          )}
+        </button>
+
+        {/* Brand Logo Header */}
+        <div
+          className={`p-4 border-b border-slate-100 flex items-center justify-between ${
+            isCollapsed ? 'lg:justify-center' : ''
           }`}
-      >
-        <div className="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-md">
-          <img
-            src="/logo-smartedu2.png"
-            alt="SmartEdu Logo"
-            className="w-full h-full object-contain"
-          />
-        </div>
-        {!isCollapsed && (
-          <div className="overflow-hidden">
-            <div className="text-sm font-extrabold text-white tracking-tight truncate">
-              SmartEdu
+        >
+          <div className={`flex items-center ${isCollapsed ? 'gap-3 lg:gap-0' : 'gap-3'} min-w-0`}>
+            <div className="w-10 h-10 rounded-xl bg-slate-50 p-1.5 flex items-center justify-center shrink-0 border border-slate-200/60 shadow-sm">
+              <img
+                src="/logo-smartedu2.png"
+                alt="SmartEdu Logo"
+                className="w-full h-full object-contain"
+              />
             </div>
-            <div className="text-[10px] font-semibold text-slate-400 truncate">
-              Đại Học Nguyễn Trãi
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Navigation Links */}
-      <nav className={`p-3 flex-1 overflow-y-auto space-y-4 ${isCollapsed ? 'px-2' : ''}`}>
-        {currentSections.map((sec, sIdx) => (
-          <div key={sIdx} className="space-y-1">
-            {!isCollapsed ? (
-              <div className="text-[10px] font-extrabold uppercase text-slate-500 px-3 py-1 tracking-wider truncate">
-                {sec.title}
+            <div className={`overflow-hidden ${isCollapsed ? 'lg:hidden' : ''}`}>
+              <div className="text-sm font-black text-slate-900 tracking-tight truncate flex items-center gap-1">
+                <span>SmartEdu</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E85A2A] inline-block" />
               </div>
-            ) : (
-              sIdx > 0 && <div className="my-2 border-t border-slate-800/60" />
-            )}
-
-            {sec.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/admin' || item.to === '/faculty' || item.to === '/teacher' || item.to === '/student'}
-                  className={({ isActive }) =>
-                    `group relative flex items-center ${isCollapsed ? 'justify-center py-3 px-2' : 'gap-2.5 px-3 py-2'
-                    } rounded-xl text-xs font-semibold transition-all duration-150 ${isActive
-                      ? 'bg-blue-600/20 text-blue-400 border-l-4 border-blue-500 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border-l-4 border-transparent'
-                    }`
-                  }
-                >
-                  <Icon size={isCollapsed ? 20 : 16} className="shrink-0" />
-                  {!isCollapsed && <span className="truncate">{item.label}</span>}
-
-                  {/* Tooltip nổi khi thu nhỏ */}
-                  {isCollapsed && (
-                    <div className="pointer-events-none absolute left-full ml-3 hidden group-hover:flex items-center z-50 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150">
-                      <div className="bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow-xl border border-slate-700">
-                        {item.label}
-                      </div>
-                    </div>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-
-      {/* Bottom Profile & Logout (Chuẩn Hình Ảnh: Avatar Tròn Xanh Ngọc T + Nút Logout) */}
-      <div className="p-3 border-t border-slate-800/80 bg-slate-950/40 flex flex-col items-center gap-2 shrink-0">
-        {isCollapsed ? (
-          <>
-            <div
-              title={user?.profile?.ho_ten || user?.username}
-              className="w-10 h-10 rounded-full bg-emerald-500 text-white font-extrabold flex items-center justify-center text-sm shadow-md cursor-pointer hover:scale-105 transition-transform"
-            >
-              {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
+              <div className="text-[10px] font-bold text-[#1B4498] truncate">
+                Đại Học Nguyễn Trãi
+              </div>
             </div>
+          </div>
+
+          {/* Nút đóng drawer trên Mobile / Tablet */}
+          {onCloseMobile && (
             <button
               type="button"
-              onClick={logout}
-              title="Đăng xuất khỏi hệ thống"
-              className="w-10 h-10 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 flex items-center justify-center transition-colors cursor-pointer"
+              onClick={onCloseMobile}
+              aria-label="Đóng thanh menu"
+              className="lg:hidden min-w-[40px] min-h-[40px] rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <LogOut size={18} />
+              <X size={20} />
             </button>
-          </>
-        ) : (
-          <div className="w-full flex items-center justify-between gap-2 px-1">
+          )}
+        </div>
+
+        {/* Navigation Links */}
+        <nav className={`p-3 flex-1 overflow-y-auto space-y-4 ${isCollapsed ? 'lg:px-2' : ''}`}>
+          {currentSections.map((sec, sIdx) => (
+            <div key={sIdx} className="space-y-1">
+              <div
+                className={`text-[10px] font-extrabold uppercase text-slate-400 px-3 py-1.5 tracking-wider truncate ${
+                  isCollapsed ? 'lg:hidden' : ''
+                }`}
+              >
+                {sec.title}
+              </div>
+              {isCollapsed && sIdx > 0 && <div className="hidden lg:block my-2 border-t border-slate-100" />}
+
+              {sec.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => {
+                      if (mobileOpen && onCloseMobile) onCloseMobile();
+                    }}
+                    end={item.to === '/admin' || item.to === '/faculty' || item.to === '/teacher' || item.to === '/student'}
+                    className={({ isActive }) =>
+                      `group relative flex items-center gap-2.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-0 ${
+                        isCollapsed ? 'lg:justify-center lg:py-2.5 lg:px-2' : ''
+                      } rounded-xl text-xs font-semibold transition-all duration-200 ${
+                        isActive
+                          ? 'bg-blue-50/90 text-[#1B4498] font-bold shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                      }`
+                    }
+                  >
+                    <Icon
+                      size={17}
+                      className="shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    />
+                    <span className={`truncate ${isCollapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
+
+                    {/* Tooltip nổi khi thu nhỏ trên desktop */}
+                    {isCollapsed && (
+                      <div className="pointer-events-none absolute left-full ml-3 hidden lg:group-hover:flex items-center z-50 whitespace-nowrap animate-fade-in">
+                        <div className="bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow-xl border border-slate-700">
+                          {item.label}
+                        </div>
+                      </div>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom Profile & Logout */}
+        <div className="p-3 border-t border-slate-100 bg-slate-50/60 flex flex-col items-center gap-2 shrink-0">
+          {isCollapsed && (
+            <div className="hidden lg:flex flex-col items-center gap-2">
+              <div
+                title={user?.profile?.ho_ten || user?.username}
+                className="w-9 h-9 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shadow-sm cursor-pointer hover:scale-105 transition-transform"
+              >
+                {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                title="Đăng xuất khỏi hệ thống"
+                className="w-9 h-9 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          )}
+
+          <div className={`w-full flex items-center justify-between gap-2 px-1 ${isCollapsed ? 'lg:hidden' : ''}`}>
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-md">
+              <div className="w-8 h-8 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">
                 {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white truncate">
+                <div className="text-xs font-bold text-slate-800 truncate">
                   {user?.profile?.ho_ten || user?.username}
                 </div>
-                <div className="text-[10px] text-slate-400 truncate capitalize">
+                <div className="text-[10px] text-slate-500 truncate">
                   {role === 'admin'
                     ? 'Quản trị viên'
                     : role === 'faculty_manager'
@@ -330,13 +406,14 @@ export default function Sidebar() {
               type="button"
               onClick={logout}
               title="Đăng xuất"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              aria-label="Đăng xuất"
+              className="min-w-[38px] min-h-[38px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               <LogOut size={16} />
             </button>
           </div>
-        )}
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

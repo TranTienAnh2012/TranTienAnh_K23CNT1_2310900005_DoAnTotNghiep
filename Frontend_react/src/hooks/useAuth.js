@@ -44,15 +44,20 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const clearSession = () => {
+    authService.logout();
+    setUser(null);
+  };
+
   const logout = () => {
     authService.logout();
     setUser(null);
-    window.location.href = '/login';
+    window.location.href = '/';
   };
 
   return React.createElement(
     AuthContext.Provider,
-    { value: { user, loading, login, loginFace, checkFaceAccount: authService.checkFaceAccount, logout, isAuthenticated: !!user } },
+    { value: { user, loading, login, loginFace, checkFaceAccount: authService.checkFaceAccount, logout, clearSession, isAuthenticated: !!user } },
     children
   );
 }

@@ -12,7 +12,10 @@ import {
   UserCheck,
   AlertTriangle,
   FileCheck2,
-  Camera
+  Camera,
+  Lock,
+  Unlock,
+  RefreshCw
 } from 'lucide-react';
 
 export default function ExamSupervision() {
@@ -24,20 +27,44 @@ export default function ExamSupervision() {
   const [notice, setNotice] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [togglingGate, setTogglingGate] = useState(false);
 
-  useEffect(() => {
-    async function loadExams() {
-      try {
-        const res = await teacherService.getExams();
-        if (res.success && res.data.length > 0) {
-          setExams(res.data);
+  const loadExamsList = async () => {
+    try {
+      const res = await teacherService.getExams();
+      if (res?.success && Array.isArray(res.data)) {
+        setExams(res.data);
+        if (res.data.length > 0 && !selectedExamId) {
           setSelectedExamId(res.data[0].id);
         }
-      } catch (err) {
-        console.warn('Lỗi nạp danh sách ca thi:', err.message);
       }
+    } catch (err) {
+      console.warn('Lỗi nạp danh sách ca thi:', err.message);
     }
-    loadExams();
+  };
+
+  const handleToggleExamGate = async () => {
+    if (!selectedExamId) return;
+    if (examData?.is_expired || examData?.lifecycle_status === 'ENDED') {
+      setNotice({ type: 'error', message: 'Ca thi đã hết giờ thi thực tế, không thể mở lại cổng check-in.' });
+      return;
+    }
+    setTogglingGate(true);
+    try {
+      const res = await teacherService.toggleExamGate(selectedExamId);
+      if (res?.success) {
+        setNotice({ type: 'success', message: res.message || 'Cập nhật trạng thái cổng phòng thi thành công!' });
+        await Promise.all([loadSupervision(selectedExamId), loadExamsList()]);
+      }
+    } catch (err) {
+      setNotice({ type: 'error', message: err.message || 'Không thể cập nhật cổng phòng thi.' });
+    } finally {
+      setTogglingGate(false);
+    }
+  };
+
+  useEffect(() => {
+    loadExamsList();
   }, []);
 
   const loadSupervision = async (examId) => {
@@ -99,7 +126,7 @@ export default function ExamSupervision() {
   const pendingCount = candidates.length - checkedInCount - suspiciousCount;
 
   return (
-    <div className="space-y-6 w-full animate-in fade-in duration-300">
+    <div className="space-y-6 w-full animate-fade-in">
       {notice && (
         <Notification
           type={notice.type}
@@ -123,36 +150,125 @@ export default function ExamSupervision() {
         </div>
 
         {/* Dropdown chọn Ca thi */}
-        <div className="w-full lg:w-96">
+        <div className="w-full lg:w-[26rem]">
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-            Chọn Ca Thi Đang Diễn Ra
+            Chọn Ca Thi Được Phân Công Giám Thị
           </label>
           <div className="relative">
-            <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 cursor-pointer"
-            >
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.ngay_thi} ({ex.gio_bat_dau} - {ex.gio_ket_thuc}) | {ex.ten_mon} - Phòng {ex.phong_thi}
-                </option>
-              ))}
-            </select>
+            {exams.length === 0 ? (
+              <div className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-500">
+                Chưa có ca thi nào được phân công cho bạn
+              </div>
+            ) : (
+              <select
+                value={selectedExamId}
+                onChange={(e) => setSelectedExamId(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] cursor-pointer"
+              >
+                {exams.map((ex) => {
+                  const isExExpired = Boolean(ex.is_expired || ex.lifecycle_status === 'ENDED');
+                  const statusLabel = isExExpired
+                    ? 'Đã hết giờ'
+                    : ex.is_active
+                      ? 'Đang mở'
+                      : 'Chưa mở';
+                  const dateLabel = String(ex.ngay_thi || '').slice(0, 10);
+                  return (
+                    <option key={ex.id} value={ex.id}>
+                      [{statusLabel}] {dateLabel} ({String(ex.gio_bat_dau || '').slice(0, 5)} - {String(ex.gio_ket_thuc || '').slice(0, 5)}) | {ex.ten_mon} - P.{ex.phong_thi}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
           </div>
         </div>
       </div>
 
       {/* Thông tin chi tiết & KPI ca thi */}
-      {examData && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
+      {examData && (() => {
+        const isExamExpired = Boolean(examData.is_expired || examData.lifecycle_status === 'ENDED');
+        return (
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+          {/* Thanh điều khiển Mở / Đóng cổng check-in phòng thi */}
+          <div
+            className={`rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              isExamExpired
+                ? 'bg-slate-100 border-slate-200 text-slate-600'
+                : examData.is_active
+                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                  : 'bg-slate-100 border-slate-200 text-slate-700'
+            }`}
+          >
+            <div className="flex items-start sm:items-center gap-2.5 text-xs">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  isExamExpired
+                    ? 'bg-slate-400 text-white'
+                    : examData.is_active
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-500 text-white'
+                }`}
+              >
+                {isExamExpired ? <Clock size={16} /> : examData.is_active ? <Unlock size={16} /> : <Lock size={16} />}
+              </div>
+              <div>
+                <div className="font-bold">
+                  {isExamExpired
+                    ? `Ca thi phòng ${examData.phong_thi} ĐÃ HẾT GIỜ THI`
+                    : examData.is_active
+                      ? `Cổng Check-in Phòng thi ${examData.phong_thi} ĐANG MỞ`
+                      : `Cổng Check-in Phòng thi ${examData.phong_thi} ĐANG ĐÓNG`}
+                </div>
+                <div className="text-[11px] opacity-85 mt-0.5">
+                  {isExamExpired
+                    ? 'Ca thi đã hết giờ thi — Cổng Check-in đã tự động đóng theo thời gian thực và không thể mở lại.'
+                    : examData.is_active
+                      ? 'Thí sinh có thể chọn phòng thi này trên cổng Sinh viên để mở Camera xác thực Face AI + GPS.'
+                      : 'Thí sinh chỉ thấy lịch thi và chưa thể mở Camera check-in cho đến khi giám thị mở cổng.'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => loadSupervision(selectedExamId)}
+                className="min-h-[40px] p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
+                title="Làm mới danh sách thí sinh"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin text-[#1B4498]' : ''} />
+              </button>
+              {isExamExpired ? (
+                <span className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed select-none">
+                  <Lock size={14} className="shrink-0" />
+                  <span>Đã hết giờ — Tự động đóng</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={togglingGate}
+                  onClick={handleToggleExamGate}
+                  className={`flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-60 ${
+                    examData.is_active
+                      ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                      : 'bg-[#1B4498] hover:bg-[#153578] text-white'
+                  }`}
+                >
+                  {examData.is_active ? <Lock size={14} className="shrink-0" /> : <Unlock size={14} className="shrink-0" />}
+                  <span>{examData.is_active ? 'Đóng cổng phòng thi' : 'Mở cổng check-in phòng thi'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
                   Mã MH: {examData.ma_mon}
                 </span>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/20">
                   Phòng: {examData.phong_thi}
                 </span>
               </div>
@@ -161,18 +277,18 @@ export default function ExamSupervision() {
               </h2>
               <div className="text-xs text-slate-500 mt-1 flex items-center gap-4 flex-wrap">
                 <span className="flex items-center gap-1">
-                  <Calendar size={13} className="text-slate-400" />
+                  <Calendar size={13} className="text-slate-400 shrink-0" />
                   Ngày thi: <strong className="text-slate-700">{examData.ngay_thi}</strong>
                 </span>
                 <span className="flex items-center gap-1">
-                  <Clock size={13} className="text-slate-400" />
+                  <Clock size={13} className="text-slate-400 shrink-0" />
                   Thời gian: <strong className="text-slate-700">{examData.gio_bat_dau} – {examData.gio_ket_thuc}</strong>
                 </span>
               </div>
             </div>
 
             {/* Quick KPI stats */}
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:flex-wrap">
               <div className="bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 text-center">
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tổng Sĩ Số</div>
                 <div className="text-base font-black text-slate-900">{candidates.length}</div>
@@ -193,7 +309,7 @@ export default function ExamSupervision() {
           </div>
 
           {/* Thanh tìm kiếm & Bộ lọc nhanh */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
@@ -201,16 +317,16 @@ export default function ExamSupervision() {
                 placeholder="Tìm thí sinh theo tên, mã SV, SBD..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
+                className="w-full min-h-[42px] pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 self-end sm:self-auto flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-purple-600 text-white shadow-sm'
+                    ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -218,7 +334,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('checkin')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'checkin'
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -228,7 +344,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('suspicious')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'suspicious'
                     ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -238,7 +354,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('pending')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'pending'
                     ? 'bg-amber-600 text-white shadow-sm'
                     : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -249,10 +365,119 @@ export default function ExamSupervision() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
-      {/* Bảng danh sách thí sinh */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      {/* Mobile Card View (< md) với cụm nút trạng thái segmented full-width */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+            <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-[#1B4498] border-t-transparent"></div>
+            <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách phòng thi...</p>
+          </div>
+        ) : filteredCandidates.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+            <Users className="mx-auto mb-2 opacity-30" size={32} />
+            <p className="text-xs font-semibold text-slate-600">Không tìm thấy thí sinh nào phù hợp</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
+          </div>
+        ) : (
+          filteredCandidates.map((c) => {
+            const isCheckin = c.trang_thai === 'checkin';
+            const isSuspicious = c.trang_thai === 'suspicious';
+
+            return (
+              <div key={c.sinh_vien_id} className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {c.captured_image_url ? (
+                      <img
+                        src={`http://localhost:5000${c.captured_image_url}`}
+                        alt="Webcam capture"
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] font-bold text-sm flex items-center justify-center shrink-0 border border-[#1B4498]/20">
+                        {c.ho_ten ? c.ho_ten.charAt(0).toUpperCase() : 'S'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-bold text-[11px] text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                          SBD: {c.so_bao_danh || '---'}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">{c.ma_sv}</span>
+                      </div>
+                      <p className="font-bold text-slate-900 text-sm mt-0.5 truncate">{c.ho_ten}</p>
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    {isCheckin ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 size={11} /> Đã vào
+                      </span>
+                    ) : isSuspicious ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
+                        <ShieldAlert size={11} /> Nghi vấn
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                        Chưa vào
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">Lớp / Vị trí</span>
+                    <span className="font-semibold text-slate-700">{c.ten_lop || 'Chưa gán'}</span>
+                    <span className="text-[11px] font-mono text-slate-500 block">{c.vi_tri_ngoi || 'Bàn ' + (c.so_bao_danh || '#')}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">Check-in / Face AI</span>
+                    <span className="font-mono text-slate-700">{c.thoi_gian_checkin || '---'}</span>
+                    {c.similarity_score && (
+                      <span className="text-[11px] font-bold text-[#1B4498] font-mono block">
+                        Khớp {(c.similarity_score * 100).toFixed(0)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Segmented Full-Width Action Buttons */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatus(c.sinh_vien_id, 'checkin')}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isCheckin
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-white text-emerald-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    Hợp lệ (Cho vào)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatus(c.sinh_vien_id, 'suspicious')}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isSuspicious
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'bg-white text-rose-700 hover:bg-rose-50'
+                    }`}
+                  >
+                    Đánh dấu Nghi vấn
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Bảng danh sách thí sinh (md+) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -264,7 +489,7 @@ export default function ExamSupervision() {
                 <th className="py-2.5 px-2.5">Xác Thực FaceAI</th>
                 <th className="py-2.5 px-2.5">Thời Gian</th>
                 <th className="py-2.5 px-2.5">Trạng Thái</th>
-                <th className="py-2.5 px-3 text-center sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Xử Lý Giám Thị</th>
+                <th className="py-2.5 px-3 text-center md:sticky md:right-0 bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Xử Lý Giám Thị</th>
               </tr>
             </thead>
 
@@ -272,7 +497,7 @@ export default function ExamSupervision() {
               {loading ? (
                 <tr>
                   <td colSpan="8" className="py-8 text-center text-slate-400">
-                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-purple-500 border-t-transparent"></div>
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-[#1B4498] border-t-transparent"></div>
                     <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách phòng thi...</p>
                   </td>
                 </tr>
@@ -301,7 +526,7 @@ export default function ExamSupervision() {
                       {/* Họ tên & Mã SV */}
                       <td className="py-2 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200 shadow-sm">
+                          <div className="w-7 h-7 rounded-full bg-[#1B4498]/10 text-[#1B4498] font-bold text-xs flex items-center justify-center shrink-0 border border-[#1B4498]/20 shadow-sm">
                             {c.ho_ten ? c.ho_ten.charAt(0).toUpperCase() : 'S'}
                           </div>
                           <div>
@@ -333,7 +558,7 @@ export default function ExamSupervision() {
                               className="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm"
                             />
                             {c.similarity_score && (
-                              <span className="text-[11px] font-bold text-blue-600 font-mono">
+                              <span className="text-[11px] font-bold text-[#1B4498] font-mono">
                                 {(c.similarity_score * 100).toFixed(0)}%
                               </span>
                             )}
@@ -368,7 +593,7 @@ export default function ExamSupervision() {
                       </td>
 
                       {/* Xử lý nhanh */}
-                      <td className="py-2 px-3 whitespace-nowrap text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
+                      <td className="py-2 px-3 whitespace-nowrap text-center md:sticky md:right-0 bg-white group-hover:bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
                         <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => handleUpdateStatus(c.sinh_vien_id, 'checkin')}

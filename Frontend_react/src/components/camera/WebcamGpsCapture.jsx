@@ -48,14 +48,14 @@ export default function WebcamGpsCapture({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="flex flex-col gap-4">
       {/* Khung Camera / Ảnh xem trước */}
-      <div className="camera-wrapper">
+      <div className="camera-wrapper relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-950 border-2 border-[#1B4498]/30 shadow-sm">
         {previewUrl ? (
           <img
             src={previewUrl}
             alt="Captured Preview"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            className="w-full h-full object-cover"
           />
         ) : (
           <>
@@ -64,7 +64,7 @@ export default function WebcamGpsCapture({
               autoPlay
               playsInline
               muted
-              style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
+              className="w-full h-full object-cover -scale-x-100"
             />
             {isStreaming && <div className="face-scanning-mesh" />}
           </>
@@ -72,84 +72,70 @@ export default function WebcamGpsCapture({
       </div>
 
       {cameraError && (
-        <div style={{ fontSize: '13px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <AlertTriangle size={16} /> {cameraError}
+        <div className="text-xs sm:text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <AlertTriangle size={16} className="shrink-0" />
+          <span>{cameraError}</span>
         </div>
       )}
 
       {/* Thông tin tọa độ GPS */}
       {showGpsDetails && (
-        <div
-          style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '8px',
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '13px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
-            <MapPin size={18} color="#2563eb" />
-            <div>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
+          <div className="flex items-start sm:items-center gap-2 text-slate-700 min-w-0">
+            <MapPin size={18} className="text-[#1B4498] shrink-0 mt-0.5 sm:mt-0" />
+            <div className="break-words">
               <b>GPS hiện tại:</b>{' '}
               {coords ? (
-                <span>
+                <span className="font-mono">
                   {coords.latitude.toFixed(6)}, {coords.longitude.toFixed(6)}
                   {coords.isSimulated && ' (Giảng đường demo)'}
                 </span>
               ) : (
-                <span style={{ color: '#94a3b8' }}>Đang dò tìm vệ tinh...</span>
+                <span className="text-slate-400">Đang dò tìm vệ tinh...</span>
               )}
             </div>
           </div>
           <button
             type="button"
             onClick={refreshLocation}
-            className="btn btn-secondary"
-            style={{ padding: '4px 10px', fontSize: '12px' }}
             disabled={gpsLoading}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] w-full sm:w-auto rounded-xl bg-white hover:bg-blue-50 border border-slate-300 text-[#1B4498] font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
           >
-            <RefreshCw size={13} className={gpsLoading ? 'animate-spin' : ''} />
-            Làm mới GPS
+            <RefreshCw size={14} className={gpsLoading ? 'animate-spin' : ''} />
+            <span>Làm mới GPS</span>
           </button>
         </div>
       )}
 
       {/* Nút hành động */}
-      <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {!previewUrl ? (
           <button
             type="button"
             onClick={handleTakeSnapshot}
             disabled={!isStreaming || disabled}
-            className="btn btn-primary"
-            style={{ padding: '12px 28px', fontSize: '15px' }}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] w-full sm:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Camera size={18} />
-            Chụp ảnh xác thực
+            <span>Chụp ảnh xác thực</span>
           </button>
         ) : (
           <>
             <button
               type="button"
               onClick={handleRetake}
-              className="btn btn-secondary"
-              style={{ padding: '12px 20px' }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] w-full sm:w-auto rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-sm transition-colors cursor-pointer"
             >
-              Chụp lại
+              <span>Chụp lại</span>
             </button>
             <button
               type="button"
               onClick={handleConfirm}
               disabled={disabled}
-              className="btn btn-success"
-              style={{ padding: '12px 28px', fontSize: '15px' }}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] w-full sm:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCircle2 size={18} />
-              {btnText}
+              <span>{btnText}</span>
             </button>
           </>
         )}

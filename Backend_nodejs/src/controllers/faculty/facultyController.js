@@ -1,19 +1,36 @@
 const { pool } = require('../../config/db');
+const fcmService = require('../../services/fcmService');
 
 /**
  * Controller Quản lý Khoa (Role: faculty_manager & admin)
  * Giới hạn phạm vi dữ liệu theo Khoa của cán bộ quản lý
  */
 const facultyController = {
-  // Lấy ID Khoa từ Token hoặc Query param (nếu là Admin)
+  // Lấy ID Khoa từ Token hoặc Query param (chỉ Admin được phép xem toàn trường / chọn Khoa bất kỳ)
   _getKhoaId(req) {
-    if (req.user.role === 'admin') {
+    if (req.user?.role === 'admin') {
       if (req.query.khoa_id && req.query.khoa_id !== 'all') {
-        return parseInt(req.query.khoa_id, 10);
+        const parsed = parseInt(req.query.khoa_id, 10);
+        return Number.isNaN(parsed) ? null : parsed;
       }
       return null; // Admin xem toàn trường
     }
-    return req.user.facultyProfile?.khoa_id || 1;
+    const rawKhoaId = req.user?.facultyProfile?.khoa_id;
+    const parsed = rawKhoaId !== undefined && rawKhoaId !== null ? parseInt(rawKhoaId, 10) : null;
+    return parsed && !Number.isNaN(parsed) ? parsed : null;
+  },
+
+  // Kiểm tra bắt buộc phạm vi Khoa đối với tài khoản faculty_manager (chặn fallback sai Khoa)
+  _resolveKhoaScope(req, res) {
+    const khoaId = facultyController._getKhoaId(req);
+    if (req.user?.role !== 'admin' && !khoaId) {
+      res.status(403).json({
+        success: false,
+        message: 'Tài khoản Quản lý Khoa chưa được gán vào Khoa quản lý nào. Vui lòng liên hệ Quản trị viên.'
+      });
+      return { ok: false, khoaId: null };
+    }
+    return { ok: true, khoaId };
   },
 
   /**
@@ -22,7 +39,9 @@ const facultyController = {
    */
   async getDashboardStats(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
 
       const svWhere = khoaId ? 'WHERE l.khoa_id = ? AND sv.is_deleted = FALSE' : 'WHERE sv.is_deleted = FALSE';
       const svParams = khoaId ? [khoaId] : [];
@@ -34,7 +53,7 @@ const facultyController = {
       const gvWhere = khoaId ? 'WHERE khoa_id = ? AND is_deleted = FALSE' : 'WHERE is_deleted = FALSE';
       const gvParams = khoaId ? [khoaId] : [];
       const [gvCount] = await pool.execute(
-        `SELECT COUNT(*) AS total FROM giang_vien ${gvWhere}`,
+        `SELECT COUNT(*) AS total FROM \`tk_khoa_&_giang_vien\` ${gvWhere}`,
         gvParams
       );
 
@@ -101,7 +120,9 @@ const facultyController = {
    */
   async getStudents(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { lop_id, search, limit = 50, page = 1 } = req.query;
       const offset = (parseInt(page, 10) - 1) * parseInt(limit, 10);
 
@@ -167,7 +188,9 @@ const facultyController = {
    */
   async getStudentResume(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { id } = req.params;
 
       let query = `
@@ -231,7 +254,9 @@ const facultyController = {
    */
   async getCurriculums(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
 
       let query = `
         SELECT ctdt.*, k.ma_khoa, k.ten_khoa, n.ma_nganh, n.ten_nganh,
@@ -279,10 +304,13 @@ const facultyController = {
    * POST /api/faculty/curriculums
    */
   async createCurriculum(req, res) {
+    const scope = facultyController._resolveKhoaScope(req, res);
+    if (!scope.ok) return;
+
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      let khoaId = facultyController._getKhoaId(req) || req.body.khoa_id;
+      let khoaId = req.user.role === 'admin' ? (scope.khoaId || req.body.khoa_id || null) : scope.khoaId;
       const {
         nganh_hoc_id,
         ma_ctdt,
@@ -301,13 +329,23 @@ const facultyController = {
         return res.status(400).json({ success: false, message: 'Vui lòng điền đủ mã, tên CTĐT, ngành và khóa tuyển sinh.' });
       }
 
-      if (!khoaId && nganh_hoc_id) {
-        const [nganhRows] = await connection.execute('SELECT khoa_id FROM nganh_hoc WHERE id = ?', [nganh_hoc_id]);
-        if (nganhRows.length > 0) {
+      const [nganhRows] = await connection.execute('SELECT khoa_id FROM nganh_hoc WHERE id = ?', [nganh_hoc_id]);
+      if (nganhRows.length > 0) {
+        if (req.user.role !== 'admin' && Number(nganhRows[0].khoa_id) !== Number(khoaId)) {
+          await connection.rollback();
+          return res.status(403).json({
+            success: false,
+            message: 'Ngành học đã chọn không thuộc Khoa quản lý của bạn.'
+          });
+        }
+        if (!khoaId) {
           khoaId = nganhRows[0].khoa_id;
         }
       }
-      if (!khoaId) khoaId = 1;
+      if (!khoaId) {
+        await connection.rollback();
+        return res.status(400).json({ success: false, message: 'Không xác định được Khoa cho khung chương trình đào tạo.' });
+      }
 
       const [result] = await connection.execute(
         `INSERT INTO chuong_trinh_dao_tao (khoa_id, nganh_hoc_id, ma_ctdt, ten_ctdt, khoa_tuyen_sinh, nam_ban_hanh, quyet_dinh_ban_hanh, tong_tin_chi_yeu_cau, chuyen_nganh, he_dao_tao)
@@ -373,7 +411,9 @@ const facultyController = {
    */
   async getCurriculumDetail(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { id } = req.params;
 
       const [ctdtRows] = await pool.execute(
@@ -387,6 +427,9 @@ const facultyController = {
 
       if (ctdtRows.length === 0) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT.' });
+      }
+      if (khoaId && Number(ctdtRows[0].khoa_id) !== Number(khoaId)) {
+        return res.status(403).json({ success: false, message: 'Khung CTĐT này không thuộc phạm vi Khoa của bạn.' });
       }
 
       const [courses] = await pool.execute(
@@ -433,6 +476,9 @@ const facultyController = {
    */
   async addCourseToCurriculum(req, res) {
     try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { id } = req.params;
       const {
         mon_hoc_id,
@@ -452,8 +498,14 @@ const facultyController = {
       }
 
       // Kiểm tra môn có thuộc Khoa quản lý của CTĐT hoặc là môn đại cương không
-      const [ctdtRows] = await pool.execute('SELECT khoa_id FROM chuong_trinh_dao_tao WHERE id = ?', [id]);
-      if (ctdtRows.length > 0) {
+      const [ctdtRows] = await pool.execute('SELECT khoa_id FROM chuong_trinh_dao_tao WHERE id = ? AND is_deleted = FALSE', [id]);
+      if (ctdtRows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT.' });
+      }
+      if (khoaId && Number(ctdtRows[0].khoa_id) !== Number(khoaId)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa khung CTĐT của Khoa khác.' });
+      }
+      {
         const ctdtKhoa = ctdtRows[0].khoa_id;
         const [mhRows] = await pool.execute('SELECT khoa_id, loai_mon FROM mon_hoc WHERE id = ?', [mon_hoc_id]);
         if (mhRows.length > 0 && mhRows[0].khoa_id !== ctdtKhoa && mhRows[0].loai_mon !== 'DaiCuong') {
@@ -516,7 +568,21 @@ const facultyController = {
    */
   async updateCourseInCurriculum(req, res) {
     try {
-      const { courseId } = req.params;
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+      const { id, courseId } = req.params;
+
+      if (khoaId) {
+        const [ctdtRows] = await pool.execute('SELECT khoa_id FROM chuong_trinh_dao_tao WHERE id = ? AND is_deleted = FALSE', [id]);
+        if (ctdtRows.length === 0) {
+          return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT.' });
+        }
+        if (Number(ctdtRows[0].khoa_id) !== Number(khoaId)) {
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa khung CTĐT của Khoa khác.' });
+        }
+      }
+
       const {
         hoc_ky_goi_y,
         khoi_kien_thuc,
@@ -533,7 +599,7 @@ const facultyController = {
         `UPDATE ctdt_hoc_phan 
          SET hoc_ky_goi_y = ?, khoi_kien_thuc = ?, loai_hoc_phan = ?, so_tiet = ?, 
              dieu_kien_tien_quyet = ?, nhom_tu_chon = ?, ghi_chu = ?, de_cuong_url = ?, mon_tien_quyet_id = ?
-         WHERE id = ?`,
+         WHERE id = ? AND chuong_trinh_dao_tao_id = ?`,
         [
           hoc_ky_goi_y || 1,
           khoi_kien_thuc || 'CoSoNganh',
@@ -544,7 +610,8 @@ const facultyController = {
           ghi_chu || null,
           de_cuong_url || null,
           mon_tien_quyet_id || null,
-          courseId
+          courseId,
+          id
         ]
       );
 
@@ -559,13 +626,30 @@ const facultyController = {
    * POST /api/faculty/curriculums/:id/courses/bulk
    */
   async bulkAddCoursesToCurriculum(req, res) {
+    const scope = facultyController._resolveKhoaScope(req, res);
+    if (!scope.ok) return;
+    const { khoaId } = scope;
+
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
       const { id } = req.params;
       const { courses = [] } = req.body;
 
+      if (khoaId) {
+        const [ctdtRows] = await connection.execute('SELECT khoa_id FROM chuong_trinh_dao_tao WHERE id = ? AND is_deleted = FALSE', [id]);
+        if (ctdtRows.length === 0) {
+          await connection.rollback();
+          return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT.' });
+        }
+        if (Number(ctdtRows[0].khoa_id) !== Number(khoaId)) {
+          await connection.rollback();
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa khung CTĐT của Khoa khác.' });
+        }
+      }
+
       if (!Array.isArray(courses) || courses.length === 0) {
+        await connection.rollback();
         return res.status(400).json({ success: false, message: 'Danh sách môn học gửi lên rỗng.' });
       }
 
@@ -618,8 +702,22 @@ const facultyController = {
    */
   async removeCourseFromCurriculum(req, res) {
     try {
-      const { courseId } = req.params;
-      await pool.execute('DELETE FROM ctdt_hoc_phan WHERE id = ?', [courseId]);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+      const { id, courseId } = req.params;
+
+      if (khoaId) {
+        const [ctdtRows] = await pool.execute('SELECT khoa_id FROM chuong_trinh_dao_tao WHERE id = ? AND is_deleted = FALSE', [id]);
+        if (ctdtRows.length === 0) {
+          return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT.' });
+        }
+        if (Number(ctdtRows[0].khoa_id) !== Number(khoaId)) {
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa môn học trong khung CTĐT của Khoa khác.' });
+        }
+      }
+
+      await pool.execute('DELETE FROM ctdt_hoc_phan WHERE id = ? AND chuong_trinh_dao_tao_id = ?', [courseId, id]);
       return res.status(200).json({ success: true, message: 'Đã xóa môn khỏi khung đào tạo.' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -632,7 +730,9 @@ const facultyController = {
    */
   async getAcademicWarnings(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
 
       let query = `
         SELECT 
@@ -679,10 +779,24 @@ const facultyController = {
    */
   async createAcademicWarning(req, res) {
     try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+
       const { sinh_vien_id, hoc_ky_id, muc_canh_bao, ly_do, so_quyet_dinh, ngay_ra_quyet_dinh } = req.body;
 
       if (!sinh_vien_id || !hoc_ky_id || !muc_canh_bao || !ly_do) {
         return res.status(400).json({ success: false, message: 'Vui lòng điền đủ thông tin sinh viên, học kỳ, mức cảnh báo và lý do.' });
+      }
+
+      if (khoaId) {
+        const [svScope] = await pool.execute(
+          `SELECT sv.id FROM sinh_vien sv JOIN lop l ON sv.lop_id = l.id WHERE sv.id = ? AND l.khoa_id = ? AND sv.is_deleted = FALSE`,
+          [sinh_vien_id, khoaId]
+        );
+        if (svScope.length === 0) {
+          return res.status(403).json({ success: false, message: 'Sinh viên này không thuộc phạm vi quản lý của Khoa bạn.' });
+        }
       }
 
       await pool.execute(
@@ -690,6 +804,22 @@ const facultyController = {
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [sinh_vien_id, hoc_ky_id, muc_canh_bao, ly_do, so_quyet_dinh || null, ngay_ra_quyet_dinh || new Date(), req.user.id]
       );
+
+      // Kích hoạt Thông báo FCM tới Sinh viên: Yêu cầu bổ sung hồ sơ / xử lý học vụ
+      try {
+        const [stu] = await pool.execute('SELECT user_id, ho_ten, ma_sv FROM sinh_vien WHERE id = ?', [sinh_vien_id]);
+        if (stu.length > 0 && stu[0].user_id) {
+          await fcmService.sendNotification({
+            userId: stu[0].user_id,
+            tieuDe: '⚠️ Yêu cầu cập nhật hồ sơ & Xử lý học vụ',
+            noiDung: `Em ${stu[0].ho_ten} (${stu[0].ma_sv}) có quyết định học vụ: "${muc_canh_bao}". Lý do: ${ly_do}. Vui lòng kiểm tra và bổ sung giấy tờ cần thiết!`,
+            loaiThongBao: 'academic',
+            duongDanDieuHuong: '/student/profile'
+          });
+        }
+      } catch (fcmErr) {
+        console.warn('[FCM Trigger Error - Academic Warning]:', fcmErr.message);
+      }
 
       return res.status(201).json({
         success: true,
@@ -706,7 +836,9 @@ const facultyController = {
    */
   async getConductScores(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { hoc_ky_id } = req.query;
 
       let query = `
@@ -719,9 +851,14 @@ const facultyController = {
         JOIN sinh_vien sv ON drl.sinh_vien_id = sv.id
         JOIN lop l ON sv.lop_id = l.id
         JOIN hoc_ky hk ON drl.hoc_ky_id = hk.id
-        WHERE l.khoa_id = ?
+        WHERE sv.is_deleted = FALSE
       `;
-      const params = [khoaId];
+      const params = [];
+
+      if (khoaId) {
+        query += ' AND l.khoa_id = ?';
+        params.push(khoaId);
+      }
 
       if (hoc_ky_id) {
         query += ' AND drl.hoc_ky_id = ?';
@@ -743,8 +880,25 @@ const facultyController = {
    */
   async approveConductScore(req, res) {
     try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+
       const { id } = req.params;
       const { diem_khoa_duyet, xep_loai } = req.body;
+
+      if (khoaId) {
+        const [rows] = await pool.execute(
+          `SELECT drl.id FROM diem_ren_luyen drl
+           JOIN sinh_vien sv ON drl.sinh_vien_id = sv.id
+           JOIN lop l ON sv.lop_id = l.id
+           WHERE drl.id = ? AND l.khoa_id = ?`,
+          [id, khoaId]
+        );
+        if (rows.length === 0) {
+          return res.status(403).json({ success: false, message: 'Bản ghi điểm rèn luyện không thuộc Khoa bạn quản lý.' });
+        }
+      }
 
       await pool.execute(
         `UPDATE diem_ren_luyen SET
@@ -771,10 +925,12 @@ const facultyController = {
    */
   async getFeedbacks(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
 
-      const [feedbacks] = await pool.execute(
-        `SELECT 
+      let query = `
+        SELECT 
           yk.*,
           sv.ma_sv, sv.ho_ten, sv.email,
           l.ma_lop,
@@ -783,10 +939,15 @@ const facultyController = {
          JOIN sinh_vien sv ON yk.sinh_vien_id = sv.id
          JOIN lop l ON sv.lop_id = l.id
          LEFT JOIN users u ON yk.nguoi_phan_hoi_id = u.id
-         WHERE l.khoa_id = ?
-         ORDER BY yk.created_at DESC`,
-        [khoaId]
-      );
+      `;
+      const params = [];
+      if (khoaId) {
+        query += ' WHERE l.khoa_id = ?';
+        params.push(khoaId);
+      }
+      query += ' ORDER BY yk.created_at DESC';
+
+      const [feedbacks] = await pool.execute(query, params);
 
       return res.status(200).json({ success: true, data: feedbacks });
     } catch (error) {
@@ -800,11 +961,28 @@ const facultyController = {
    */
   async replyFeedback(req, res) {
     try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+
       const { id } = req.params;
       const { noi_dung_phan_hoi, trang_thai = 'DaPhanHoi' } = req.body;
 
       if (!noi_dung_phan_hoi) {
         return res.status(400).json({ success: false, message: 'Vui lòng nhập nội dung phản hồi.' });
+      }
+
+      if (khoaId) {
+        const [rows] = await pool.execute(
+          `SELECT yk.id FROM y_kien_sinh_vien yk
+           JOIN sinh_vien sv ON yk.sinh_vien_id = sv.id
+           JOIN lop l ON sv.lop_id = l.id
+           WHERE yk.id = ? AND l.khoa_id = ?`,
+          [id, khoaId]
+        );
+        if (rows.length === 0) {
+          return res.status(403).json({ success: false, message: 'Ý kiến sinh viên không thuộc Khoa bạn quản lý.' });
+        }
       }
 
       await pool.execute(
@@ -832,7 +1010,9 @@ const facultyController = {
    */
   async getFacultyTuition(req, res) {
     try {
-      const khoaId = facultyController._getKhoaId(req);
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
       const { lop_id, hoc_ky_id, trang_thai, search } = req.query;
 
       let whereConditions = ['sv.is_deleted = FALSE'];

@@ -22,7 +22,9 @@ import {
   Users,
   UserPlus,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Building2,
+  Filter
 } from 'lucide-react';
 
 export default function CourseManagement() {
@@ -50,6 +52,13 @@ export default function CourseManagement() {
   const [enrollFacultyId, setEnrollFacultyId] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [enrollStudentId, setEnrollStudentId] = useState('');
+
+  // Filters for DataView
+  const [filterFaculty, setFilterFaculty] = useState('all');
+  const [filterClass, setFilterClass] = useState('all');
+
+  // Filter môn học theo Khoa trong Modal mở LHP mới
+  const [subjectFilterKhoaId, setSubjectFilterKhoaId] = useState('');
 
   // 3 Popups: Details, Edit, Delete
   const [detailCourse, setDetailCourse] = useState(null);
@@ -128,6 +137,33 @@ export default function CourseManagement() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Lọc danh sách Lớp sinh hoạt hiển thị trong dropdown lọc theo Khoa đang chọn
+  const filteredClassesForFilter = React.useMemo(() => {
+    if (filterFaculty === 'all') return classes;
+    return classes.filter((c) => String(c.khoa_id) === String(filterFaculty));
+  }, [classes, filterFaculty]);
+
+  // Lọc danh sách Lớp học phần theo Khoa và Lớp sinh hoạt
+  const filteredCourses = React.useMemo(() => {
+    return courses.filter((c) => {
+      if (filterFaculty !== 'all') {
+        if (String(c.khoa_id) !== String(filterFaculty)) return false;
+      }
+      if (filterClass !== 'all') {
+        const classIdStr = String(filterClass);
+        const enrolledIds = c.enrolled_class_ids ? String(c.enrolled_class_ids).split(',') : [];
+        if (!enrolledIds.includes(classIdStr) && String(c.lop_id) !== classIdStr) return false;
+      }
+      return true;
+    });
+  }, [courses, filterFaculty, filterClass]);
+
+  // Lọc danh sách Môn học trong Modal Mở Lớp học phần mới theo Khoa
+  const availableSubjectsInModal = React.useMemo(() => {
+    if (!subjectFilterKhoaId) return subjects;
+    return subjects.filter((s) => String(s.khoa_id) === String(subjectFilterKhoaId));
+  }, [subjects, subjectFilterKhoaId]);
 
   const handleSelectCourse = async (course) => {
     setSelectedCourse(course);
@@ -671,7 +707,7 @@ export default function CourseManagement() {
   );
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div className="p-3 sm:p-6 max-w-[1400px] mx-auto">
       {notice && (
         <Notification
           type={notice.type}
@@ -683,23 +719,61 @@ export default function CourseManagement() {
       <DataView
         title="Quản lý Lớp học phần"
         subtitle="Quản trị các lớp học phần, môn học, phân công giảng viên và danh sách sinh viên theo học"
-        data={courses}
+        data={filteredCourses}
         columns={columns}
         renderListItem={renderListItem}
         renderBoxItem={renderBoxItem}
-        searchKeys={['ten_lhp', 'ma_lhp', 'ten_mon', 'ten_giang_vien']}
-        searchPlaceholder="Tìm kiếm lớp học phần theo tên, mã, môn học..."
+        searchKeys={['ten_lhp', 'ma_lhp', 'ten_mon', 'ten_giang_vien', 'ten_khoa', 'enrolled_class_names']}
+        searchPlaceholder="Tìm kiếm lớp học phần theo tên, mã, môn học, khoa..."
+        filters={
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-full sm:w-auto">
+              <Building2 size={13} className="text-slate-400 shrink-0" />
+              <select
+                value={filterFaculty}
+                onChange={(e) => {
+                  setFilterFaculty(e.target.value);
+                  setFilterClass('all');
+                }}
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+              >
+                <option value="all">-- Tất cả các Khoa --</option>
+                {faculties.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    Khoa: {f.ten_khoa}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-full sm:w-auto">
+              <Users size={13} className="text-slate-400 shrink-0" />
+              <select
+                value={filterClass}
+                onChange={(e) => setFilterClass(e.target.value)}
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+              >
+                <option value="all">-- Tất cả các Lớp --</option>
+                {filteredClassesForFilter.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Lớp: {c.ten_lop}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        }
         actions={
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => navigate('/admin/schedules')}
               className="inline-flex items-center gap-2 py-2 px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
             >
-              <Calendar size={16} className="text-blue-600" /> <span>Bảng Lịch học & Buổi học →</span>
+              <Calendar size={16} className="text-[#1B4498]" /> <span>Bảng Lịch học & Buổi học →</span>
             </button>
             <button
               onClick={() => setIsCourseModalOpen(true)}
-              className="inline-flex items-center gap-2 py-2 px-3.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
             >
               <Plus size={16} /> <span>Mở Lớp học phần mới</span>
             </button>
@@ -709,68 +783,35 @@ export default function CourseManagement() {
 
       {/* Detail Sessions / Students of Selected Course */}
       {selectedCourse && (
-        <div style={{ marginTop: '32px', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+        <div className="mt-6 sm:mt-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6">
+          <div className="flex flex-wrap justify-between items-center mb-4 gap-3">
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a', fontWeight: 700 }}>
+              <h3 className="m-0 text-base sm:text-lg text-slate-900 font-bold">
                 Chi tiết Lớp học phần: {selectedCourse.ten_lhp}
               </h3>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+              <p className="mt-1 mb-0 text-xs sm:text-sm text-slate-500">
                 Mã: <strong>{selectedCourse.ma_lhp}</strong> • Môn: {selectedCourse.ten_mon} • GV: {selectedCourse.ten_giang_vien || 'Chưa phân công'}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="flex flex-wrap gap-2">
               {activeTab === 'sessions' ? (
                 <button
                   onClick={() => setIsSessionModalOpen(true)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#2563eb',
-                    color: '#ffffff',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
+                  className="px-4 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition"
                 >
                   <Plus size={15} /> Thêm Buổi học
                 </button>
               ) : (
                 <button
                   onClick={() => setIsEnrollModalOpen(true)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    background: '#059669',
-                    color: '#ffffff',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition"
                 >
                   <UserPlus size={15} /> Thêm Sinh viên vào LHP
                 </button>
               )}
               <button
                 onClick={() => setSelectedCourse(null)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#475569',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer'
-                }}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-xs sm:text-sm cursor-pointer transition"
               >
                 Đóng
               </button>
@@ -778,41 +819,21 @@ export default function CourseManagement() {
           </div>
 
           {/* Tab Switcher */}
-          <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e2e8f0', marginBottom: '20px' }}>
+          <div className="flex flex-nowrap overflow-x-auto scrollbar-none gap-2 border-b border-slate-200 mb-5">
             <button
               onClick={() => setActiveTab('sessions')}
-              style={{
-                padding: '10px 18px',
-                border: 'none',
-                background: 'transparent',
-                fontWeight: 600,
-                fontSize: '0.88rem',
-                color: activeTab === 'sessions' ? '#2563eb' : '#64748b',
-                borderBottom: activeTab === 'sessions' ? '2px solid #2563eb' : '2px solid transparent',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
+              className={`px-4 py-2.5 bg-transparent font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition ${
+                activeTab === 'sessions' ? 'text-[#1B4498] border-[#1B4498]' : 'text-slate-500 border-transparent hover:text-slate-700'
+              }`}
             >
               <Calendar size={15} />
               Lịch & Buổi học ({sessions.length})
             </button>
             <button
               onClick={() => setActiveTab('students')}
-              style={{
-                padding: '10px 18px',
-                border: 'none',
-                background: 'transparent',
-                fontWeight: 600,
-                fontSize: '0.88rem',
-                color: activeTab === 'students' ? '#2563eb' : '#64748b',
-                borderBottom: activeTab === 'students' ? '2px solid #2563eb' : '2px solid transparent',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
+              className={`px-4 py-2.5 bg-transparent font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 transition ${
+                activeTab === 'students' ? 'text-[#1B4498] border-[#1B4498]' : 'text-slate-500 border-transparent hover:text-slate-700'
+              }`}
             >
               <Users size={15} />
               Danh sách Sinh viên theo học ({enrolledStudents.length})
@@ -822,47 +843,32 @@ export default function CourseManagement() {
           {/* Tab 1: Buổi học */}
           {activeTab === 'sessions' && (
             sessions.length === 0 ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+              <div className="p-8 text-center text-slate-400 text-sm">
                 Chưa có buổi học nào được tạo cho lớp học phần này. Bấm "Thêm Buổi học" để lên lịch.
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {sessions.map((s) => (
                   <div
                     key={s.id}
-                    style={{
-                      background: '#f8fafc',
-                      borderRadius: '12px',
-                      border: '1px solid #e2e8f0',
-                      padding: '16px'
-                    }}
+                    className="bg-slate-50 rounded-xl border border-slate-200 p-4"
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                      <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>
+                    <div className="flex justify-between items-start gap-2 mb-2">
+                      <span className="font-bold text-slate-900 text-sm">
                         {new Date(s.ngay_hoc).toLocaleDateString('vi-VN')}
                       </span>
                       <button
                         onClick={() => handleToggleSessionActive(s.id)}
-                        style={{
-                          border: 'none',
-                          background: s.is_active ? '#ecfdf5' : '#fef2f2',
-                          color: s.is_active ? '#059669' : '#dc2626',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.72rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 ${
+                          s.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
+                        }`}
                       >
                         {s.is_active ? <Unlock size={11} /> : <Lock size={11} />}
                         {s.is_active ? 'Cổng mở' : 'Đã khóa'}
                       </button>
                     </div>
 
-                    <div style={{ fontSize: '0.85rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div className="text-xs sm:text-sm text-slate-600 flex flex-col gap-1">
                       <div>
                         <strong>Ca học:</strong> {s.ca_hoc}
                       </div>
@@ -870,7 +876,7 @@ export default function CourseManagement() {
                         <strong>Phòng:</strong> {s.phong_hoc}
                       </div>
                       {s.ghi_chu && (
-                        <div style={{ fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic' }}>
+                        <div className="text-xs text-slate-500 italic">
                           {s.ghi_chu}
                         </div>
                       )}
@@ -884,99 +890,72 @@ export default function CourseManagement() {
           {/* Tab 2: Danh sách sinh viên */}
           {activeTab === 'students' && (
             enrolledStudents.length === 0 ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+              <div className="p-8 text-center text-slate-400 text-sm">
                 Chưa có sinh viên nào đăng ký lớp học phần này. Bấm "Thêm Sinh viên vào LHP" để ghi danh.
               </div>
             ) : (
-              <div style={{ border: '1px solid #f1f5f9', borderRadius: '10px', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse text-left text-xs sm:text-sm">
                   <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
-                      <th style={{ padding: '10px 14px' }}>Mã SV</th>
-                      <th style={{ padding: '10px 14px' }}>Họ và Tên</th>
-                      <th style={{ padding: '10px 14px' }}>Lớp sinh hoạt</th>
-                      <th style={{ padding: '10px 14px' }}>FaceAI</th>
-                      <th style={{ padding: '10px 14px' }}>Điều kiện thi</th>
-                      <th style={{ padding: '10px 14px' }}>Hình thức</th>
-                      <th style={{ padding: '10px 14px' }}>Ngày đăng ký</th>
-                      <th style={{ padding: '10px 14px', textAlign: 'center' }}>Thao tác</th>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Mã SV</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Họ và Tên</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Lớp sinh hoạt</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">FaceAI</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Điều kiện thi</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Hình thức</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Ngày đăng ký</th>
+                      <th className="py-2.5 px-3.5 text-center whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-100">
                     {enrolledStudents.map((sv) => (
-                      <tr key={sv.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '10px 14px', fontWeight: 600, fontFamily: 'monospace', color: '#0f172a' }}>
+                      <tr key={sv.id} className="hover:bg-slate-50/70">
+                        <td className="py-2.5 px-3.5 font-semibold font-mono text-slate-900 whitespace-nowrap">
                           {sv.ma_sv}
                         </td>
-                        <td style={{ padding: '10px 14px', fontWeight: 600, color: '#1e293b' }}>
+                        <td className="py-2.5 px-3.5 font-semibold text-slate-800 whitespace-nowrap">
                           {sv.ho_ten}
                         </td>
-                        <td style={{ padding: '10px 14px', color: '#475569' }}>
+                        <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">
                           {sv.ten_lop || 'Chưa phân lớp'}
                         </td>
-                        <td style={{ padding: '10px 14px' }}>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
                           <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              padding: '2px 8px',
-                              borderRadius: '9999px',
-                              background: sv.has_face_registered ? '#ecfdf5' : '#fffbeb',
-                              color: sv.has_face_registered ? '#059669' : '#b45309'
-                            }}
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+                              sv.has_face_registered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                            }`}
                           >
                             {sv.has_face_registered ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
                             {sv.has_face_registered ? 'Kích hoạt' : 'Chưa có'}
                           </span>
                         </td>
-                        <td style={{ padding: '10px 14px' }}>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
                           <button
                             onClick={() => handleToggleEligibility(sv.id, sv.dieu_kien_du_thi)}
                             title="Bấm để chuyển đổi điều kiện dự thi"
-                            style={{
-                              border: 'none',
-                              background: sv.dieu_kien_du_thi === 'cam_thi' ? '#fef2f2' : '#ecfdf5',
-                              color: sv.dieu_kien_du_thi === 'cam_thi' ? '#dc2626' : '#059669',
-                              padding: '3px 10px',
-                              borderRadius: '9999px',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px'
-                            }}
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold cursor-pointer inline-flex items-center gap-1 ${
+                              sv.dieu_kien_du_thi === 'cam_thi' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+                            }`}
                           >
                             {sv.dieu_kien_du_thi === 'cam_thi' ? 'Cấm thi' : 'Đủ điều kiện'}
                           </button>
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: '0.78rem', color: '#64748b' }}>
+                        <td className="py-2.5 px-3.5 text-xs text-slate-500 whitespace-nowrap">
                           {sv.phuong_thuc === 'sinh_vien' ? (
-                            <span style={{ color: '#2563eb', fontWeight: 600 }}>SV tự ĐK</span>
+                            <span className="text-blue-600 font-semibold">SV tự ĐK</span>
                           ) : (
-                            <span style={{ color: '#64748b' }}>Admin gán</span>
+                            <span className="text-slate-500">Admin gán</span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 14px', color: '#64748b' }}>
+                        <td className="py-2.5 px-3.5 text-slate-500 whitespace-nowrap">
                           {sv.ngay_dang_ky ? new Date(sv.ngay_dang_ky).toLocaleDateString('vi-VN') : '---'}
                         </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                        <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
                           <button
                             onClick={() => handleRemoveStudent(sv.id)}
                             title="Rút khỏi lớp học phần"
-                            style={{
-                              border: 'none',
-                              background: '#fef2f2',
-                              color: '#dc2626',
-                              padding: '5px 8px',
-                              borderRadius: '6px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center'
-                            }}
+                            className="bg-rose-50 hover:bg-rose-100 text-rose-600 p-1.5 rounded-md cursor-pointer inline-flex items-center"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -1026,40 +1005,91 @@ export default function CourseManagement() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Môn học <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={courseForm.mon_hoc_id}
-                onChange={(e) => setCourseForm({ ...courseForm, mon_hoc_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
-              >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.ten_mon}
-                  </option>
-                ))}
-              </select>
+          {/* CHỌN MÔN HỌC ĐÀO TẠO (PHÂN LOẠI THEO KHOA) */}
+          <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <BookOpen size={15} className="text-blue-600" />
+                Chọn Môn học đào tạo
+              </span>
+              <span className="text-[11px] text-slate-500">Phân loại môn học theo Khoa</span>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Học kỳ <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={courseForm.hoc_ky_id}
-                onChange={(e) => setCourseForm({ ...courseForm, hoc_ky_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
-              >
-                {semesters.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.ten_hoc_ky}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  1. Phân loại Môn học theo Khoa
+                </label>
+                <select
+                  value={subjectFilterKhoaId}
+                  onChange={(e) => {
+                    const newKId = e.target.value;
+                    setSubjectFilterKhoaId(newKId);
+                    const subInKhoa = subjects.filter((s) => !newKId || String(s.khoa_id) === String(newKId));
+                    if (subInKhoa.length > 0 && !subInKhoa.some((s) => String(s.id) === String(courseForm.mon_hoc_id))) {
+                      setCourseForm((p) => ({ ...p, mon_hoc_id: subInKhoa[0].id }));
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                >
+                  <option value="">-- Tất cả các Khoa --</option>
+                  {faculties.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.ten_khoa} ({f.ma_khoa})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  2. Chọn Môn học của Khoa <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={courseForm.mon_hoc_id}
+                  onChange={(e) => setCourseForm({ ...courseForm, mon_hoc_id: e.target.value })}
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                >
+                  {availableSubjectsInModal.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.ten_mon} ({s.ma_mon} - {s.so_tin_chi}TC)
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
+
+            {courseForm.mon_hoc_id && (() => {
+              const curMon = subjects.find((s) => String(s.id) === String(courseForm.mon_hoc_id));
+              const curKhoa = faculties.find((f) => String(f.id) === String(curMon?.khoa_id));
+              return (
+                <div className="text-xs text-blue-700 bg-white p-2 rounded-lg border border-blue-100 flex items-center justify-between">
+                  <span>
+                    Môn: <strong>{curMon?.ten_mon}</strong> ({curMon?.ma_mon} • {curMon?.so_tin_chi} TC)
+                  </span>
+                  <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                    {curKhoa?.ten_khoa || 'Chưa gán khoa'}
+                  </span>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Học kỳ <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={courseForm.hoc_ky_id}
+              onChange={(e) => setCourseForm({ ...courseForm, hoc_ky_id: e.target.value })}
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+            >
+              {semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.ten_hoc_ky}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* PHÂN CÔNG GIẢNG VIÊN PHỤ TRÁCH (LỌC THEO KHOA) */}
@@ -1273,9 +1303,9 @@ export default function CourseManagement() {
         onClose={() => setIsSessionModalOpen(false)}
         title={`Thêm Buổi học cho ${selectedCourse?.ten_lhp}`}
       >
-        <form onSubmit={handleCreateSession} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleCreateSession} className="flex flex-col gap-3.5 max-h-[75vh] overflow-y-auto pr-0.5">
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Ngày học *
             </label>
             <input
@@ -1283,13 +1313,13 @@ export default function CourseManagement() {
               required
               value={sessionForm.ngay_hoc}
               onChange={(e) => setSessionForm({ ...sessionForm, ngay_hoc: e.target.value })}
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Ca học *
               </label>
               <input
@@ -1297,11 +1327,11 @@ export default function CourseManagement() {
                 required
                 value={sessionForm.ca_hoc}
                 onChange={(e) => setSessionForm({ ...sessionForm, ca_hoc: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Phòng học *
               </label>
               <input
@@ -1309,34 +1339,34 @@ export default function CourseManagement() {
                 required
                 value={sessionForm.phong_hoc}
                 onChange={(e) => setSessionForm({ ...sessionForm, phong_hoc: e.target.value })}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Ghi chú buổi học
             </label>
             <textarea
               rows="3"
               value={sessionForm.ghi_chu}
               onChange={(e) => setSessionForm({ ...sessionForm, ghi_chu: e.target.value })}
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+          <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsSessionModalOpen(false)}
-              style={{ padding: '9px 18px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 600 }}
+              className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer font-semibold text-sm"
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+              className="px-5 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-sm cursor-pointer shadow-sm"
             >
               Lưu Buổi học
             </button>
@@ -1352,13 +1382,13 @@ export default function CourseManagement() {
       >
         <div className="space-y-4">
           {/* Chế độ ghi danh: Theo Lớp hoặc Từng SV */}
-          <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
+          <div className="flex flex-col sm:flex-row gap-1.5 p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
               onClick={() => setEnrollMode('by_class')}
               className={`flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 enrollMode === 'by_class'
-                  ? 'bg-white text-blue-600 shadow-xs'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1369,7 +1399,7 @@ export default function CourseManagement() {
               onClick={() => setEnrollMode('individual')}
               className={`flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 enrollMode === 'individual'
-                  ? 'bg-white text-blue-600 shadow-xs'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1391,7 +1421,7 @@ export default function CourseManagement() {
                         setEnrollFacultyId(e.target.value);
                         setSelectedClassId('');
                       }}
-                      className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                      className="w-full px-3.5 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
                     >
                       <option value="">-- Tất cả các Khoa --</option>
                       {faculties.map((f) => (
@@ -1410,7 +1440,7 @@ export default function CourseManagement() {
                       required
                       value={selectedClassId}
                       onChange={(e) => setSelectedClassId(e.target.value)}
-                      className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                      className="w-full px-3.5 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
                     >
                       <option value="">-- Chọn lớp sinh hoạt --</option>
                       {classes
@@ -1436,7 +1466,7 @@ export default function CourseManagement() {
                   );
                   return (
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                      <div className="flex justify-between items-center">
+                      <div className="flex flex-wrap justify-between items-center gap-2">
                         <span className="font-semibold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
                           <Users size={16} className="text-blue-600" />
                           Lớp: {classObj?.ten_lop} ({classObj?.ma_lop})
@@ -1468,7 +1498,7 @@ export default function CourseManagement() {
                   required
                   value={enrollStudentId}
                   onChange={(e) => setEnrollStudentId(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                  className="w-full px-3.5 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
                 >
                   <option value="">-- Chọn sinh viên --</option>
                   {allStudents
@@ -1485,7 +1515,7 @@ export default function CourseManagement() {
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsEnrollModalOpen(false)}

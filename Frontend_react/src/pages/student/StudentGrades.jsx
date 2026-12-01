@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { studentService } from '../../services/studentService';
 import {
   Award,
@@ -15,509 +15,668 @@ import {
   Sparkles,
   Info,
   Check,
-  FileText
+  FileText,
+  Filter,
+  RefreshCw,
+  Lock,
+  ChevronDown
 } from 'lucide-react';
 
 export default function StudentGrades() {
-  const [data, setData] = useState({ grades: [], summaries: [] });
+  const [data, setData] = useState({ grades: [], allGrades: [], semesters: [], summaries: [] });
   const [loading, setLoading] = useState(true);
+  const [selectedSemesterId, setSelectedSemesterId] = useState('all');
   const [selectedCourse, setSelectedCourse] = useState(null);
 
-  useEffect(() => {
-    const fetchGrades = async () => {
-      try {
-        setLoading(true);
-        const res = await studentService.getGrades();
-        if (res?.success) {
-          setData(res.data);
-        } else if (res.data?.success) {
-          setData(res.data.data);
-        } else if (res?.grades) {
-          setData(res);
-        }
-      } catch (err) {
-        console.error('Lỗi tải bảng điểm:', err);
-      } finally {
-        setLoading(false);
+  const fetchGrades = async (semesterId) => {
+    try {
+      setLoading(true);
+      const params = semesterId && semesterId !== 'all' ? { hoc_ky_id: semesterId } : {};
+      const res = await studentService.getGrades(params);
+      if (res?.success && res.data) {
+        setData(res.data);
+      } else if (res?.grades) {
+        setData(res);
       }
-    };
-    fetchGrades();
-  }, []);
+    } catch (err) {
+      console.error('Lỗi tải bảng điểm:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-slate-600 font-medium">Đang tải bảng điểm học tập...</p>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    fetchGrades(selectedSemesterId);
+  }, [selectedSemesterId]);
 
-  const { grades = [], summaries = [] } = data;
-  const currentSummary = summaries[0] || {};
+  const { grades = [], semesters = [], summaries = [] } = data;
 
-  // Các chỉ số tổng kết chuẩn như trong hình
-  const tbcTichLuyHe4 = currentSummary.cpa_tich_luy_he4 !== undefined && currentSummary.cpa_tich_luy_he4 !== null
-    ? Number(currentSummary.cpa_tich_luy_he4).toFixed(2)
-    : '3.43';
+  // Lấy bản ghi tổng kết tương ứng với học kỳ đang chọn (hoặc học kỳ hiện hành)
+  const currentSummary = useMemo(() => {
+    if (summaries.length === 0) return {};
+    if (selectedSemesterId && selectedSemesterId !== 'all') {
+      const match = summaries.find((s) => String(s.hoc_ky_id) === String(selectedSemesterId));
+      if (match) return match;
+    }
+    return summaries[0] || {};
+  }, [summaries, selectedSemesterId]);
 
-  const xepHangHocLuc = currentSummary.xep_hang_hoc_luc || currentSummary.xep_loai_hoc_luc || 'Giỏi';
+  // Các chỉ số tổng kết chuẩn học kỳ
+  const tbcTichLuyHe4 =
+    currentSummary.cpa_tich_luy_he4 !== undefined && currentSummary.cpa_tich_luy_he4 !== null
+      ? Number(currentSummary.cpa_tich_luy_he4).toFixed(2)
+      : '0.00';
 
-  const tbcHocTapHe4 = currentSummary.gpa_he4 !== undefined && currentSummary.gpa_he4 !== null
-    ? Number(currentSummary.gpa_he4).toFixed(2)
-    : '3.43';
+  const xepHangHocLuc = currentSummary.xep_hang_hoc_luc || currentSummary.xep_loai_hoc_luc || 'Đang học';
 
-  const xepLoaiHe4 = currentSummary.xep_loai_he4 || currentSummary.xep_loai_hoc_luc || 'Giỏi';
+  const tbcHocTapHe4 =
+    currentSummary.gpa_he4 !== undefined && currentSummary.gpa_he4 !== null
+      ? Number(currentSummary.gpa_he4).toFixed(2)
+      : '0.00';
 
-  const soTinChiTichLuy = currentSummary.so_tin_chi_tich_luy || grades.reduce((acc, c) => acc + (c.ket_qua === 'Dat' ? (Number(c.so_tin_chi) || 0) : 0), 0) || 11;
+  const xepLoaiHe4 = currentSummary.xep_loai_he4 || currentSummary.xep_loai_hoc_luc || 'Đang học';
 
-  const tbcHocTapHe10 = currentSummary.gpa_he10 !== undefined && currentSummary.gpa_he10 !== null
-    ? Number(currentSummary.gpa_he10).toFixed(2)
-    : '8.44';
+  const soTinChiTichLuy =
+    currentSummary.so_tin_chi_tich_luy !== undefined
+      ? currentSummary.so_tin_chi_tich_luy
+      : grades.reduce((acc, c) => acc + (c.ket_qua === 'Dat' ? Number(c.so_tin_chi) || 0 : 0), 0);
 
-  const xepLoaiHe10 = currentSummary.xep_loai_he10 || 'Giỏi';
+  const tbcHocTapHe10 =
+    currentSummary.gpa_he10 !== undefined && currentSummary.gpa_he10 !== null
+      ? Number(currentSummary.gpa_he10).toFixed(2)
+      : '0.00';
 
-  const soMonThiLai = currentSummary.so_mon_thi_lai !== undefined
-    ? currentSummary.so_mon_thi_lai
-    : grades.filter(g => g.ket_qua === 'KhongDat').length;
+  const xepLoaiHe10 = currentSummary.xep_loai_he10 || 'Đang học';
 
-  const soMonHocLai = currentSummary.so_mon_hoc_lai !== undefined
-    ? currentSummary.so_mon_hoc_lai
-    : grades.filter(g => g.diem_chu === 'F').length;
+  const soMonThiLai =
+    currentSummary.so_mon_thi_lai !== undefined
+      ? currentSummary.so_mon_thi_lai
+      : grades.filter((g) => g.ket_qua === 'KhongDat').length;
 
-  const soMonChoDiem = currentSummary.so_mon_cho_diem !== undefined
-    ? currentSummary.so_mon_cho_diem
-    : grades.filter(g => g.diem_tong_ket_he10 === null).length;
+  const soMonHocLai =
+    currentSummary.so_mon_hoc_lai !== undefined
+      ? currentSummary.so_mon_hoc_lai
+      : grades.filter((g) => g.diem_chu === 'F').length;
+
+  const soMonChoDiem =
+    currentSummary.so_mon_cho_diem !== undefined
+      ? currentSummary.so_mon_cho_diem
+      : grades.filter((g) => !g.da_cong_bo || g.diem_tong_ket_he10 === null).length;
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="space-y-5 pb-12 max-w-7xl mx-auto">
+      {/* 1. Header Banner: Đồng bộ Tone Trắng Tinh Tế & Thanh Lịch */}
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-600 mb-1">
-            <Award className="w-4 h-4" />
-            <span>Kết quả học tập & Chuyên cần Face AI</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] text-xs font-bold uppercase tracking-wider mb-2 border border-blue-100">
+            <Award className="w-3.5 h-3.5 text-[#1B4498]" />
+            <span>Kết quả học tập &amp; Chuyên cần Face AI</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Xem Điểm Học Tập & Xếp Loại Học Lực</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Xem Điểm Học Tập &amp; Xếp Loại Học Lực
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Hệ thống tính điểm tự động kết hợp Chuyên cần Face AI, Đánh giá giữa kỳ và Điểm thi kết thúc học phần
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-sky-50 text-sky-800 text-xs font-semibold px-4 py-2 rounded-xl border border-sky-100">
-          <BookOpen className="w-4 h-4 text-sky-600" />
-          <span>{currentSummary.ten_hoc_ky || 'Học kỳ 1'} ({currentSummary.nam_hoc || '2025-2026'})</span>
+        {/* Dropdown Lựa Chọn Học Kỳ Động */}
+        <div className="flex items-center gap-2.5 flex-wrap w-full md:w-auto">
+          <div className="relative flex-1 sm:flex-initial">
+            <select
+              value={selectedSemesterId}
+              onChange={(e) => setSelectedSemesterId(e.target.value)}
+              className="w-full appearance-none bg-slate-50 hover:bg-slate-100 text-slate-800 text-base sm:text-xs font-semibold pl-9 pr-9 py-2.5 min-h-[44px] rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-[#1B4498] cursor-pointer shadow-sm transition-all"
+            >
+              <option value="all">Tất cả các học kỳ</option>
+              {semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.ten_hoc_ky} ({s.nam_hoc})
+                </option>
+              ))}
+            </select>
+            <BookOpen className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          <button
+            onClick={() => fetchGrades(selectedSemesterId)}
+            disabled={loading}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-600 transition active:scale-95 cursor-pointer shadow-sm shrink-0"
+            title="Làm mới dữ liệu"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin text-[#1B4498]' : ''} />
+          </button>
         </div>
       </div>
 
-      {/* 10 Ô THỐNG KÊ TỔNG HỢP HỌC KỲ (CHUẨN 100% THEO HÌNH ẢNH MẪU) */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+      {/* 2. 10 Ô Thống Kê Tổng Hợp Học Kỳ (Tone Trắng Sạch, Viền Nhẹ, Không Bị Đen) */}
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200/80">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
           {/* Hàng 1 */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="TBC tích luỹ thang điểm 4:">
-              TBC tích luỹ thang điểm 4:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC tích luỹ thang điểm 4:">
+              TBC tích luỹ thang 4:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-800 shadow-sm">
               {tbcTichLuyHe4}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Xếp hạng học lực:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp hạng học lực:">
               Xếp hạng học lực:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-700 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
               {xepHangHocLuc}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="TBC học tập thang 4:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC học tập thang 4:">
               TBC học tập thang 4:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-sky-700 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-[#1B4498] shadow-sm">
               {tbcHocTapHe4}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Xếp loại học tập thang 4:">
-              Xếp loại học tập thang 4:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp loại học tập thang 4:">
+              Xếp loại thang 4:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-700 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
               {xepLoaiHe4}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Số tín chỉ đã tích luỹ:">
-              Số tín chỉ đã tích luỹ:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số tín chỉ đã tích luỹ:">
+              Tín chỉ tích luỹ:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-900 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 shadow-sm">
               {soTinChiTichLuy}
             </div>
           </div>
 
           {/* Hàng 2 */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="TBC học tập thang 10:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC học tập thang 10:">
               TBC học tập thang 10:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-800 shadow-sm">
               {tbcHocTapHe10}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Xếp loại học tập thang 10:">
-              Xếp loại học tập thang 10:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp loại học tập thang 10:">
+              Xếp loại thang 10:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-emerald-700 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
               {xepLoaiHe10}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Số môn thi lại:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn thi lại:">
               Số môn thi lại:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-rose-600 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-rose-600 shadow-sm">
               {soMonThiLai}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Số môn học lại:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn học lại:">
               Số môn học lại:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-amber-600 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-amber-600 shadow-sm">
               {soMonHocLai}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5 truncate" title="Số môn chờ điểm:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn chờ điểm:">
               Số môn chờ điểm:
             </label>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 shadow-inner">
+            <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-500 shadow-sm">
               {soMonChoDiem}
             </div>
           </div>
         </div>
       </div>
 
-      {/* BẢNG ĐIỂM CHI TIẾT CÁC MÔN HỌC (CHUẨN 100% THEO HÌNH ẢNH MẪU 2) */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-            Danh sách môn học & Điểm số chi tiết
+      {/* 3. Bảng Điểm Chi Tiết Các Môn Học */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2 bg-slate-50/40">
+          <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
+            Danh sách môn học &amp; Điểm số chi tiết
           </h2>
-          <span className="text-xs text-slate-400 font-medium italic">
-            * Nhấp vào môn học hoặc nút con mắt để xem phiếu điểm chi tiết
+          <span className="text-xs text-slate-400 italic">
+            * Nhấp vào môn học hoặc nút Chi tiết để xem phiếu điểm &amp; cơ cấu trọng số
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile / Tablet Grade Cards (< lg) */}
+        <div className="lg:hidden divide-y divide-slate-100">
+          {grades.length === 0 ? (
+            <div className="text-center py-12 px-4 text-slate-400 text-sm font-medium">
+              {loading ? 'Đang tải bảng điểm...' : 'Chưa có dữ liệu điểm học phần trong học kỳ này.'}
+            </div>
+          ) : (
+            grades.map((g, idx) => {
+              const isPublished = g.da_cong_bo !== false;
+              const isBanned = g.dieu_kien_du_thi === 'CamThi';
+
+              return (
+                <div
+                  key={g.dang_ky_hoc_phan_id || idx}
+                  onClick={() => setSelectedCourse(g)}
+                  className="p-4 space-y-3 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                >
+                  {/* Top row: Code + Credits + Result Badge */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-100">
+                        {g.ma_mon}
+                      </span>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                        {g.so_tin_chi} TC
+                      </span>
+                    </div>
+
+                    <div>
+                      {isBanned ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          Cấm thi
+                        </span>
+                      ) : !isPublished ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-200">
+                          Chờ công bố
+                        </span>
+                      ) : g.ket_qua === 'Dat' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Đạt</span>
+                        </span>
+                      ) : g.ket_qua === 'KhongDat' ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>Chưa đạt</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                          Chờ
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Course Name */}
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 leading-snug">{g.ten_mon}</h3>
+                    {g.ma_lhp && (
+                      <p className="text-[11px] font-mono text-slate-400 mt-0.5">{g.ma_lhp}</p>
+                    )}
+                  </div>
+
+                  {/* Component Scores (CC / GK / CK) */}
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-2 rounded-xl bg-blue-50/50 border border-blue-100">
+                      <div className="text-[10px] font-semibold text-slate-500">Chuyên cần</div>
+                      <div className="text-sm font-bold text-[#1B4498] mt-0.5">
+                        {g.diem_chuyen_can !== null ? g.diem_chuyen_can : '-'}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <div className="text-[10px] font-semibold text-slate-500">Giữa kỳ</div>
+                      <div className="text-sm font-bold text-slate-800 mt-0.5">
+                        {g.diem_giua_ky !== null ? g.diem_giua_ky : '-'}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <div className="text-[10px] font-semibold text-slate-500">Cuối kỳ</div>
+                      <div className="text-sm font-bold text-slate-800 mt-0.5">
+                        {isPublished ? (g.diem_cuoi_ky !== null ? g.diem_cuoi_ky : '-') : 'Chấm'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Summary Scores (Hệ 10, Hệ 4, Chữ) + Detail Button */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-3 text-xs">
+                      <div>
+                        <span className="text-slate-400 text-[10px] block">Hệ 10</span>
+                        <strong className="text-sm font-black text-slate-900">
+                          {isPublished && g.diem_tong_ket_he10 !== null ? g.diem_tong_ket_he10 : '-'}
+                        </strong>
+                      </div>
+                      <div className="w-px h-6 bg-slate-200" />
+                      <div>
+                        <span className="text-slate-400 text-[10px] block">Hệ 4</span>
+                        <strong className="text-sm font-black text-[#1B4498]">
+                          {isPublished && g.diem_tong_ket_he4 !== null ? g.diem_tong_ket_he4 : '-'}
+                        </strong>
+                      </div>
+                      <div className="w-px h-6 bg-slate-200" />
+                      <div>
+                        <span className="text-slate-400 text-[10px] block">Điểm chữ</span>
+                        <span className="inline-block px-2 py-0.5 rounded font-black text-xs bg-slate-100 text-slate-800 border border-slate-200">
+                          {isPublished && g.diem_chu ? g.diem_chu : '-'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedCourse(g);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold text-xs transition-colors cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Chi tiết</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Full 12-Column Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-2.5 px-2 text-center w-10">STT</th>
-                <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">MÃ MÔN</th>
-                <th className="py-2.5 px-2.5">TÊN MÔN HỌC</th>
-                <th className="py-2.5 px-2 text-center w-14 whitespace-nowrap">SỐ TC</th>
-                <th className="py-2.5 px-2 text-center w-28 bg-sky-50/50 text-sky-700 whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-1">
-                    <Camera className="w-3 h-3 text-sky-600" />
+                <th className="py-3 px-3 text-center w-10">STT</th>
+                <th className="py-3 px-3 w-28 whitespace-nowrap">MÃ MÔN</th>
+                <th className="py-3 px-3 min-w-[200px]">TÊN MÔN HỌC</th>
+                <th className="py-3 px-2 text-center w-16 whitespace-nowrap">SỐ TC</th>
+                <th className="py-3 px-3 text-center w-32 bg-blue-50/60 text-[#1B4498] whitespace-nowrap">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5 text-[#1B4498]" />
                     <span>CHUYÊN CẦN</span>
                   </div>
                 </th>
-                <th className="py-2.5 px-2 text-center w-16 whitespace-nowrap">GIỮA KỲ</th>
-                <th className="py-2.5 px-2 text-center w-16 whitespace-nowrap">CUỐI KỲ</th>
-                <th className="py-2.5 px-2 text-center w-16 font-bold text-slate-900 whitespace-nowrap">HỆ 10</th>
-                <th className="py-2.5 px-2 text-center w-16 font-bold text-sky-600 whitespace-nowrap">HỆ 4</th>
-                <th className="py-2.5 px-2 text-center w-16 font-bold text-slate-800 whitespace-nowrap">CHỮ</th>
-                <th className="py-2.5 px-2 text-center w-20 whitespace-nowrap">KẾT QUẢ</th>
-                <th className="py-2.5 px-2 text-center w-14 sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 whitespace-nowrap">CHI TIẾT</th>
+                <th className="py-3 px-2 text-center w-20 whitespace-nowrap">GIỮA KỲ</th>
+                <th className="py-3 px-2 text-center w-20 whitespace-nowrap">CUỐI KỲ</th>
+                <th className="py-3 px-2 text-center w-20 font-bold text-slate-900 whitespace-nowrap">HỆ 10</th>
+                <th className="py-3 px-2 text-center w-20 font-bold text-[#1B4498] whitespace-nowrap">HỆ 4</th>
+                <th className="py-3 px-2 text-center w-16 font-bold text-slate-800 whitespace-nowrap">CHỮ</th>
+                <th className="py-3 px-3 text-center w-28 whitespace-nowrap">KẾT QUẢ</th>
+                <th className="py-3 px-2 text-center w-16 sticky right-0 bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 whitespace-nowrap">CHI TIẾT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {grades.length === 0 ? (
                 <tr>
-                  <td colSpan="12" className="text-center py-8 text-slate-400 font-medium">
-                    Chưa có dữ liệu điểm học phần trong học kỳ này.
+                  <td colSpan={12} className="text-center py-12 text-slate-400 font-medium">
+                    {loading ? 'Đang tải bảng điểm...' : 'Chưa có dữ liệu điểm học phần trong học kỳ này.'}
                   </td>
                 </tr>
               ) : (
-                grades.map((g, idx) => (
-                  <tr
-                    key={idx}
-                    onClick={() => setSelectedCourse(g)}
-                    className="hover:bg-sky-50/40 transition-colors cursor-pointer group"
-                  >
-                    <td className="py-2 px-2 text-center text-xs text-slate-400 font-medium">
-                      {idx + 1}
-                    </td>
-                    <td className="py-2 px-2.5 font-mono font-bold text-xs text-sky-600 whitespace-nowrap">
-                      {g.ma_mon}
-                    </td>
-                    <td className="py-2 px-2.5">
-                      <div className="font-semibold text-slate-900 group-hover:text-sky-600 transition-colors truncate max-w-[200px]">
-                        {g.ten_mon}
-                      </div>
-                      <span className="block text-[11px] font-normal text-slate-400 font-mono">
-                        {g.ma_lhp}
-                      </span>
-                    </td>
-                    <td className="py-2 px-2 text-center font-bold text-slate-800">
-                      {g.so_tin_chi}
-                    </td>
-                    <td className="py-2 px-2 text-center bg-sky-50/30 whitespace-nowrap">
-                      <span className="font-bold text-sky-700 text-sm">
-                        {g.diem_chuyen_can !== null ? g.diem_chuyen_can : '10'}
-                      </span>
-                      {g.tong_so_buoi_da_hoc > 0 && (
-                        <span className="block text-[10px] text-slate-500 font-medium">
-                          ({g.so_buoi_co_mat}/{g.tong_so_buoi_da_hoc} buổi)
+                grades.map((g, idx) => {
+                  const isPublished = g.da_cong_bo !== false;
+                  const isBanned = g.dieu_kien_du_thi === 'CamThi';
+
+                  return (
+                    <tr
+                      key={g.dang_ky_hoc_phan_id || idx}
+                      onClick={() => setSelectedCourse(g)}
+                      className="hover:bg-blue-50/40 transition-colors cursor-pointer group"
+                    >
+                      <td className="py-3 px-3 text-center text-xs text-slate-400 font-medium">{idx + 1}</td>
+                      <td className="py-3 px-3 font-mono font-bold text-xs text-[#1B4498] whitespace-nowrap">
+                        {g.ma_mon}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-semibold text-slate-900 group-hover:text-[#1B4498] transition-colors">
+                          {g.ten_mon}
+                        </div>
+                        <span className="block text-[11px] font-normal text-slate-400 font-mono mt-0.5">
+                          {g.ma_lhp}
                         </span>
-                      )}
-                    </td>
-                    <td className="py-2 px-2 text-center font-medium">
-                      {g.diem_giua_ky !== null ? g.diem_giua_ky : '-'}
-                    </td>
-                    <td className="py-2 px-2 text-center font-medium">
-                      {g.diem_cuoi_ky !== null ? g.diem_cuoi_ky : '-'}
-                    </td>
-                    <td className="py-2 px-2 text-center font-black text-slate-900 text-sm">
-                      {g.diem_tong_ket_he10 !== null ? g.diem_tong_ket_he10 : '-'}
-                    </td>
-                    <td className="py-2 px-2 text-center font-black text-sky-600 text-sm">
-                      {g.diem_tong_ket_he4 !== null ? g.diem_tong_ket_he4 : '-'}
-                    </td>
-                    <td className="py-2 px-2 text-center">
-                      <span className="px-1.5 py-0.5 rounded font-black text-xs bg-slate-100 text-slate-800 border border-slate-200">
-                        {g.diem_chu || '-'}
-                      </span>
-                    </td>
-                    <td className="py-2 px-2 text-center whitespace-nowrap">
-                      {g.ket_qua === 'Dat' ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Đạt</span>
+                      </td>
+                      <td className="py-3 px-2 text-center font-bold text-slate-800">
+                        {g.so_tin_chi}
+                      </td>
+
+                      {/* Điểm Chuyên cần */}
+                      <td className="py-3 px-3 text-center bg-blue-50/20 whitespace-nowrap">
+                        <span className="font-bold text-[#1B4498] text-sm">
+                          {g.diem_chuyen_can !== null ? g.diem_chuyen_can : '-'}
                         </span>
-                      ) : g.ket_qua === 'KhongDat' ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
-                          <AlertCircle className="w-3 h-3" />
-                          <span>Chưa đạt</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
-                          <span>Chờ</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2 px-2 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedCourse(g);
-                        }}
-                        className="p-1 text-slate-400 hover:text-sky-600 hover:bg-sky-100/60 rounded-lg transition-colors cursor-pointer"
-                        title="Xem chi tiết điểm"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                        {g.tong_so_buoi_da_hoc > 0 && (
+                          <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
+                            ({g.so_buoi_co_mat}/{g.tong_so_buoi_da_hoc} buổi)
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Điểm Giữa kỳ */}
+                      <td className="py-3 px-2 text-center font-semibold text-slate-800">
+                        {g.diem_giua_ky !== null ? g.diem_giua_ky : '-'}
+                      </td>
+
+                      {/* Điểm Cuối kỳ */}
+                      <td className="py-3 px-2 text-center font-semibold text-slate-800">
+                        {isPublished ? (g.diem_cuoi_ky !== null ? g.diem_cuoi_ky : '-') : (
+                          <span className="text-[11px] text-amber-600 font-medium">Đang chấm</span>
+                        )}
+                      </td>
+
+                      {/* Hệ 10 */}
+                      <td className="py-3 px-2 text-center font-black text-slate-900 text-sm">
+                        {isPublished ? (g.diem_tong_ket_he10 !== null ? g.diem_tong_ket_he10 : '-') : '-'}
+                      </td>
+
+                      {/* Hệ 4 */}
+                      <td className="py-3 px-2 text-center font-black text-[#1B4498] text-sm">
+                        {isPublished ? (g.diem_tong_ket_he4 !== null ? g.diem_tong_ket_he4 : '-') : '-'}
+                      </td>
+
+                      {/* Điểm chữ */}
+                      <td className="py-3 px-2 text-center">
+                        {isPublished && g.diem_chu ? (
+                          <span className="px-2 py-0.5 rounded font-black text-xs bg-slate-100 text-slate-800 border border-slate-200">
+                            {g.diem_chu}
+                          </span>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+
+                      {/* Kết quả */}
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {isBanned ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            Cấm thi
+                          </span>
+                        ) : !isPublished ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-200">
+                            Chờ công bố
+                          </span>
+                        ) : g.ket_qua === 'Dat' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Đạt</span>
+                          </span>
+                        ) : g.ket_qua === 'KhongDat' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            <span>Chưa đạt</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                            <span>Chờ</span>
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Nút xem chi tiết */}
+                      <td className="py-3 px-2 text-center sticky right-0 bg-white group-hover:bg-slate-50/95 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCourse(g);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-[#1B4498] hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                          title="Xem chi tiết điểm"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* MODAL XEM CHI TIẾT ĐIỂM TỪNG MÔN HỌC */}
+      {/* 4. MODAL XEM CHI TIẾT ĐIỂM TỪNG MÔN HỌC (Tone Trắng Sáng, Tinh Tế) */}
       {selectedCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden animate-scale-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
             {/* Modal Header */}
-            <div className="p-6 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-start justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200 mb-1">
-                  <Award className="w-4 h-4" />
-                  <span>Chi tiết bảng điểm học phần</span>
+            <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/70 flex items-start justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4498] mb-1">
+                  <Award className="w-4 h-4 shrink-0" />
+                  <span>Phiếu Chi Tiết Điểm Học Phần</span>
                 </div>
-                <h3 className="text-xl font-bold">{selectedCourse.ten_mon}</h3>
-                <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-sky-100">
-                  <span className="font-mono bg-white/20 px-2 py-0.5 rounded">Mã môn: {selectedCourse.ma_mon}</span>
-                  <span className="font-mono bg-white/20 px-2 py-0.5 rounded">LHP: {selectedCourse.ma_lhp}</span>
-                  <span>{selectedCourse.so_tin_chi} Tín chỉ</span>
-                </div>
+                <h3 className="text-base sm:text-xl font-bold text-slate-900 break-words">{selectedCourse.ten_mon}</h3>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono break-words">
+                  Mã LHP: {selectedCourse.ma_lhp} • Số tín chỉ: {selectedCourse.so_tin_chi} • GV: {selectedCourse.ten_giang_vien || 'Bộ môn'}
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+                aria-label="Đóng"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-slate-200/70 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-              {/* Giảng viên & Phòng học */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-sm">
-                <div>
-                  <p className="text-xs text-slate-400 font-medium">Giảng viên giảng dạy</p>
-                  <p className="font-semibold text-slate-800 mt-0.5">
-                    {selectedCourse.ten_giang_vien || 'Bộ môn Công nghệ Thông tin'}
-                  </p>
-                  {selectedCourse.email_giang_vien && (
-                    <p className="text-xs text-slate-500 font-mono">{selectedCourse.email_giang_vien}</p>
-                  )}
-                </div>
-                <div>
-                  <p className="text-xs text-slate-400 font-medium">Phòng học / Học kỳ</p>
-                  <p className="font-semibold text-slate-800 mt-0.5">
-                    {selectedCourse.phong_hoc_mac_dinh || 'Phòng P.302 - Nhà B'}
-                  </p>
-                  <p className="text-xs text-slate-500">{selectedCourse.ten_hoc_ky} ({selectedCourse.nam_hoc})</p>
-                </div>
-              </div>
-
-              {/* Bảng phân rã thành phần điểm */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-sky-600" />
-                  <span>Cơ cấu & Trọng số điểm thành phần</span>
-                </h4>
-
-                <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-2xl overflow-hidden">
-                  {/* Điểm Chuyên cần Face AI */}
-                  <div className="p-4 flex items-center justify-between bg-white hover:bg-slate-50/50">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">1. Điểm Chuyên cần (Face AI)</span>
-                        <span className="text-[11px] font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full">
-                          Trọng số 10%
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        Check-in tự động nhận diện khuôn mặt AI:{' '}
-                        <span className="font-semibold text-slate-700">
-                          {selectedCourse.so_buoi_co_mat || 0}/{selectedCourse.tong_so_buoi_da_hoc || 0} buổi có mặt
-                        </span>
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xl font-black text-sky-600">
-                        {selectedCourse.diem_chuyen_can !== null ? selectedCourse.diem_chuyen_can : '10'}
-                      </span>
-                      <span className="text-xs text-slate-400 block">/ 10</span>
-                    </div>
-                  </div>
-
-                  {/* Điểm Giữa kỳ */}
-                  <div className="p-4 flex items-center justify-between bg-white hover:bg-slate-50/50">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">2. Điểm Kiểm tra giữa kỳ</span>
-                        <span className="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
-                          Trọng số 30%
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        Đánh giá quá trình, bài tập lớn và kiểm tra định kỳ trên lớp
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xl font-black text-indigo-600">
-                        {selectedCourse.diem_giua_ky !== null ? selectedCourse.diem_giua_ky : '-'}
-                      </span>
-                      <span className="text-xs text-slate-400 block">/ 10</span>
-                    </div>
-                  </div>
-
-                  {/* Điểm Cuối kỳ */}
-                  <div className="p-4 flex items-center justify-between bg-white hover:bg-slate-50/50">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">3. Điểm Thi kết thúc học phần</span>
-                        <span className="text-[11px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
-                          Trọng số 60%
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {selectedCourse.ngay_thi ? (
-                          <span>Thi ngày: {selectedCourse.ngay_thi} ({selectedCourse.gio_thi || '08:00'}) - {selectedCourse.phong_thi || 'P.Thi'}</span>
-                        ) : (
-                          <span>Hình thức thi: Tự luận / Trắc nghiệm trực tiếp tại phòng máy</span>
-                        )}
-                      </p>
-                      {selectedCourse.so_bao_danh && (
-                        <p className="text-[11px] text-slate-600 font-mono">
-                          SBD: {selectedCourse.so_bao_danh} | Vị trí ngồi: {selectedCourse.vi_tri_ngoi || 'Bàn 01'}
-                        </p>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xl font-black text-purple-600">
-                        {selectedCourse.diem_cuoi_ky !== null ? selectedCourse.diem_cuoi_ky : '-'}
-                      </span>
-                      <span className="text-xs text-slate-400 block">/ 10</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* TỔNG KẾT MÔN HỌC */}
-              <div className="bg-gradient-to-br from-emerald-50 via-teal-50 to-sky-50 border border-emerald-200/80 p-5 rounded-2xl">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                    Kết Quả Tổng Kết Học Phần
+            {/* Modal Content */}
+            <div className="p-4 sm:p-6 space-y-5 text-xs sm:text-sm overflow-y-auto flex-1">
+              {/* Tình trạng công bố */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span className="font-semibold text-slate-700">Tình trạng công bố:</span>
+                {selectedCourse.da_cong_bo !== false ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <CheckCircle2 size={13} />
+                    <span>Đã công bố chính thức</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{selectedCourse.ket_qua === 'Dat' ? 'ĐẠT HỌC PHẦN' : 'CHƯA ĐẠT'}</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <Clock size={13} />
+                    <span>Đang trong tiến trình chấm &amp; thẩm định</span>
                   </span>
-                </div>
+                )}
+              </div>
 
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-emerald-100">
-                    <p className="text-xs text-slate-500 font-medium">Điểm Hệ 10</p>
-                    <p className="text-2xl font-black text-slate-900 mt-1">
-                      {selectedCourse.diem_tong_ket_he10 !== null ? selectedCourse.diem_tong_ket_he10 : '-'}
-                    </p>
+              {/* 3 Cột Điểm Thành Phần Kèm Trọng Số */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-100">
+                  <div className="text-xs font-bold text-[#1B4498]">
+                    Chuyên cần ({Math.round((selectedCourse.ty_le_chuyen_can || 0.1) * 100)}%)
                   </div>
-                  <div className="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-emerald-100">
-                    <p className="text-xs text-slate-500 font-medium">Điểm Hệ 4</p>
-                    <p className="text-2xl font-black text-sky-600 mt-1">
-                      {selectedCourse.diem_tong_ket_he4 !== null ? selectedCourse.diem_tong_ket_he4 : '-'}
-                    </p>
+                  <div className="text-2xl font-black text-[#1B4498] mt-1">
+                    {selectedCourse.diem_chuyen_can ?? '-'}
                   </div>
-                  <div className="bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-emerald-100">
-                    <p className="text-xs text-slate-500 font-medium">Điểm Chữ</p>
-                    <p className="text-2xl font-black text-emerald-700 mt-1">
-                      {selectedCourse.diem_chu || '-'}
-                    </p>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    {selectedCourse.so_buoi_co_mat || 0}/{selectedCourse.tong_so_buoi_da_hoc || 0} buổi học
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-emerald-200/60 text-xs text-emerald-800 flex items-center justify-between">
-                  <span>Công thức: (Chuyên cần × 0.1) + (Giữa kỳ × 0.3) + (Cuối kỳ × 0.6)</span>
-                  <span className="font-semibold">Tích lũy: +{selectedCourse.so_tin_chi} Tín chỉ</span>
+                <div className="p-3.5 sm:p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                  <div className="text-xs font-bold text-indigo-800">
+                    Giữa kỳ ({Math.round((selectedCourse.ty_le_giua_ky || 0.3) * 100)}%)
+                  </div>
+                  <div className="text-2xl font-black text-indigo-900 mt-1">
+                    {selectedCourse.diem_giua_ky ?? '-'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">Đánh giá quá trình</div>
+                </div>
+
+                <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                  <div className="text-xs font-bold text-emerald-800">
+                    Cuối kỳ ({Math.round((selectedCourse.ty_le_cuoi_ky || 0.6) * 100)}%)
+                  </div>
+                  <div className="text-2xl font-black text-emerald-900 mt-1">
+                    {selectedCourse.da_cong_bo !== false ? (selectedCourse.diem_cuoi_ky ?? '-') : '-'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">Thi kết thúc học phần</div>
                 </div>
               </div>
+
+              {/* Tổng Kết & Quy Đổi */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">Thang 10</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">
+                    {selectedCourse.da_cong_bo !== false ? (selectedCourse.diem_tong_ket_he10 ?? '-') : '-'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">Thang 4</div>
+                  <div className="text-lg font-black text-[#1B4498] mt-0.5">
+                    {selectedCourse.da_cong_bo !== false ? (selectedCourse.diem_tong_ket_he4 ?? '-') : '-'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">Điểm chữ</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">
+                    {selectedCourse.da_cong_bo !== false ? (selectedCourse.diem_chu || '-') : '-'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold text-slate-500">Kết quả</div>
+                  <div className="mt-1">
+                    {selectedCourse.dieu_kien_du_thi === 'CamThi' ? (
+                      <span className="font-bold text-amber-600 text-xs">Cấm thi</span>
+                    ) : selectedCourse.da_cong_bo === false ? (
+                      <span className="font-bold text-[#1B4498] text-xs">Chờ duyệt</span>
+                    ) : selectedCourse.ket_qua === 'Dat' ? (
+                      <span className="font-bold text-emerald-600 text-xs">Đạt</span>
+                    ) : (
+                      <span className="font-bold text-rose-600 text-xs">Không đạt</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Thông tin thi cử & Check-in */}
+              {selectedCourse.so_bao_danh && (
+                <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-2">
+                  <div className="text-xs font-bold text-[#1B4498] flex items-center gap-1.5">
+                    <UserCheck size={14} />
+                    <span>Thông tin ca thi kết thúc môn:</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+                    <div>Số báo danh: <strong className="text-slate-800">{selectedCourse.so_bao_danh}</strong></div>
+                    <div>Vị trí ngồi: <strong className="text-slate-800">{selectedCourse.vi_tri_ngoi || 'Chưa xếp'}</strong></div>
+                    <div>Phòng thi: <strong className="text-slate-800">{selectedCourse.phong_thi || '-'}</strong></div>
+                    <div>Ngày thi: <strong className="text-slate-800">{selectedCourse.ngay_thi ? new Date(selectedCourse.ngay_thi).toLocaleDateString('vi-VN') : '-'}</strong></div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
+            <div className="p-4 bg-slate-50/80 border-t border-slate-100 flex justify-end shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors"
+                className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-semibold text-xs transition cursor-pointer shadow-sm"
               >
                 Đóng
               </button>
@@ -528,3 +687,4 @@ export default function StudentGrades() {
     </div>
   );
 }
+

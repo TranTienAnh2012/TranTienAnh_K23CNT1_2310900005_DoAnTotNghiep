@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="646" viewBox="0 0 1140 646">
+  <rect width="1140" height="646" fill="#ffffff" />
+  
+  <text x="28" y="23" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">WIREFRAME: ĐĂNG NHẬP ĐA CỔNG &amp; XÁC THỰC KHUÔN MẶT FACE AI</text>
+  
+    <rect x="28" y="36" width="900" height="586" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    <rect x="28" y="36" width="900" height="32" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="29" y="58" width="898" height="10" fill="#e2e8f0" />
+    <line x1="28" y1="68" x2="928" y2="68" stroke="#94a3b8" stroke-width="1.2" />
+    <circle cx="46" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="62" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="78" cy="52" r="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+    <rect x="104" y="43" width="748" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+    <text x="478.0" y="55" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">https://smartedu.ntu.edu.vn/login  -  Split-Screen Authentication Wireframe</text>
+    
+
+  
+  <rect x="29" y="69" width="380" height="552" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+  <rect x="54" y="90" width="114" height="24" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" />
+  <text x="111" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">← Về Trang chủ</text>
+
+  
+    <rect x="54" y="132" width="52" height="52" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="56" y1="134" x2="104" y2="182" stroke="#cbd5e1" stroke-width="1" />
+    <line x1="104" y1="134" x2="56" y2="182" stroke="#cbd5e1" stroke-width="1" />
+    <rect x="58.0" y="148.0" width="44.0" height="20" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8" /><text x="80.0" y="162.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Logo</text>
+    
+  <text x="118" y="152" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">SmartEdu Portal</text>
+  <text x="118" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Đại học Nguyễn Trãi - Đào tạo &amp; Face AI</text>
+
+  <text x="54" y="216" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">CHỌN CỔNG ĐĂNG NHẬP THEO VAI TRÒ (RBAC)</text>
+  <rect x="54" y="228" width="328" height="54" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" /><rect x="66" y="241" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="80" y="259" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">SV</text><text x="106" y="253" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Cổng Sinh viên (Đang chọn)</text><text x="106" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Điểm danh Face AI + GPS, lịch học, bảng điểm</text><rect x="54" y="294" width="328" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="66" y="307" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="80" y="325" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">GV</text><text x="106" y="319" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Cổng Giảng viên</text><text x="106" y="334" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Lịch dạy, duyệt điểm danh, nhập điểm học phần</text><rect x="54" y="360" width="328" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="66" y="373" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="80" y="391" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">KH</text><text x="106" y="385" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Cổng Quản lý Khoa</text><text x="106" y="400" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Duyệt bảng điểm, CTĐT và hồ sơ sinh viên Khoa</text><rect x="54" y="426" width="328" height="54" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" /><rect x="66" y="439" width="28" height="28" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" /><text x="80" y="457" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">AD</text><text x="106" y="451" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Cổng Quản trị (Admin)</text><text x="106" y="466" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Cấu hình toàn trường, tài khoản, GPS &amp; FCM</text>
+  <text x="54" y="520" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">Bảo mật: JWT Bearer Token + Mã hóa Bcrypt + OTP Email</text>
+
+  
+  <rect x="444" y="92" width="450" height="508" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="470" y="114" width="174" height="22" rx="11" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2" />
+  <text x="557" y="129" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">CỔNG THÔNG TIN SINH VIÊN</text>
+  <text x="470" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1e293b">Đăng nhập hệ thống</text>
+  <text x="470" y="175" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Chọn phương thức Tài khoản/Mật khẩu hoặc Quét khuôn mặt AI</text>
+
+  
+  <rect x="470" y="190" width="398" height="36" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="474" y="194" width="194" height="28" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="571" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Tài khoản &amp; Mật khẩu</text>
+  <text x="766" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">Quét khuôn mặt (Face AI)</text>
+
+  
+  <rect x="470" y="238" width="398" height="30" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="669" y="257" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">[Vùng hiển thị thông báo phản hồi / lỗi xác thực Inline Alert]</text>
+
+  
+  <text x="470" y="290" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Tên đăng nhập / Mã sinh viên</text>
+  <rect x="470" y="298" width="398" height="38" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="484" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Nhập Mã sinh viên hoặc Username...</text>
+
+  
+  <text x="470" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Mật khẩu</text>
+  <rect x="470" y="364" width="398" height="38" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="484" y="387" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">••••••••••••</text>
+  <text x="854" y="387" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">[Hiện / Ẩn]</text>
+
+  
+  <rect x="470" y="414" width="14" height="14" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="490" y="425" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Ghi nhớ phiên đăng nhập</text>
+  <text x="868" y="425" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Quên mật khẩu (OTP)?</text>
+
+  
+  <rect x="470" y="442" width="398" height="40" rx="8" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <text x="669" y="466" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#ffffff">ĐĂNG NHẬP HỆ THỐNG  →</text>
+
+  
+  <rect x="470" y="496" width="398" height="86" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <rect x="482" y="506" width="92" height="66" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.2" />
+  <ellipse cx="528" cy="539" rx="20" ry="26" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 2" />
+  <text x="586" y="524" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Trạng thái Tab 2: Đăng nhập bằng Face AI</text>
+  <text x="586" y="541" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">• Mở Webcam WebRTC (tỷ lệ 4:3) kèm khung Oval định vị</text>
+  <text x="586" y="557" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">• So khớp Vector 512 chiều (ArcFace) - ngưỡng &gt;= 0.68</text>
+
+  
+  <line x1="934" y1="208" x2="952" y2="208" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="206" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Chuyển đổi 2 chế độ</text>
+  <text x="956" y="221" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Mật khẩu / Face AI</text>
+
+  <line x1="934" y1="253" x2="952" y2="253" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="251" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Vị trí Alert phản hồi</text>
+  <text x="956" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Thông báo ngay đầu form</text>
+
+  <line x1="934" y1="462" x2="952" y2="462" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="460" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Nút hành động chính</text>
+  <text x="956" y="475" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Full-width, bo góc 8px</text>
+
+  <line x1="934" y1="539" x2="952" y2="539" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 3" />
+  <text x="956" y="536" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Khung Camera Face AI</text>
+  <text x="956" y="551" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748b">Khi chọn Tab Face AI</text>
+</svg>
