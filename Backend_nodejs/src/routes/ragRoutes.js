@@ -88,11 +88,19 @@ router.post(
   ragDocUpload.single('document'),
   ragController.adminUploadDocument
 );
+router.post('/admin/documents/text', authMiddleware, roleMiddleware('admin'), ragController.adminCreateTextDocument);
+router.post('/admin/documents/bulk-text', authMiddleware, roleMiddleware('admin'), ragController.adminBulkCreateTextDocuments);
+router.put('/admin/documents/:id', authMiddleware, roleMiddleware('admin'), ragController.adminUpdateDocument);
 router.patch('/admin/documents/:id/toggle', authMiddleware, roleMiddleware('admin'), ragController.adminToggleDocument);
 router.post('/admin/sync-mysql', authMiddleware, roleMiddleware('admin'), ragController.adminSyncMySqlCatalog);
 router.post('/admin/reindex', authMiddleware, roleMiddleware('admin'), ragController.adminReindexFromDb);
 router.post('/admin/search-preview', authMiddleware, roleMiddleware('admin'), ragController.adminSearchPreview);
 router.delete('/admin/documents/:id', authMiddleware, roleMiddleware('admin'), ragController.adminDeleteDocument);
 router.get('/admin/logs', authMiddleware, roleMiddleware('admin'), ragController.adminGetLogs);
+router.get('/admin/model-limits', authMiddleware, roleMiddleware('admin'), ragController.adminGetModelLimits);
+router.post('/admin/quota/reset-cache', authMiddleware, roleMiddleware('admin'), ragController.adminResetQuotaCache);
+router.post('/admin/quota/clear-cooldowns', authMiddleware, roleMiddleware('admin'), ragController.adminClearQuotaCooldowns);
+router.get('/admin/config', authMiddleware, roleMiddleware('admin'), ragController.adminGetConfig);
+router.put('/admin/config', authMiddleware, roleMiddleware('admin'), ragController.adminUpdateConfig);
 
 module.exports = router;

@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { pool } = require('../../config/db');
+const { computeSemesterMeta, normalizeCohortInput } = require('../../utils/semesterHelper');
 
 /**
  * Controller Admin quản lý các phân hệ của Khoa & Tài chính Học phí
@@ -181,13 +182,13 @@ const facultyOperationsController = {
    */
   async getAllTuition(req, res) {
     try {
-      const { khoa_id, lop_id, hoc_ky_id, trang_thai, search } = req.query;
+      const { khoa_id, lop_id, hoc_ky_id, trang_thai, search, cohort } = req.query;
 
       let query = `
         SELECT 
           cn.*,
           sv.ma_sv, sv.ho_ten, sv.email,
-          l.id AS lop_id, l.ma_lop, l.ten_lop, l.ten_nganh,
+          l.id AS lop_id, l.ma_lop, l.ten_lop, l.khoa_hoc, l.ten_nganh,
           k.id AS khoa_id, k.ma_khoa, k.ten_khoa,
           hk.ten_hoc_ky, hk.nam_hoc,
           u.username AS nguoi_xac_nhan_ten
@@ -204,6 +205,11 @@ const facultyOperationsController = {
       if (khoa_id && khoa_id !== 'all') {
         query += ' AND k.id = ?';
         params.push(parseInt(khoa_id, 10));
+      }
+
+      if (cohort && cohort !== 'all') {
+        query += ' AND l.khoa_hoc = ?';
+        params.push(normalizeCohortInput(cohort));
       }
 
       if (lop_id && lop_id !== 'all') {
@@ -231,8 +237,11 @@ const facultyOperationsController = {
       const [list] = await pool.execute(query, params);
 
       const [faculties] = await pool.execute('SELECT id, ma_khoa, ten_khoa, hoc_phi_ky_chuan, don_gia_tin_chi, phi_bhyt, cau_hinh_khoan_thu FROM khoa WHERE is_deleted = FALSE ORDER BY ten_khoa ASC');
-      const [classes] = await pool.execute('SELECT id, ma_lop, ten_lop, khoa_id, ten_nganh FROM lop WHERE is_deleted = FALSE ORDER BY ten_lop ASC');
-      const [semesters] = await pool.execute('SELECT id, ten_hoc_ky, nam_hoc FROM hoc_ky WHERE is_deleted = FALSE ORDER BY id DESC');
+      const [classes] = await pool.execute('SELECT id, ma_lop, ten_lop, khoa_hoc, khoa_id, ten_nganh FROM lop WHERE is_deleted = FALSE ORDER BY khoa_hoc DESC, ten_lop ASC');
+      const [semestersRaw] = await pool.execute(
+        'SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau, ngay_ket_thuc, is_active FROM hoc_ky WHERE is_deleted = FALSE ORDER BY is_active DESC, ngay_bat_dau DESC, id DESC'
+      );
+      const semesters = semestersRaw.map((hk) => computeSemesterMeta(hk));
 
       return res.status(200).json({
         success: true,

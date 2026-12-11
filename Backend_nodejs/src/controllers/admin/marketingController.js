@@ -1,5 +1,6 @@
 const { pool } = require('../../config/db');
 const { ensureMarketingTables } = require('../../services/marketingSetupService');
+const fcmService = require('../../services/fcmService');
 
 const MAJOR_LABEL_MAP = {
   cntt: 'Công nghệ & Máy tính',
@@ -230,27 +231,37 @@ exports.deleteTestimonial = async (req, res) => {
 exports.getLeads = async (req, res) => {
   try {
     await ensureMarketingTables();
-    const { search, status, role_type } = req.query;
-    let query = 'SELECT * FROM marketing_leads WHERE 1=1';
+    const { search, status, role_type, khoa_id } = req.query;
+    let query = `
+      SELECT ml.*, COALESCE(k.ten_khoa, ml.ten_khoa) AS ten_khoa, k.ma_khoa
+      FROM marketing_leads ml
+      LEFT JOIN khoa k ON ml.khoa_id = k.id
+      WHERE 1=1
+    `;
     const params = [];
 
     if (search && search.trim() !== '') {
-      query += ' AND (full_name LIKE ? OR phone LIKE ? OR email LIKE ? OR major_interest LIKE ? OR province LIKE ? OR question LIKE ?)';
+      query += ' AND (ml.full_name LIKE ? OR ml.phone LIKE ? OR ml.email LIKE ? OR ml.major_interest LIKE ? OR ml.ten_khoa LIKE ? OR k.ten_khoa LIKE ? OR ml.province LIKE ? OR ml.question LIKE ?)';
       const keyword = `%${search.trim()}%`;
-      params.push(keyword, keyword, keyword, keyword, keyword, keyword);
+      params.push(keyword, keyword, keyword, keyword, keyword, keyword, keyword, keyword);
     }
 
     if (status && status !== 'all') {
-      query += ' AND status = ?';
+      query += ' AND ml.status = ?';
       params.push(status);
     }
 
     if (role_type && role_type !== 'all') {
-      query += ' AND role_type = ?';
+      query += ' AND ml.role_type = ?';
       params.push(role_type);
     }
 
-    query += ' ORDER BY created_at DESC';
+    if (khoa_id && khoa_id !== 'all') {
+      query += ' AND ml.khoa_id = ?';
+      params.push(khoa_id);
+    }
+
+    query += ' ORDER BY ml.created_at DESC';
 
     const [rows] = await pool.query(query, params);
     return res.json({ success: true, data: rows });
@@ -349,33 +360,107 @@ exports.getPublicTestimonials = async (req, res) => {
   }
 };
 
+exports.getPublicFaculties = async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        k.id,
+        k.ma_khoa,
+        k.ten_khoa,
+        k.mo_ta,
+        GROUP_CONCAT(DISTINCT n.ten_nganh ORDER BY n.ten_nganh SEPARATOR ', ') AS danh_sach_nganh
+      FROM khoa k
+      LEFT JOIN nganh_hoc n ON n.khoa_id = k.id AND n.is_deleted = FALSE
+      WHERE k.is_deleted = FALSE AND (k.is_active = 1 OR k.is_active IS NULL)
+      GROUP BY k.id, k.ma_khoa, k.ten_khoa, k.mo_ta
+      ORDER BY k.id ASC
+    `);
+    return res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error('[Marketing getPublicFaculties Error]:', error);
+    return res.status(500).json({ success: false, message: 'Lỗi khi lấy danh sách khoa đào tạo.' });
+  }
+};
+
 exports.submitConsultation = async (req, res) => {
   try {
     await ensureMarketingTables();
-    const { fullName, phone, email, role, major, province, question } = req.body;
+    const { fullName, phone, email, role, khoaId, major, province, question } = req.body;
     if (!fullName || !phone) {
       return res.status(400).json({ success: false, message: 'Vui lòng cung cấp họ tên và số điện thoại liên hệ' });
     }
 
+    let resolvedKhoaId = null;
+    let resolvedTenKhoa = null;
+    if (khoaId) {
+      const [kRows] = await pool.query(
+        'SELECT id, ten_khoa FROM khoa WHERE id = ? AND is_deleted = FALSE LIMIT 1',
+        [khoaId]
+      );
+      if (kRows.length > 0) {
+        resolvedKhoaId = kRows[0].id;
+        resolvedTenKhoa = kRows[0].ten_khoa;
+      }
+    }
+
+    const majorLabel = resolvedTenKhoa || normalizeLabel(major, MAJOR_LABEL_MAP);
+    const cleanName = String(fullName).trim();
+    const cleanPhone = String(phone).trim();
+    const cleanQuestion = question ? String(question).trim() : null;
+    const roleLabel = role === 'parent' ? 'Phụ huynh' : 'Thí sinh / Học sinh';
+
     const [result] = await pool.query(
       `INSERT INTO marketing_leads
-        (full_name, phone, email, role_type, major_interest, province, question, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`,
+        (full_name, phone, email, role_type, khoa_id, ten_khoa, major_interest, province, question, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
       [
-        String(fullName).trim(),
-        String(phone).trim(),
+        cleanName,
+        cleanPhone,
         email ? String(email).trim() : null,
         role === 'parent' ? 'parent' : 'student',
-        normalizeLabel(major, MAJOR_LABEL_MAP),
+        resolvedKhoaId,
+        resolvedTenKhoa,
+        majorLabel,
         normalizeLabel(province, PROVINCE_LABEL_MAP),
-        question ? String(question).trim() : null
+        cleanQuestion
       ]
     );
 
+    const leadId = result.insertId;
+    const summaryContent = `${roleLabel} ${cleanName} (SĐT: ${cleanPhone}) vừa đăng ký tư vấn tuyển sinh${
+      majorLabel ? ` vào ${majorLabel}` : ''
+    }.${cleanQuestion ? ` Nội dung: "${cleanQuestion.slice(0, 120)}"` : ''}`;
+
+    // Gửi thông báo thời gian thực (DB + SSE + FCM) cho Quản trị viên (Admin) và Cán bộ Quản lý Khoa tương ứng
+    try {
+      await fcmService.sendToAdmins({
+        tieuDe: `📩 Yêu cầu tư vấn tuyển sinh mới${resolvedTenKhoa ? ` — ${resolvedTenKhoa}` : ''}`,
+        noiDung: summaryContent,
+        loaiThongBao: 'ADMISSIONS_LEAD',
+        mucDoUuTien: 'HIGH',
+        duongDanDieuHuong: '/admin/marketing/consultations',
+        duLieuPhu: { leadId, khoaId: resolvedKhoaId, tenKhoa: resolvedTenKhoa }
+      });
+
+      if (resolvedKhoaId) {
+        await fcmService.sendToFacultyManagers(resolvedKhoaId, {
+          tieuDe: `🎓 Yêu cầu tư vấn mới dành cho ${resolvedTenKhoa}`,
+          noiDung: summaryContent,
+          loaiThongBao: 'ADMISSIONS_LEAD',
+          mucDoUuTien: 'HIGH',
+          duongDanDieuHuong: '/faculty/leads',
+          strictFaculty: true,
+          duLieuPhu: { leadId, khoaId: resolvedKhoaId, tenKhoa: resolvedTenKhoa }
+        });
+      }
+    } catch (notifyErr) {
+      console.warn('[Marketing submitConsultation Notify Warning]:', notifyErr.message);
+    }
+
     return res.status(201).json({
       success: true,
-      message: 'Đăng ký tư vấn tuyển sinh thành công! Cán bộ tư vấn NTU sẽ liên hệ sớm nhất.',
-      data: { leadId: result.insertId }
+      message: 'Đăng ký tư vấn tuyển sinh thành công! Yêu cầu đã được chuyển ngay tới Quản lý Khoa và Ban Tuyển sinh NTU.',
+      data: { leadId, khoaId: resolvedKhoaId, tenKhoa: resolvedTenKhoa }
     });
   } catch (error) {
     console.error('[Marketing submitConsultation Error]:', error);

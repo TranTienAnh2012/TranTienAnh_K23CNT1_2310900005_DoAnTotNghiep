@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   Camera,
   ScanFace,
@@ -16,6 +16,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  Navigation,
   Building,
   Award,
   Zap,
@@ -29,6 +30,13 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { teacherService } from '../../services/teacherService';
+import { useGeolocation } from '../../hooks/useGeolocation';
+import {
+  checkGpsInRange,
+  DEFAULT_CAMPUS_LAT,
+  DEFAULT_CAMPUS_LNG,
+  DEFAULT_ALLOWED_RADIUS
+} from '../../utils/gpsHelper';
 
 export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh }) {
   // Tab 1: 'teacher' (Giảng viên vào giờ/tan ca) | Tab 2: 'student' (Giảng viên điểm danh cho SV gặp sự cố)
@@ -45,6 +53,38 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   // Thông tin giảng viên hiện tại
   const [teacherProfile, setTeacherProfile] = useState(null);
   const [sessionGhiChu, setSessionGhiChu] = useState(null);
+
+  // Cấu hình GPS khuôn viên & định vị thực tế (bắt buộc cho mở lớp / tan ca / điểm danh SV)
+  const [gpsConfig, setGpsConfig] = useState({
+    campusName: 'Trường Đại học Nguyễn Trãi',
+    campusLat: DEFAULT_CAMPUS_LAT,
+    campusLng: DEFAULT_CAMPUS_LNG,
+    allowedRadius: DEFAULT_ALLOWED_RADIUS
+  });
+  const {
+    coords,
+    error: gpsError,
+    loading: gpsLoading,
+    simulationMode,
+    switchMode,
+    refreshLocation
+  } = useGeolocation('real', gpsConfig);
+
+  const gpsStatus = useMemo(() => checkGpsInRange(coords, gpsConfig), [coords, gpsConfig]);
+  const coordsRef = useRef(coords);
+  const gpsStatusRef = useRef(gpsStatus);
+  useEffect(() => { coordsRef.current = coords; }, [coords]);
+  useEffect(() => { gpsStatusRef.current = gpsStatus; }, [gpsStatus]);
+
+  useEffect(() => {
+    teacherService
+      .getGpsConfig()
+      .then((res) => {
+        const cfg = res?.success ? res.data : res?.data?.success ? res.data.data : null;
+        if (cfg) setGpsConfig(cfg);
+      })
+      .catch(() => {});
+  }, []);
 
   // Camera & Face AI State
   const [isCameraActive, setIsCameraActive] = useState(false);
@@ -431,6 +471,17 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
       }
     }
 
+    // 1.5. Kiểm tra GPS Geofence trước khi tự động gửi nhận diện Face AI
+    const curGps = gpsStatusRef.current;
+    if (!curGps?.isWithinRange) {
+      setAutoStatusText(
+        curGps?.distanceMeters != null
+          ? `⚠️ Ngoài phạm vi GPS (${curGps.distanceMeters}m > ${curGps.allowedRadius}m)`
+          : '⚠️ Đang chờ định vị GPS hợp lệ...'
+      );
+      return;
+    }
+
     // 2. Tự động nhận diện ngay lập tức khi phát hiện khuôn mặt ổn định (chỉ cần 2 frame)
     stableFaceCountRef.current += 1;
     if (
@@ -654,9 +705,17 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
       }
     }
 
+    const curCoords = coordsRef.current;
+    const curGps = gpsStatusRef.current;
+    if (!curGps?.isWithinRange || curCoords?.latitude == null || curCoords?.longitude == null) {
+      setErrorMsg(curGps?.message || 'Chưa xác định được tọa độ GPS hợp lệ trong phạm vi giảng đường.');
+      isExecutingAutoRef.current = false;
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMsg('');
-    setAutoStatusText('Đang tự động đối soát nhận diện khuôn mặt AI...');
+    setAutoStatusText('Đang tự động đối soát nhận diện khuôn mặt AI + GPS...');
 
     try {
       // 1. Chụp snapshot chất lượng cao từ video gốc
@@ -673,6 +732,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
       const formData = new FormData();
       formData.append('frame', blob, `${curTab}_${Date.now()}.jpg`);
       formData.append('action_type', curAction);
+      formData.append('latitude', String(curCoords.latitude));
+      formData.append('longitude', String(curCoords.longitude));
 
       if (curTab === 'teacher') {
         // Giờ 1: Giảng viên điểm danh
@@ -931,6 +992,89 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
         <div className="p-4 sm:p-5 flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* CỘT TRÁI: KHUNG CAMERA AI (Lg: 7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-3">
+            {/* Thanh trạng thái Geofence GPS bắt buộc */}
+            <div
+              className={`rounded-2xl border px-3.5 py-2.5 flex flex-col gap-2 text-xs ${
+                gpsStatus.isWithinRange
+                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50/80 border-rose-200 text-rose-900'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Navigation
+                    size={15}
+                    className={`shrink-0 ${gpsStatus.isWithinRange ? 'text-emerald-600' : 'text-rose-600'}`}
+                  />
+                  <span className="font-bold truncate">
+                    {gpsLoading
+                      ? 'Đang lấy tọa độ GPS thiết bị...'
+                      : gpsStatus.isWithinRange
+                      ? `GPS Hợp lệ (${gpsStatus.distanceMeters}m ≤ ${gpsConfig.allowedRadius}m)`
+                      : gpsStatus.distanceMeters != null
+                      ? `GPS Ngoài phạm vi (${gpsStatus.distanceMeters}m > ${gpsConfig.allowedRadius}m)`
+                      : 'Chưa lấy được GPS hợp lệ'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('real')}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      simulationMode === 'real'
+                        ? 'bg-[#1B4498] text-white'
+                        : 'bg-white/80 text-slate-600 hover:bg-white border border-slate-200'
+                    }`}
+                  >
+                    GPS Thật
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('campus')}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      simulationMode === 'campus'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-white/80 text-slate-600 hover:bg-white border border-slate-200'
+                    }`}
+                    title="Mô phỏng đứng tại tọa độ Admin đã cấu hình"
+                  >
+                    Tại trường (Demo)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('remote')}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      simulationMode === 'remote'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-white/80 text-slate-600 hover:bg-white border border-slate-200'
+                    }`}
+                  >
+                    Ngoài trường
+                  </button>
+                  <button
+                    type="button"
+                    onClick={refreshLocation}
+                    className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-600 border border-slate-200 cursor-pointer"
+                    title="Định vị lại GPS"
+                  >
+                    <RefreshCw size={12} className={gpsLoading ? 'animate-spin' : ''} />
+                  </button>
+                </div>
+              </div>
+              {gpsError && simulationMode === 'real' && (
+                <p className="text-[11px] text-rose-700">{gpsError}</p>
+              )}
+              {!gpsError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80">
+                  <span className="truncate">Tâm: {gpsConfig.campusName || 'Khuôn viên đào tạo'}</span>
+                  <span className="font-mono">
+                    {coords ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` : '---'}
+                  </span>
+                </div>
+              )}
+            </div>
+
             {/* Viewport Camera & HUD */}
             <div className="relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border-2 border-slate-800 shadow-inner group">
               <video
@@ -1037,11 +1181,13 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 disabled={
                   !isCameraActive ||
                   isSubmitting ||
+                  !gpsStatus.isWithinRange ||
                   (activeTab === 'teacher' && !isTeacherFaceRegistered) ||
                   (activeTab === 'student' && selectedStudent && !isSelectedStudentFaceRegistered)
                 }
                 onClick={executeRecognition}
                 className={`flex-1 min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  !gpsStatus.isWithinRange ||
                   (activeTab === 'teacher' && !isTeacherFaceRegistered) ||
                   (activeTab === 'student' && selectedStudent && !isSelectedStudentFaceRegistered)
                     ? 'bg-slate-400 cursor-not-allowed shadow-none'
@@ -1053,7 +1199,12 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 {isSubmitting ? (
                   <>
                     <Loader2 size={16} className="animate-spin shrink-0" />
-                    <span>Đang tự động đối soát dữ liệu AI...</span>
+                    <span>Đang tự động đối soát dữ liệu AI + GPS...</span>
+                  </>
+                ) : !gpsStatus.isWithinRange ? (
+                  <>
+                    <MapPin size={16} className="shrink-0" />
+                    <span>Khóa điểm danh: Ngoài phạm vi GPS cho phép</span>
                   </>
                 ) : (
                   <>
@@ -1128,6 +1279,14 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                       {((successResult.data?.similarityScore || 0.95) * 100).toFixed(1)}%
                     </span>
                   </div>
+                  {successResult.data?.distanceMeters != null && (
+                    <div className="flex justify-between gap-1">
+                      <span className="text-slate-500">Khoảng cách GPS:</span>
+                      <span className="font-bold text-emerald-700 font-mono">
+                        {successResult.data.distanceMeters}m (≤ {successResult.data.allowedRadius || gpsConfig.allowedRadius}m)
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-1">
                     <span className="text-slate-500">Thời gian:</span>
                     <span className="font-mono text-slate-800">
@@ -1186,15 +1345,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                         <span>Chưa có dữ liệu khuôn mặt trong cơ sở dữ liệu</span>
                       </div>
                       <p className="text-rose-700 text-[11px] leading-relaxed">
-                        Tài khoản của bạn chưa được lưu mẫu vector khuôn mặt <b>(FACE AI: Chưa quét)</b>. Vui lòng hoàn thành đăng ký khuôn mặt trước khi điểm danh xác nhận vào giờ.
+                        Tài khoản của bạn chưa được lưu mẫu vector khuôn mặt <b>(FACE AI: Chưa quét)</b>. Việc đăng ký dữ liệu khuôn mặt chỉ do <b>Quản trị viên (Admin / Phòng Đào tạo)</b> thực hiện — vui lòng liên hệ Quản trị viên để kích hoạt trước khi điểm danh vào giờ.
                       </p>
-                      <a
-                        href="/teacher/register-face"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4498] hover:text-[#153578] underline pt-0.5"
-                      >
-                        <span>Đến trang Đăng ký khuôn mặt</span>
-                        <ArrowRight size={13} />
-                      </a>
                     </div>
                   )}
 

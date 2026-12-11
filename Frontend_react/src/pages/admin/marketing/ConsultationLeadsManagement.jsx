@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import Notification from '../../../components/common/Notification';
+import toast from '../../../utils/notify';
 import {
   Users,
   Search,
@@ -136,7 +138,7 @@ export default function ConsultationLeadsManagement() {
       fetchLeads();
     } catch (err) {
       console.error('Lỗi khi cập nhật lead:', err);
-      alert('Không thể cập nhật lead. Vui lòng thử lại!');
+      toast.error('Không thể cập nhật lead. Vui lòng thử lại!');
     } finally {
       setSaving(false);
     }
@@ -208,21 +210,11 @@ export default function ConsultationLeadsManagement() {
       </div>
 
       {notice && (
-        <div
-          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
-            notice.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-          }`}
-        >
-          <span className="inline-flex items-center gap-2">
-            {notice.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-            {notice.text}
-          </span>
-          <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <Notification
+          type={notice.type}
+          message={notice.text}
+          onClose={() => setNotice(null)}
+        />
       )}
 
       {/* Filter and Search Bar */}

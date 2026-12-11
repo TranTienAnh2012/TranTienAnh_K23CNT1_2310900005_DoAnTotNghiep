@@ -12,13 +12,14 @@ import {
   UserCheck,
   Calendar,
   Shield,
-  Building2
+  Building2,
+  LogOut
 } from 'lucide-react';
 
 export default function UniversityHeader() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [schoolsDropdownOpen, setSchoolsDropdownOpen] = useState(false);
@@ -94,10 +95,10 @@ export default function UniversityHeader() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const studentPortalLink = user?.role === 'student' ? '/student' : '/login/student';
-  const teacherPortalLink = user?.role === 'teacher' ? '/teacher' : '/login/teacher';
-  const facultyPortalLink = user?.role === 'faculty_manager' ? '/faculty' : '/login/faculty';
-  const adminPortalLink = user?.role === 'admin' ? '/admin' : '/login/admin';
+  const studentPortalLink = isAuthenticated && user?.role === 'student' ? '/student' : '/login/student';
+  const teacherPortalLink = isAuthenticated && user?.role === 'teacher' ? '/teacher' : '/login/teacher';
+  const facultyPortalLink = isAuthenticated && user?.role === 'faculty_manager' ? '/faculty' : '/login/faculty';
+  const adminPortalLink = isAuthenticated && user?.role === 'admin' ? '/admin' : '/login/admin';
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -232,6 +233,28 @@ export default function UniversityHeader() {
                     <span className="text-[9px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-bold">Online</span>
                   </div>
 
+                  {isAuthenticated && user && (
+                    <div className="mx-1 mb-1.5 px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-slate-500 font-semibold">Đang đăng nhập</div>
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {user.profile?.ho_ten || user.username}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudentDropdownOpen(false);
+                          logout();
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        <LogOut className="w-3 h-3" />
+                        Đăng xuất
+                      </button>
+                    </div>
+                  )}
+
                   {/* 1. Cổng Sinh viên */}
                   <Link
                     to={studentPortalLink}
@@ -326,9 +349,9 @@ export default function UniversityHeader() {
       </div>
 
       {/* =====================================================================
-          TIER 2: MAIN HEADER NAVIGATION BAR (Placeholder h-20 chống giật)
+          TIER 2: MAIN HEADER NAVIGATION BAR (Placeholder h-16 sm:h-20 chống giật)
       ===================================================================== */}
-      <div className="h-20 w-full">
+      <div className="h-16 sm:h-20 w-full">
         <div
           className={`w-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             isScrolled
@@ -337,35 +360,35 @@ export default function UniversityHeader() {
           }`}
         >
           <div
-            className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 relative z-30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              isScrolled ? 'h-14 py-1' : 'h-20'
+            className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-4 lg:gap-6 relative z-30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isScrolled ? 'h-14 py-1' : 'h-16 sm:h-20'
             }`}
           >
 
-            {/* Brand Logo (dùng ảnh local /logo-smartedu2.png đồng nhất, gọn gàng trên mobile 375px) */}
+            {/* Brand Logo (dùng ảnh local /logo-smartedu2.png đồng nhất, gọn gàng trên mobile 360-375px) */}
             <Link
               to="/"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Trang chủ SmartEdu Đại học Nguyễn Trãi"
-              className="flex items-center gap-2 sm:gap-3 group shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex items-center gap-1.5 sm:gap-3 group min-w-0 shrink rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <img
                 src="/logo-smartedu2.png"
                 alt="Logo SmartEdu Đại học Nguyễn Trãi"
                 className={`object-contain shrink-0 rounded transition-all duration-300 group-hover:scale-105 bg-white p-0.5 ${
-                  isScrolled ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9 sm:h-11 sm:w-11'
+                  isScrolled ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-8 w-8 sm:h-11 sm:w-11'
                 }`}
               />
               <div className="flex flex-col leading-tight shrink-0">
                 <span
-                  className={`text-base sm:text-xl font-extrabold tracking-tight transition-colors duration-300 ${
+                  className={`text-[15px] sm:text-xl font-extrabold tracking-tight transition-colors duration-300 ${
                     isScrolled ? 'text-white' : 'text-[#0b192e]'
                   }`}
                 >
                   Smart<span className="text-[#E85A2A]">Edu</span>
                 </span>
                 <span
-                  className={`text-[9px] font-bold tracking-widest uppercase transition-colors duration-300 hidden min-[400px]:block ${
+                  className={`text-[9px] font-bold tracking-widest uppercase transition-colors duration-300 hidden min-[420px]:block ${
                     isScrolled ? 'text-blue-200/80' : 'text-slate-500'
                   }`}
                 >
@@ -452,14 +475,14 @@ export default function UniversityHeader() {
               </div>
             </nav>
 
-            {/* Right Action buttons (Tối ưu gọn cho 375px để không bao giờ tràn ngang) */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Right Action buttons (Gọn gàng, không bị cắt nút menu ở màn 360px-375px) */}
+            <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
               {/* Search Trigger */}
               <button
                 type="button"
                 onClick={() => setSearchModalOpen(true)}
                 aria-label="Mở hộp tìm kiếm thông tin"
-                className={`w-11 h-11 inline-flex items-center justify-center transition-colors rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                className={`w-9 h-9 sm:w-11 sm:h-11 inline-flex items-center justify-center transition-colors rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
                   isScrolled
                     ? 'text-white/90 hover:text-white hover:bg-white/10 focus-visible:ring-white/80'
                     : 'text-slate-600 hover:text-[#1B4498] hover:bg-blue-50 focus-visible:ring-blue-500'
@@ -472,28 +495,26 @@ export default function UniversityHeader() {
               {/* Cổng Tuyển sinh CTA button — Điểm nhấn cam tinh tế duy nhất trên Header (#C84316 đạt WCAG AA >= 4.6:1) */}
               <Link
                 to="/tuyensinh"
-                className={`human-interactive inline-flex items-center justify-center gap-1 min-h-[44px] rounded-full bg-[#C84316] hover:bg-[#B03912] text-white text-xs font-bold shadow-sm transition-all duration-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#C84316] ${
-                  isScrolled ? 'px-3.5 sm:px-4' : 'px-3.5 sm:px-4'
-                }`}
+                className="human-interactive inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 rounded-full bg-[#C84316] hover:bg-[#B03912] text-white text-[11px] sm:text-xs font-bold shadow-sm transition-all duration-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#C84316]"
               >
                 <span className="sm:hidden">Tuyển sinh</span>
                 <span className="hidden sm:inline">Cổng Tuyển sinh 2026</span>
                 <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
 
-              {/* Mobile Menu Button (>= 44px touch target) */}
+              {/* Mobile Menu Button */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-expanded={mobileMenuOpen}
                 aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
-                className={`lg:hidden w-11 h-11 inline-flex items-center justify-center rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                className={`lg:hidden w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   isScrolled
                     ? 'text-white hover:bg-white/10 focus-visible:ring-white/80'
                     : 'text-slate-700 hover:text-[#1B4498] hover:bg-blue-50 focus-visible:ring-blue-500'
                 }`}
               >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
               </button>
             </div>
 

@@ -2,20 +2,28 @@ import { initializeApp } from 'firebase/app';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 
 // Cấu hình Firebase Client từ biến môi trường Vite (.env)
+const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || '';
+const isFirebaseConfigured = Boolean(
+  rawApiKey &&
+  !rawApiKey.includes('Placeholder') &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+  import.meta.env.VITE_FIREBASE_APP_ID
+);
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDemoSmartEduKeyPlaceholder',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'smartedu-ntu.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'smartedu-ntu',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'smartedu-ntu.appspot.com',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '123456789012',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:123456789012:web:abcdef123456'
+  apiKey: rawApiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || ''
 };
 
 let app = null;
 let messaging = null;
 
 try {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && isFirebaseConfigured) {
     app = initializeApp(firebaseConfig);
     // Chỉ khởi tạo messaging nếu trình duyệt hỗ trợ Service Worker và Push
     if ('serviceWorker' in navigator && 'PushManager' in window) {

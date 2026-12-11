@@ -1,6 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { teacherService } from '../../services/teacherService';
 import * as XLSX from 'xlsx';
+import {
+  toLocalYmd,
+  formatYmdVi,
+  formatSemesterOptionLabel,
+  findActiveSemester,
+  computeWeekOffsetForDate,
+  getSemesterTimeMeta
+} from '../../utils/semesterUtils';
 import { 
   Calendar, 
   Clock, 
@@ -33,6 +41,9 @@ import TeacherFaceAttendanceModal from './TeacherFaceAttendanceModal';
 export default function TeachingSchedule() {
   const navigate = useNavigate();
   const [schedule, setSchedule] = useState([]);
+  const [semesters, setSemesters] = useState([]);
+  const [selectedSemesterId, setSelectedSemesterId] = useState('all');
+  const initializedSemesterRef = useRef(false);
   const [faculty, setFaculty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,16 +82,28 @@ export default function TeachingSchedule() {
     return () => clearInterval(timer);
   }, []);
 
-  // Tải lịch dạy của giảng viên
-  const loadSchedule = async (isManual = false) => {
+  // Tải lịch dạy của giảng viên (có lọc theo Học kỳ)
+  const loadSchedule = async (isManual = false, semesterOverride = null) => {
     if (isManual) setRefreshing(true);
     else setLoading(true);
 
     try {
-      const res = await teacherService.getMySchedule();
+      const targetSemId = semesterOverride !== null ? semesterOverride : selectedSemesterId;
+      const params = targetSemId && targetSemId !== 'all' ? { hoc_ky_id: targetSemId } : {};
+      const res = await teacherService.getMySchedule(params);
       if (res.success) {
         setSchedule(res.data || []);
         if (res.faculty) setFaculty(res.faculty);
+        if (res.semesters) {
+          setSemesters(res.semesters);
+          if (!initializedSemesterRef.current && res.semesters.length > 0) {
+            initializedSemesterRef.current = true;
+            const activeSem = findActiveSemester(res.semesters);
+            if (activeSem && String(activeSem.id) !== String(targetSemId)) {
+              setSelectedSemesterId(String(activeSem.id));
+            }
+          }
+        }
       }
     } catch (err) {
       console.warn('Lỗi nạp lịch dạy:', err.message);
@@ -91,14 +114,36 @@ export default function TeachingSchedule() {
   };
 
   useEffect(() => {
-    loadSchedule();
+    loadSchedule(false, selectedSemesterId);
 
     const autoRefresh = setInterval(() => {
-      loadSchedule(true);
+      loadSchedule(true, selectedSemesterId);
     }, 30000);
 
     return () => clearInterval(autoRefresh);
-  }, []);
+  }, [selectedSemesterId]);
+
+  const selectedSemesterObj = useMemo(() => {
+    if (!selectedSemesterId || selectedSemesterId === 'all') return null;
+    return semesters.find((s) => String(s.id) === String(selectedSemesterId)) || null;
+  }, [semesters, selectedSemesterId]);
+
+  const handleSemesterChange = (newSemesterId) => {
+    setSelectedSemesterId(newSemesterId);
+    setSelectedSubjectFilter('all');
+    if (newSemesterId === 'all') {
+      setWeekOffset(0);
+      return;
+    }
+    const targetSem = semesters.find((s) => String(s.id) === String(newSemesterId));
+    if (!targetSem) return;
+    const meta = getSemesterTimeMeta(targetSem);
+    if (meta.isCurrentByDate) {
+      setWeekOffset(0);
+    } else if (meta.start) {
+      setWeekOffset(computeWeekOffsetForDate(meta.start));
+    }
+  };
 
   // Helper chuẩn hóa ngày YYYY-MM-DD an toàn theo giờ địa phương (tránh lệch timezone UTC)
   const formatLocalDateStr = (dateInput) => {
@@ -153,14 +198,40 @@ export default function TeachingSchedule() {
     return { startHour, startMin, endHour, endMin, timeRange };
   };
 
-  // Helper tính trạng thái Realtime của buổi học (chuẩn logic thời gian thực & mở trước 15p)
-  const getSessionStatus = (ngayHoc, caHocStr, trangThaiDiemDanh) => {
+  // Helper trích thời gian GV đã nhận diện mở lớp / kết thúc ca từ ghi_chu JSON
+  const parseTeacherCheckinInfo = (ghiChuRaw) => {
+    if (!ghiChuRaw) return null;
+    try {
+      const obj = typeof ghiChuRaw === 'string' ? JSON.parse(ghiChuRaw) : ghiChuRaw;
+      const ta = obj?.teacher_attendance;
+      if (!ta) return null;
+      const fmt = (iso) => {
+        if (!iso) return null;
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return null;
+        return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      };
+      return {
+        checkinTime: fmt(ta.checkin_at),
+        checkoutTime: fmt(ta.checkout_at),
+        hasCheckedIn: Boolean(ta.checkin_at),
+        hasCheckedOut: Boolean(ta.checkout_at)
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  // Helper tính trạng thái Realtime của buổi học (phân biệt rõ: Chờ GV mở lớp vs Đã mở lớp vs Đã kết thúc)
+  const getSessionStatus = (ngayHoc, caHocStr, trangThaiDiemDanh, ghiChuRaw = null) => {
+    const teacherCheck = parseTeacherCheckinInfo(ghiChuRaw);
     if (!ngayHoc) {
       return {
         status: 'PAST',
         label: 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Không có thông tin ngày học'
       };
     }
@@ -178,9 +249,10 @@ export default function TeachingSchedule() {
     if (sessionDateStr < todayStr) {
       return {
         status: 'PAST',
-        label: 'Đã hết giờ',
+        label: trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' ? 'Đã kết thúc' : 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Đã qua ngày học'
       };
     }
@@ -192,30 +264,36 @@ export default function TeachingSchedule() {
         label: 'Chưa mở',
         badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Chưa đến ngày học'
       };
     }
 
     // 3. Nếu là ngày HÔM NAY (sessionDateStr === todayStr)
     // 3.1. Nếu ca này đã được xác nhận kết thúc điểm danh
-    if (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh') {
+    if (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' || teacherCheck?.hasCheckedOut) {
       return {
-        status: 'PAST',
-        label: 'Đã kết thúc',
-        badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
+        status: 'COMPLETED',
+        label: '✓ Đã kết thúc',
+        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200',
         canCheckIn: false,
+        isOpened: false,
+        checkinTime: teacherCheck?.checkinTime,
+        checkoutTime: teacherCheck?.checkoutTime,
         reason: 'Đã hoàn tất điểm danh ca học'
       };
     }
 
-    // 3.2. Nếu ca này đang được giáo viên chủ động mở điểm danh
-    if (trangThaiDiemDanh === 'DangDiemDanh') {
+    // 3.2. Nếu ca này ĐÃ ĐƯỢC GIẢNG VIÊN NHẬN DIỆN MỞ LỚP (DangDiemDanh)
+    if (trangThaiDiemDanh === 'DangDiemDanh' || teacherCheck?.hasCheckedIn) {
       return {
-        status: 'LIVE',
-        label: 'Đang diễn ra',
-        badgeClass: 'bg-rose-50 text-rose-600 font-bold border border-rose-300 animate-pulse',
+        status: 'OPENED',
+        label: teacherCheck?.checkinTime ? `✓ Đã mở lớp (${teacherCheck.checkinTime})` : '✓ Đã mở lớp • Đang điểm danh',
+        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300',
         canCheckIn: true,
-        reason: 'Đang mở điểm danh'
+        isOpened: true,
+        checkinTime: teacherCheck?.checkinTime,
+        reason: 'Giảng viên đã xác thực Face AI mở lớp — đang mở cổng điểm danh cho sinh viên'
       };
     }
 
@@ -226,18 +304,20 @@ export default function TeachingSchedule() {
         label: 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Đã quá thời gian ca học'
       };
     }
 
-    // 3.4. Đang trong khung giờ ca học (startTotalMin <= now <= endTotalMin)
+    // 3.4. Đang trong khung giờ ca học (startTotalMin <= now <= endTotalMin) nhưng GV CHƯA mở lớp
     if (nowTotalMin >= startTotalMin && nowTotalMin <= endTotalMin) {
       return {
         status: 'LIVE',
-        label: 'Đang diễn ra',
+        label: 'Chờ GV mở lớp',
         badgeClass: 'bg-rose-50 text-rose-600 font-bold border border-rose-300 animate-pulse',
         canCheckIn: true,
-        reason: 'Trong khung giờ ca học'
+        isOpened: false,
+        reason: 'Trong khung giờ ca học — cần GV xác thực Face AI để mở lớp'
       };
     }
 
@@ -247,8 +327,9 @@ export default function TeachingSchedule() {
       return {
         status: 'READY_TO_CHECKIN',
         label: `Mở vào giờ (Vào ca sau ${minLeft}p)`,
-        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300 animate-pulse',
+        badgeClass: 'bg-sky-50 text-sky-700 font-bold border border-sky-300',
         canCheckIn: true,
+        isOpened: false,
         reason: 'Mở trước ca 15 phút'
       };
     }
@@ -264,6 +345,7 @@ export default function TeachingSchedule() {
       label: `Chưa mở (Mở trước 15p)`,
       badgeClass: 'bg-amber-50 text-amber-700 font-semibold border border-amber-200',
       canCheckIn: false,
+      isOpened: false,
       reason: `Chưa đến giờ mở (còn khoảng ${timeToOpenStr})`
     };
   };
@@ -507,20 +589,31 @@ export default function TeachingSchedule() {
     });
   }, [schedule, selectedSubjectFilter]);
 
-  // Xử lý mở nhanh Camera Điểm Danh Ngay / Xác nhận vào giờ Face AI
-  const handleOpenAttendanceCamera = () => {
-    // 1. Tìm xem có ca học nào ĐANG ĐƯỢC PHÉP VÀO GIỜ / ĐIỂM DANH không (hôm nay, trước 15p hoặc LIVE)
-    const activeSession = schedule.find(s => {
-      const st = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh);
+  // Xác định ca học đang hoạt động hiện tại (để đồng bộ nhãn nút CTA trên Header)
+  const activeHeaderSession = useMemo(() => {
+    return schedule.find((s) => {
+      const st = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh, s.ghi_chu);
       return st.canCheckIn;
-    });
+    }) || null;
+  }, [schedule, currentTime]);
 
-    if (activeSession) {
-      setFaceModalSession(activeSession);
+  const activeHeaderStatus = activeHeaderSession
+    ? getSessionStatus(
+        activeHeaderSession.ngay_hoc,
+        activeHeaderSession.ca_hoc,
+        activeHeaderSession.trang_thai_diem_danh,
+        activeHeaderSession.ghi_chu
+      )
+    : null;
+
+  // Xử lý mở nhanh Camera Điểm Danh Ngay / Quản lý ca đã mở
+  const handleOpenAttendanceCamera = () => {
+    if (activeHeaderSession) {
+      setFaceModalSession(activeHeaderSession);
       return;
     }
 
-    // 2. Nếu không có ca nào đang mở lúc này, mở popup chọn ca
+    // Nếu không có ca nào đang mở lúc này, mở popup chọn ca
     setShowQuickAttendanceModal(true);
   };
 
@@ -545,8 +638,22 @@ export default function TeachingSchedule() {
           </p>
         </div>
 
-        {/* Cụm hành động bên phải: Segmented Controls + Nút Mở Camera Điểm Danh Ngay */}
+        {/* Cụm hành động bên phải: Chọn Học kỳ + Segmented Controls + Nút Mở Camera Điểm Danh Ngay */}
         <div className="flex items-center flex-wrap gap-2.5 sm:gap-3">
+          {semesters.length > 0 && (
+            <select
+              value={selectedSemesterId}
+              onChange={(e) => handleSemesterChange(e.target.value)}
+              className="px-3 py-2 min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            >
+              <option value="all">Tất cả học kỳ</option>
+              {semesters.map((hk) => (
+                <option key={hk.id} value={hk.id}>
+                  {formatSemesterOptionLabel(hk)}
+                </option>
+              ))}
+            </select>
+          )}
           {/* Nhóm switch tab: Tất cả | Lưới Giờ | Thẻ Danh Sách */}
           <div className="flex flex-wrap items-center p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto">
             <button
@@ -586,14 +693,27 @@ export default function TeachingSchedule() {
             </button>
           </div>
 
-          {/* Nút bấm nổi bật: Mở Camera Điểm Danh Ngay */}
+          {/* Nút bấm nổi bật: Mở lớp / Quản lý ca đã mở */}
           <button
             type="button"
             onClick={handleOpenAttendanceCamera}
-            className="flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#153578] active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-[#1B4498]/20 transition-all cursor-pointer"
+            className={`flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl active:scale-95 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeHeaderStatus?.status === 'OPENED'
+                ? 'bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20'
+                : 'bg-[#1B4498] hover:bg-[#153578] shadow-md shadow-[#1B4498]/20'
+            }`}
           >
-            <Play size={15} className="fill-white shrink-0" />
-            <span>Mở Camera Điểm Danh Ngay</span>
+            {activeHeaderStatus?.status === 'OPENED' ? (
+              <>
+                <CheckCircle2 size={15} className="shrink-0" />
+                <span>Đã mở lớp • Quản lý &amp; Check-out</span>
+              </>
+            ) : (
+              <>
+                <Play size={15} className="fill-white shrink-0" />
+                <span>Mở Camera Điểm Danh Ngay</span>
+              </>
+            )}
           </button>
 
           {/* Nút Refresh Realtime */}
@@ -723,7 +843,7 @@ export default function TeachingSchedule() {
                               </div>
                             ) : (
                               cellSessions.map((s) => {
-                                const rt = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh);
+                                const rt = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh, s.ghi_chu);
                                 return (
                                   <div
                                     key={s.id}
@@ -756,18 +876,22 @@ export default function TeachingSchedule() {
                                     <div className="mt-1 pt-1 border-t border-[#86efac]/50 flex items-center justify-between gap-1">
                                       <span
                                         className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                                          rt.status === 'LIVE' || s.trang_thai_diem_danh === 'DangDiemDanh'
-                                            ? 'bg-rose-500 text-white animate-pulse'
-                                            : s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
-                                              ? 'bg-emerald-600 text-white'
-                                              : 'bg-slate-200/90 text-slate-700'
+                                          rt.status === 'OPENED'
+                                            ? 'bg-emerald-600 text-white'
+                                            : rt.status === 'LIVE'
+                                              ? 'bg-rose-500 text-white animate-pulse'
+                                              : s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
+                                                ? 'bg-teal-700 text-white'
+                                                : 'bg-slate-200/90 text-slate-700'
                                         }`}
                                       >
                                         {s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
-                                          ? 'Đã điểm danh'
-                                          : rt.status === 'LIVE' || s.trang_thai_diem_danh === 'DangDiemDanh'
-                                            ? 'Đang diễn ra'
-                                            : 'Chưa điểm danh'}
+                                          ? '✓ Đã kết thúc'
+                                          : rt.status === 'OPENED'
+                                            ? '✓ Đã mở lớp'
+                                            : rt.status === 'LIVE'
+                                              ? 'Chờ mở lớp'
+                                              : 'Chưa điểm danh'}
                                       </span>
 
                                       <span className="text-[9px] font-bold text-[#047857] flex items-center gap-0.5 shrink-0">
@@ -828,7 +952,7 @@ export default function TeachingSchedule() {
               const sessionDate = item.ngay_hoc ? parseLocalDate(item.ngay_hoc) : new Date();
               const dayName = getVietnameseDayOfWeek(sessionDate);
               const { timeRange } = parseSessionTime(item.ca_hoc);
-              const rt = getSessionStatus(item.ngay_hoc, item.ca_hoc, item.trang_thai_diem_danh);
+              const rt = getSessionStatus(item.ngay_hoc, item.ca_hoc, item.trang_thai_diem_danh, item.ghi_chu);
 
               return (
                 <div
@@ -879,14 +1003,25 @@ export default function TeachingSchedule() {
                           type="button"
                           onClick={() => setFaceModalSession(item)}
                           className={`flex-1 min-h-[40px] py-2.5 px-3 rounded-xl text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer ${
-                            rt.status === 'LIVE' || item.trang_thai_diem_danh === 'DangDiemDanh'
-                              ? 'bg-gradient-to-r from-rose-600 via-pink-600 to-rose-700 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/30 animate-pulse'
-                              : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 shadow-emerald-600/25 active:scale-95'
+                            rt.status === 'OPENED'
+                              ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
+                              : rt.status === 'LIVE'
+                                ? 'bg-gradient-to-r from-rose-600 via-pink-600 to-rose-700 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/30 animate-pulse'
+                                : 'bg-gradient-to-r from-[#1B4498] to-blue-700 hover:from-[#153578] hover:to-blue-800 shadow-blue-600/25 active:scale-95'
                           }`}
-                          title="Xác nhận vào giờ & Điểm danh Face AI"
+                          title={rt.status === 'OPENED' ? 'GV đã mở lớp — Mở bảng điểm danh SV / Kết thúc ca' : 'Xác nhận vào giờ & Điểm danh Face AI'}
                         >
-                          <ScanFace size={15} className="shrink-0" />
-                          <span>Xác nhận vào giờ</span>
+                          {rt.status === 'OPENED' ? (
+                            <>
+                              <CheckCircle2 size={15} className="shrink-0" />
+                              <span>Đã mở lớp • Quản lý / Check-out</span>
+                            </>
+                          ) : (
+                            <>
+                              <ScanFace size={15} className="shrink-0" />
+                              <span>Xác nhận vào giờ</span>
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"
@@ -924,7 +1059,7 @@ export default function TeachingSchedule() {
         const faceCount = attendees.filter(a => a.has_face_registered).length;
 
         const { timeRange } = parseSessionTime(sessionInfo.ca_hoc);
-        const rt = getSessionStatus(sessionInfo.ngay_hoc, sessionInfo.ca_hoc, sessionInfo.trang_thai_diem_danh);
+        const rt = getSessionStatus(sessionInfo.ngay_hoc, sessionInfo.ca_hoc, sessionInfo.trang_thai_diem_danh, sessionInfo.ghi_chu);
         const dayName = getVietnameseDayOfWeek(sessionInfo.ngay_hoc);
         const dateFormatted = sessionInfo.ngay_hoc 
           ? `${dayName}, ${formatLocalDateStr(sessionInfo.ngay_hoc).split('-').reverse().join('/')}` 
@@ -964,14 +1099,25 @@ export default function TeachingSchedule() {
                         type="button"
                         onClick={() => setFaceModalSession(sessionInfo)}
                         className={`px-3 py-1.5 rounded-xl text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer ${
-                          rt.status === 'LIVE'
-                            ? 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 animate-pulse'
-                            : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-800 active:scale-95'
+                          rt.status === 'OPENED'
+                            ? 'bg-emerald-600 hover:bg-emerald-700'
+                            : rt.status === 'LIVE'
+                              ? 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 animate-pulse'
+                              : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-800 active:scale-95'
                         }`}
-                        title="Xác nhận vào giờ & Điểm danh Face AI"
+                        title={rt.status === 'OPENED' ? 'GV đã mở lớp — Quản lý điểm danh & Kết thúc ca' : 'Xác nhận vào giờ & Điểm danh Face AI'}
                       >
-                        <ScanFace size={14} className="shrink-0" />
-                        <span>Xác nhận vào giờ</span>
+                        {rt.status === 'OPENED' ? (
+                          <>
+                            <CheckCircle2 size={14} className="shrink-0" />
+                            <span>Đã mở lớp • Quản lý / Check-out</span>
+                          </>
+                        ) : (
+                          <>
+                            <ScanFace size={14} className="shrink-0" />
+                            <span>Xác nhận vào giờ</span>
+                          </>
+                        )}
                       </button>
                     )}
                     <button

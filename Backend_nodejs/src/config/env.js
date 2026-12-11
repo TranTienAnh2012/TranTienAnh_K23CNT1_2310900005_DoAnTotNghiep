@@ -15,12 +15,16 @@ module.exports = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT, 10) || 5000,
 
-  // Database MySQL
+  // Database MySQL (Dữ liệu nghiệp vụ chính: Sinh viên, Giảng viên, Lịch học, Điểm, Học phí...)
   DB_HOST: process.env.DB_HOST || 'localhost',
   DB_PORT: parseInt(process.env.DB_PORT, 10) || 3309,
   DB_USER: process.env.DB_USER || 'root',
   DB_PASSWORD: process.env.DB_PASSWORD || '',
   DB_NAME: process.env.DB_NAME || 'smart_edu_db',
+
+  // Database MongoDB (Cơ sở dữ liệu thứ 2 chuyên lưu trữ tài liệu RAG, chunks và lịch sử hội thoại AI)
+  MONGO_URI: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/smart_edu_rag',
+  MONGO_DB_NAME: process.env.MONGO_DB_NAME || 'smart_edu_rag',
 
   // JWT
   JWT_SECRET: process.env.JWT_SECRET || 'smartedu_secret_key_2026',

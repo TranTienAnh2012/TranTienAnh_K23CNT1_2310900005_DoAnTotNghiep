@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { adminService } from '../../../services/adminService';
+import { facultyService } from '../../../services/facultyService';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
@@ -19,9 +20,13 @@ import {
 export default function SubjectManagement() {
   const [subjects, setSubjects] = useState([]);
   const [faculties, setFaculties] = useState([]);
+  const [curriculums, setCurriculums] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
   const [selectedFaculty, setSelectedFaculty] = useState('all');
+  const [selectedCurriculum, setSelectedCurriculum] = useState('all');
+  const [selectedPlanSemester, setSelectedPlanSemester] = useState('all');
+  const [selectedPlanType, setSelectedPlanType] = useState('all');
 
   // Modal thêm môn
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -41,9 +46,10 @@ export default function SubjectManagement() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [sRes, fRes] = await Promise.all([
+      const [sRes, fRes, ctdtRes] = await Promise.all([
         adminService.getSubjects(),
-        adminService.getFaculties()
+        adminService.getFaculties(),
+        facultyService.getCurriculums().catch(() => ({ success: false }))
       ]);
       if (sRes.success) setSubjects(sRes.data);
       if (fRes.success) {
@@ -51,6 +57,10 @@ export default function SubjectManagement() {
         if (fRes.data.length > 0 && !form.khoa_id) {
           setForm((prev) => ({ ...prev, khoa_id: fRes.data[0].id }));
         }
+      }
+      const ctdtPayload = ctdtRes?.data || ctdtRes;
+      if (Array.isArray(ctdtPayload?.curriculums)) {
+        setCurriculums(ctdtPayload.curriculums);
       }
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
@@ -84,9 +94,39 @@ export default function SubjectManagement() {
     }
   };
 
-  const displaySubjects = selectedFaculty === 'all'
-    ? subjects
-    : subjects.filter((s) => String(s.khoa_id) === String(selectedFaculty));
+  const filteredCurriculums = useMemo(() => {
+    if (selectedFaculty === 'all') return curriculums;
+    return curriculums.filter((c) => String(c.khoa_id) === String(selectedFaculty));
+  }, [curriculums, selectedFaculty]);
+
+  const displaySubjects = useMemo(() => {
+    return subjects.filter((s) => {
+      if (selectedFaculty !== 'all' && String(s.khoa_id) !== String(selectedFaculty)) return false;
+      const plans = Array.isArray(s.curriculum_plans) ? s.curriculum_plans : [];
+      if (selectedCurriculum === 'unassigned') {
+        if (plans.length > 0) return false;
+      } else if (selectedCurriculum !== 'all') {
+        if (!plans.some((p) => String(p.ctdt_id) === String(selectedCurriculum))) return false;
+      }
+      if (selectedPlanSemester !== 'all') {
+        const matchSem = plans.some(
+          (p) =>
+            (selectedCurriculum === 'all' || selectedCurriculum === 'unassigned' || String(p.ctdt_id) === String(selectedCurriculum)) &&
+            String(p.hoc_ky_goi_y) === String(selectedPlanSemester)
+        );
+        if (!matchSem) return false;
+      }
+      if (selectedPlanType !== 'all') {
+        const matchType = plans.some(
+          (p) =>
+            (selectedCurriculum === 'all' || selectedCurriculum === 'unassigned' || String(p.ctdt_id) === String(selectedCurriculum)) &&
+            p.loai_hoc_phan === selectedPlanType
+        );
+        if (!matchType) return false;
+      }
+      return true;
+    });
+  }, [subjects, selectedFaculty, selectedCurriculum, selectedPlanSemester, selectedPlanType]);
 
   const columns = [
     {
@@ -165,6 +205,55 @@ export default function SubjectManagement() {
           {row.ten_khoa || 'Chưa gán'}
         </span>
       )
+    },
+    {
+      header: 'Kế hoạch CTĐT',
+      accessor: 'ma_ctdt',
+      render: (row) => {
+        const plans = Array.isArray(row.curriculum_plans) ? row.curriculum_plans : [];
+        const activePlan =
+          selectedCurriculum !== 'all' && selectedCurriculum !== 'unassigned'
+            ? plans.find((p) => String(p.ctdt_id) === String(selectedCurriculum)) || plans[0]
+            : plans[0];
+        if (!activePlan) {
+          return <span className="text-[11px] text-slate-400 italic">Chưa gắn CTĐT</span>;
+        }
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-200 font-mono text-[11px] font-bold">
+                {activePlan.ma_ctdt}
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">
+                Kỳ {activePlan.hoc_ky_goi_y}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                  activePlan.loai_hoc_phan === 'TuChon'
+                    ? 'bg-amber-50 text-amber-700'
+                    : 'bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {activePlan.loai_hoc_phan === 'TuChon'
+                  ? `Tự chọn${activePlan.nhom_tu_chon ? ` (N${activePlan.nhom_tu_chon})` : ''}`
+                  : 'Bắt buộc'}
+              </span>
+              {row.khong_tinh_tbc && (
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                  K.tính TBC
+                </span>
+              )}
+              {Number(row.total_lhp_opened) > 0 && (
+                <span className="text-[10px] font-bold text-[#1B4498]">
+                  • {row.total_lhp_opened} LHP
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      }
     },
     {
       header: 'Trạng thái',
@@ -419,18 +508,63 @@ export default function SubjectManagement() {
           </button>
         }
         filters={
-          <select
-            value={selectedFaculty}
-            onChange={(e) => setSelectedFaculty(e.target.value)}
-            className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[180px]"
-          >
-            <option value="all">Tất cả các khoa ({subjects.length})</option>
-            {faculties.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.ten_khoa}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
+            <select
+              value={selectedFaculty}
+              onChange={(e) => {
+                setSelectedFaculty(e.target.value);
+                setSelectedCurriculum('all');
+              }}
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-base sm:text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer truncate"
+            >
+              <option value="all">Tất cả các khoa ({subjects.length})</option>
+              {faculties.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.ten_khoa}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedCurriculum}
+              onChange={(e) => {
+                setSelectedCurriculum(e.target.value);
+                setSelectedPlanSemester('all');
+              }}
+              className="w-full h-9 px-3 rounded-lg border border-blue-200 bg-blue-50/60 text-base sm:text-xs font-semibold text-[#1B4498] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer truncate"
+            >
+              <option value="all">Tất cả Khung CTĐT</option>
+              {filteredCurriculums.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.ma_ctdt} (Khóa {c.khoa_tuyen_sinh})
+                </option>
+              ))}
+              <option value="unassigned">Môn chưa gắn CTĐT</option>
+            </select>
+
+            <select
+              value={selectedPlanSemester}
+              onChange={(e) => setSelectedPlanSemester(e.target.value)}
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-base sm:text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer truncate"
+            >
+              <option value="all">Tất cả Kỳ (CTĐT)</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+                <option key={k} value={k}>
+                  Kỳ {k} (Năm {Math.ceil(k / 2)})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedPlanType}
+              onChange={(e) => setSelectedPlanType(e.target.value)}
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-base sm:text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer truncate"
+            >
+              <option value="all">Mọi loại HP</option>
+              <option value="BatBuoc">Bắt buộc</option>
+              <option value="TuChon">Tự chọn</option>
+            </select>
+          </div>
         }
       />
 

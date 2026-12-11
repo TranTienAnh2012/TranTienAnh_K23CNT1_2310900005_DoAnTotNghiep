@@ -5,6 +5,7 @@ const {
   syncExpiredSchedulesAndExams,
   enrichSessionLifecycle
 } = require('../../services/scheduleLifecycleService');
+const { computeSemesterMeta, normalizeCohortInput } = require('../../utils/semesterHelper');
 
 /**
  * Controller Lịch giảng dạy & Hồ sơ của Giảng viên (Teacher)
@@ -132,21 +133,26 @@ const scheduleController = {
     }
   },
 
-  // Lấy lịch dạy theo tuần/ngày của giảng viên (Bảo mật nghiêm ngặt theo Khoa)
+  // Lấy lịch dạy theo tuần/ngày của giảng viên (Bảo mật nghiêm ngặt theo Khoa + Hỗ trợ lọc theo Học kỳ)
   async getMySchedule(req, res) {
     try {
       await syncExpiredSchedulesAndExams();
       const teacherId = req.user.teacherProfile?.id;
       const khoaId = req.user.teacherProfile?.khoa_id;
+      const { hoc_ky_id } = req.query;
       if (!teacherId) {
         return res.status(400).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
       }
 
-      const query = `
+      let query = `
         SELECT 
           bh.id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.is_active, bh.trang_thai_diem_danh,
           lhp.id AS lop_hoc_phan_id, lhp.ma_lhp, lhp.ten_lhp, lhp.so_luong_toi_da,
           mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
+          hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
+          DATE_FORMAT(hk.ngay_bat_dau, '%Y-%m-%d') AS hoc_ky_ngay_bat_dau,
+          DATE_FORMAT(hk.ngay_ket_thuc, '%Y-%m-%d') AS hoc_ky_ngay_ket_thuc,
+          hk.is_active AS hoc_ky_is_active,
           k.id AS khoa_id, k.ma_khoa, k.ten_khoa,
           gv.ho_ten AS ten_giang_vien, gv.ma_gv,
           (SELECT COUNT(*) FROM dang_ky_hoc_phan dkm WHERE dkm.lop_hoc_phan_id = lhp.id) AS total_enrolled,
@@ -156,14 +162,28 @@ const scheduleController = {
         FROM buoi_hoc bh
         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
+        JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id AND hk.is_deleted = FALSE
         JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id AND gv.is_deleted = FALSE
         JOIN khoa k ON gv.khoa_id = k.id AND k.is_deleted = FALSE
         WHERE lhp.giang_vien_id = ? 
           AND (? IS NULL OR gv.khoa_id = ?)
           AND bh.is_deleted = FALSE
-        ORDER BY bh.ngay_hoc DESC, bh.ca_hoc ASC
       `;
-      const [rows] = await pool.execute(query, [teacherId, khoaId, khoaId]);
+      const params = [teacherId, khoaId, khoaId];
+      if (hoc_ky_id && hoc_ky_id !== 'all') {
+        query += ' AND lhp.hoc_ky_id = ?';
+        params.push(hoc_ky_id);
+      }
+      query += ' ORDER BY bh.ngay_hoc DESC, bh.ca_hoc ASC';
+
+      const [rows] = await pool.execute(query, params);
+
+      const [semestersRaw] = await pool.query(
+        `SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau, ngay_ket_thuc, is_active
+         FROM hoc_ky
+         WHERE is_deleted = FALSE
+         ORDER BY is_active DESC, ngay_bat_dau DESC, id DESC`
+      );
 
       // Lấy thông tin khoa hiện tại của giảng viên
       let facultyInfo = null;
@@ -179,7 +199,8 @@ const scheduleController = {
       return res.status(200).json({ 
         success: true, 
         data: rows.map((row) => enrichSessionLifecycle(row, now)),
-        faculty: facultyInfo
+        faculty: facultyInfo,
+        semesters: semestersRaw.map((hk) => computeSemesterMeta(hk, now))
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -199,7 +220,7 @@ const scheduleController = {
         });
       }
 
-      const { lop_id, search } = req.query;
+      const { lop_id, cohort, search } = req.query;
 
       let query = `
         SELECT 
@@ -215,6 +236,11 @@ const scheduleController = {
         WHERE k.id = ? AND sv.is_deleted = FALSE
       `;
       const params = [khoaId];
+
+      if (cohort && cohort !== 'all') {
+        query += ' AND l.khoa_hoc = ?';
+        params.push(normalizeCohortInput(cohort));
+      }
 
       if (lop_id) {
         query += ' AND l.id = ?';

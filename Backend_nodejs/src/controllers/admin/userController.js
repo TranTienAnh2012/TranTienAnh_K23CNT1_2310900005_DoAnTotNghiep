@@ -670,7 +670,7 @@ const userController = {
           sv.id, sv.user_id, sv.ma_sv, sv.ho_ten, sv.ngay_sinh, sv.gioi_tinh, sv.email, 
           sv.lop_id, sv.avatar_url, sv.face_embedding, sv.face_updated_at, sv.is_active,
           (sv.face_embedding IS NOT NULL) AS has_face_registered,
-          l.ten_lop, l.ma_lop, l.khoa_id, k.ten_khoa, k.ma_khoa, u.username
+          l.ten_lop, l.ma_lop, l.khoa_hoc, l.khoa_id, k.ten_khoa, k.ma_khoa, u.username
         FROM sinh_vien sv
         LEFT JOIN users u ON sv.user_id = u.id AND u.is_deleted = FALSE
         LEFT JOIN lop l ON sv.lop_id = l.id
@@ -939,7 +939,7 @@ const userController = {
           noiDung: 'Khuôn mặt của bạn đã được kiểm duyệt và tích hợp thành công. Bạn đã có thể sử dụng tính năng Điểm danh AI & Check-in phòng thi.',
           loaiThongBao: 'FACE_VERIFICATION',
           mucDoUuTien: 'URGENT',
-          duongDanDieuHuong: '/student/face-registration',
+          duongDanDieuHuong: '/student/checkin',
           duLieuPhu: { status: 'APPROVED', studentId: id }
         });
       } catch (errNoti) {
@@ -975,11 +975,11 @@ const userController = {
       if (students.length > 0 && students[0].user_id) {
         try {
           fcmService.sendToStudents([id], {
-            tieuDe: '⚠️ Yêu cầu cập nhật lại khuôn mặt Face AI',
-            noiDung: `Hồ sơ sinh trắc học của sinh viên ${students[0].ho_ten} (${students[0].ma_sv}) cần được chụp lại. Vui lòng vào trang Xác minh Face AI để cập nhật ảnh mẫu mới.`,
+            tieuDe: '⚠️ Hồ sơ khuôn mặt Face AI cần được cấp lại',
+            noiDung: `Hồ sơ sinh trắc học của sinh viên ${students[0].ho_ten} (${students[0].ma_sv}) đã được đặt lại. Vui lòng liên hệ Quản trị viên / Phòng Đào tạo để chụp và đăng ký lại khuôn mặt mẫu.`,
             loaiThongBao: 'FACE_VERIFICATION',
             mucDoUuTien: 'URGENT',
-            duongDanDieuHuong: '/student/face-registration',
+            duongDanDieuHuong: '/student',
             duLieuPhu: { status: 'RESET', studentId: id }
           });
         } catch (e) {

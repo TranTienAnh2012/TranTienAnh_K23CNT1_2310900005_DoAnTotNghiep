@@ -335,40 +335,37 @@ export default function NotificationBell() {
         </div>
       )}
 
-      {/* Pop-up Toast nổi khi có thông báo mới (Foreground Toast) */}
+      {/* Pop-up Toast nổi khi có thông báo mới (White Pill / Floating Card chuẩn SmartEdu) */}
       {activeToast && (
-        <div 
+        <div
           onClick={() => {
             setSelectedNoti(activeToast);
             dismissToast();
           }}
-          className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-50 sm:max-w-sm bg-white rounded-2xl shadow-2xl border border-blue-200 p-4 animate-fade-in flex items-start gap-3 cursor-pointer hover:border-blue-400 transition-all"
+          className="fixed top-5 right-5 z-[99990] w-[calc(100vw-28px)] max-w-sm bg-white rounded-3xl shadow-[0_12px_32px_-6px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] border border-slate-200/95 px-4 py-3 animate-fade-in flex items-center gap-3 cursor-pointer hover:border-blue-300 transition-all"
         >
-          <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#144893] border border-blue-100 flex items-center justify-center shrink-0">
-            <Bell size={18} className="animate-bounce" />
+          <div className="w-9 h-9 rounded-full bg-[#1B4498] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Bell size={16} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-blue-600 uppercase">Thông báo mới</span>
+            <div className="flex items-center justify-between gap-2">
+              <h5 className="text-xs font-bold text-slate-900 truncate">
+                {activeToast.tieu_de}
+              </h5>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   dismissToast();
                 }}
-                className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                aria-label="Đóng thông báo"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-full hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             </div>
-            <h5 className="text-xs font-bold text-slate-900 mt-0.5 line-clamp-1">
-              {activeToast.tieu_de}
-            </h5>
-            <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5">
+            <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
               {activeToast.noi_dung}
             </p>
-            <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#144893]">
-              Bấm để xem chi tiết đầy đủ ➔
-            </div>
           </div>
         </div>
       )}

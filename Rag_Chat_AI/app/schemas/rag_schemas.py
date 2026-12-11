@@ -22,6 +22,7 @@ class CitationItem(BaseModel):
     title: str
     category: str
     access_scope: str
+    source_type: str = "upload"
     section_heading: str
     snippet: str
     vector_id: str
@@ -64,6 +65,7 @@ class IngestResponse(BaseModel):
     title: str
     chunk_count: int
     char_count: int
+    extracted_text: Optional[str] = None
     chunks: List[ChunkOutput] = Field(default_factory=list)
 
 
@@ -88,3 +90,15 @@ class SearchPreviewRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000)
     allowed_scopes: List[str] = Field(default_factory=lambda: ["public"])
     top_k: int = Field(default=5, ge=1, le=15)
+
+
+class RuntimeConfigRequest(BaseModel):
+    default_provider: Optional[str] = None
+    groq_model: Optional[str] = None
+    gemini_model: Optional[str] = None
+    gemini_fallback_model: Optional[str] = None
+    openai_model: Optional[str] = None
+    max_output_tokens: Optional[int] = Field(default=None, ge=128, le=2048)
+    cache_ttl_seconds: Optional[int] = Field(default=None, ge=0, le=3600)
+    cohere_max_per_min: Optional[int] = Field(default=None, ge=0, le=60)
+    cohere_max_per_day: Optional[int] = Field(default=None, ge=0, le=1000)

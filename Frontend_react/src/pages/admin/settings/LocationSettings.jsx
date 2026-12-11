@@ -17,16 +17,44 @@ import {
   Loader2,
   Sparkles,
   Compass,
-  Radio
+  Radio,
+  Plus,
+  Pencil,
+  Trash2,
+  X
 } from 'lucide-react';
+
+const EMPTY_LOCATION_MODAL = {
+  id: null,
+  campusName: '',
+  address: '',
+  latitude: 21.028511,
+  longitude: 105.854444,
+  allowedRadius: 150,
+  note: '',
+  activate: true
+};
 
 export default function LocationSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [autoSaveOnLocate, setAutoSaveOnLocate] = useState(true);
   const [copied, setCopied] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [savedMeta, setSavedMeta] = useState({ updatedAt: null, source: 'database', activeLocationId: null });
+
+  // Danh sách nhiều địa điểm GPS đã lưu trong MySQL (dia_diem_gps)
+  const [savedLocations, setSavedLocations] = useState([]);
+  const [activatingId, setActivatingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  // Modal Thêm / Sửa địa điểm
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [modalSaving, setModalSaving] = useState(false);
+  const [modalLocating, setModalLocating] = useState(false);
+  const [modalForm, setModalForm] = useState(EMPTY_LOCATION_MODAL);
 
   const [form, setForm] = useState({
     campusName: 'Trường Đại học Nguyễn Trãi - Cơ sở chính',
@@ -37,22 +65,42 @@ export default function LocationSettings() {
     note: 'Khuôn viên toàn bộ giảng đường, phòng máy thực hành và khu vực thi'
   });
 
-  // Tải cấu hình hiện tại từ backend
+  const applyServerLocation = (d, locationsList = null) => {
+    if (d) {
+      setForm({
+        campusName: d.campusName || 'Trường Đại học Nguyễn Trãi - Cơ sở chính',
+        address: d.address || 'Số 28A Lê Trọng Tấn, Phường La Khê, Quận Hà Đông, TP. Hà Nội',
+        latitude: parseFloat(d.campusLat ?? d.latitude ?? 21.028511),
+        longitude: parseFloat(d.campusLng ?? d.longitude ?? 105.854444),
+        allowedRadius: parseFloat(d.allowedRadius ?? 150),
+        note: d.note ?? ''
+      });
+      setSavedMeta((prev) => ({
+        updatedAt: d.updatedAt || prev.updatedAt || null,
+        source: d.source || 'database',
+        activeLocationId: d.activeLocationId ?? d.id ?? prev.activeLocationId
+      }));
+    }
+    if (Array.isArray(locationsList)) {
+      setSavedLocations(locationsList);
+      const activeLoc = locationsList.find((l) => l.isActive);
+      if (activeLoc) {
+        setSavedMeta((prev) => ({ ...prev, activeLocationId: activeLoc.id }));
+      }
+    }
+  };
+
+  // Tải cấu hình hiện tại & danh sách địa điểm từ backend (MySQL)
   const fetchLocationSettings = async () => {
     try {
       setLoading(true);
       setErrorMsg('');
       const res = await adminService.getLocationSettings();
-      if (res?.data?.success && res.data.data) {
-        const d = res.data.data;
-        setForm({
-          campusName: d.campusName || 'Trường Đại học Nguyễn Trãi - Cơ sở chính',
-          address: d.address || 'Số 28A Lê Trọng Tấn, Phường La Khê, Quận Hà Đông, TP. Hà Nội',
-          latitude: parseFloat(d.campusLat ?? d.latitude ?? 21.028511),
-          longitude: parseFloat(d.campusLng ?? d.longitude ?? 105.854444),
-          allowedRadius: parseFloat(d.allowedRadius ?? 150),
-          note: d.note || ''
-        });
+      const payload = res?.success !== undefined ? res : res?.data;
+      if (payload?.success && payload?.data) {
+        applyServerLocation(payload.data, payload.locations);
+      } else {
+        throw new Error(payload?.message || 'Không đọc được dữ liệu cấu hình vị trí từ máy chủ.');
       }
     } catch (err) {
       console.warn('Lỗi tải cấu hình vị trí:', err.message);
@@ -66,7 +114,36 @@ export default function LocationSettings() {
     fetchLocationSettings();
   }, []);
 
-  // Lấy vị trí GPS hiện tại của Admin
+  // Hàm gọi API lưu cấu hình vào MySQL (dùng chung cho Lưu thủ công & Tự động lưu sau định vị)
+  const persistLocationToDb = async (nextForm, customSuccessMsg = '') => {
+    setSaving(true);
+    setErrorMsg('');
+    try {
+      const res = await adminService.updateLocationSettings({
+        campusName: nextForm.campusName,
+        address: nextForm.address,
+        latitude: nextForm.latitude,
+        longitude: nextForm.longitude,
+        allowedRadius: nextForm.allowedRadius,
+        note: nextForm.note,
+        activeLocationId: savedMeta.activeLocationId
+      });
+      const payload = res?.success !== undefined ? res : res?.data;
+      if (payload?.success) {
+        applyServerLocation(payload.data, payload.locations);
+        setSuccessMsg(customSuccessMsg || payload.message || 'Đã lưu vị trí giảng đường vào cơ sở dữ liệu!');
+        return true;
+      }
+      throw new Error(payload?.message || 'Không thể lưu cài đặt.');
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi lưu cấu hình vị trí.');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Lấy vị trí GPS hiện tại của Admin (có tùy chọn tự động lưu ngay vào DB)
   const handleGetCurrentLocation = () => {
     if (!navigator.geolocation) {
       setErrorMsg('Trình duyệt của bạn không hỗ trợ Geolocation.');
@@ -74,16 +151,28 @@ export default function LocationSettings() {
     }
     setLocating(true);
     setErrorMsg('');
+    setSuccessMsg('');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setForm((prev) => ({
-          ...prev,
-          latitude: parseFloat(pos.coords.latitude.toFixed(6)),
-          longitude: parseFloat(pos.coords.longitude.toFixed(6))
-        }));
+      async (pos) => {
+        const nextLat = parseFloat(pos.coords.latitude.toFixed(6));
+        const nextLng = parseFloat(pos.coords.longitude.toFixed(6));
+        const nextForm = {
+          ...form,
+          latitude: nextLat,
+          longitude: nextLng
+        };
+        setForm(nextForm);
         setLocating(false);
-        setSuccessMsg(`Đã lấy tọa độ vị trí hiện tại của bạn thành công (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`);
-        setTimeout(() => setSuccessMsg(''), 4000);
+
+        if (autoSaveOnLocate) {
+          await persistLocationToDb(
+            nextForm,
+            `Đã định vị và TỰ ĐỘNG LƯU tọa độ mới (${nextLat}, ${nextLng}) vào CSDL! Không bị reset khi thoát phiên.`
+          );
+        } else {
+          setSuccessMsg(`Đã lấy tọa độ hiện tại (${nextLat}, ${nextLng}). Nhấn "Lưu Thay Đổi Vị Trí" để lưu vào CSDL.`);
+          setTimeout(() => setSuccessMsg(''), 5000);
+        }
       },
       (err) => {
         setLocating(false);
@@ -93,19 +182,165 @@ export default function LocationSettings() {
     );
   };
 
-  // Áp dụng Preset mẫu
-  const handleApplyPreset = (preset) => {
-    setForm((prev) => ({
-      ...prev,
-      campusName: preset.campusName,
-      address: preset.address,
-      latitude: preset.latitude,
-      longitude: preset.longitude,
-      allowedRadius: preset.allowedRadius,
-      note: preset.note
-    }));
-    setSuccessMsg(`Đã áp dụng mẫu: "${preset.campusName}"`);
-    setTimeout(() => setSuccessMsg(''), 3000);
+  // Chuyển sang áp dụng ngay 1 địa điểm đã lưu trong MySQL (1-click)
+  const handleActivateLocation = async (loc) => {
+    if (activatingId || loc.isActive) return;
+    setActivatingId(loc.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await adminService.activateSavedLocation(loc.id);
+      const payload = res?.success !== undefined ? res : res?.data;
+      if (payload?.success) {
+        applyServerLocation(payload.data, payload.locations);
+        setSuccessMsg(payload.message || `Đã chuyển sang áp dụng địa điểm "${loc.campusName}"!`);
+      } else {
+        throw new Error(payload?.message || 'Không thể chuyển địa điểm.');
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi áp dụng địa điểm GPS.');
+    } finally {
+      setActivatingId(null);
+    }
+  };
+
+  // Mở modal thêm địa điểm mới (có thể lấy sẵn tọa độ từ form chính)
+  const openCreateLocationModal = (fromCurrentForm = false) => {
+    setErrorMsg('');
+    setModalForm(
+      fromCurrentForm
+        ? {
+            id: null,
+            campusName: form.campusName ? `${form.campusName} (Mới)` : '',
+            address: form.address || '',
+            latitude: form.latitude,
+            longitude: form.longitude,
+            allowedRadius: form.allowedRadius,
+            note: form.note || '',
+            activate: true
+          }
+        : {
+            ...EMPTY_LOCATION_MODAL,
+            latitude: form.latitude,
+            longitude: form.longitude
+          }
+    );
+    setLocationModalOpen(true);
+  };
+
+  // Mở modal sửa một địa điểm đã lưu
+  const openEditLocationModal = (loc) => {
+    setErrorMsg('');
+    setModalForm({
+      id: loc.id,
+      campusName: loc.campusName || '',
+      address: loc.address || '',
+      latitude: parseFloat(loc.campusLat ?? loc.latitude ?? 21.028511),
+      longitude: parseFloat(loc.campusLng ?? loc.longitude ?? 105.854444),
+      allowedRadius: parseFloat(loc.allowedRadius ?? 150),
+      note: loc.note || '',
+      activate: Boolean(loc.isActive)
+    });
+    setLocationModalOpen(true);
+  };
+
+  // Định vị GPS ngay trong Modal Thêm/Sửa địa điểm
+  const handleLocateForModal = () => {
+    if (!navigator.geolocation) {
+      setErrorMsg('Trình duyệt không hỗ trợ Geolocation.');
+      return;
+    }
+    setModalLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setModalForm((prev) => ({
+          ...prev,
+          latitude: parseFloat(pos.coords.latitude.toFixed(6)),
+          longitude: parseFloat(pos.coords.longitude.toFixed(6))
+        }));
+        setModalLocating(false);
+      },
+      (err) => {
+        setModalLocating(false);
+        setErrorMsg('Không thể lấy GPS: ' + (err.message || 'Bị từ chối quyền vị trí.'));
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  // Submit tạo mới / cập nhật địa điểm từ Modal
+  const handleSaveLocationModal = async (e) => {
+    e.preventDefault();
+    if (!modalForm.campusName.trim()) {
+      setErrorMsg('Vui lòng nhập tên khuôn viên / địa điểm GPS.');
+      return;
+    }
+    setModalSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const body = {
+        campusName: modalForm.campusName.trim(),
+        address: modalForm.address.trim(),
+        latitude: parseFloat(modalForm.latitude),
+        longitude: parseFloat(modalForm.longitude),
+        allowedRadius: parseFloat(modalForm.allowedRadius),
+        note: modalForm.note,
+        activate: Boolean(modalForm.activate)
+      };
+
+      const res = modalForm.id
+        ? await adminService.updateSavedLocation(modalForm.id, body)
+        : await adminService.createSavedLocation(body);
+
+      const payload = res?.success !== undefined ? res : res?.data;
+      if (payload?.success) {
+        if (payload.data?.isActive || body.activate) {
+          applyServerLocation(payload.data, payload.locations);
+        } else if (Array.isArray(payload.locations)) {
+          setSavedLocations(payload.locations);
+        }
+        setSuccessMsg(payload.message || 'Lưu địa điểm GPS thành công!');
+        setLocationModalOpen(false);
+      } else {
+        throw new Error(payload?.message || 'Không thể lưu địa điểm.');
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi lưu địa điểm GPS.');
+    } finally {
+      setModalSaving(false);
+    }
+  };
+
+  // Xóa một địa điểm đã lưu
+  const handleDeleteLocation = async (loc) => {
+    if (savedLocations.length <= 1) {
+      setErrorMsg('Hệ thống cần giữ lại ít nhất 1 địa điểm GPS.');
+      return;
+    }
+    if (!window.confirm(`Xóa địa điểm "${loc.campusName}" khỏi danh sách?`)) return;
+
+    setDeletingId(loc.id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await adminService.deleteSavedLocation(loc.id);
+      const payload = res?.success !== undefined ? res : res?.data;
+      if (payload?.success) {
+        if (payload.data?.activeLocation) {
+          applyServerLocation(payload.data.activeLocation, payload.locations);
+        } else if (Array.isArray(payload.locations)) {
+          setSavedLocations(payload.locations);
+        }
+        setSuccessMsg(payload.message || `Đã xóa địa điểm "${loc.campusName}"!`);
+      } else {
+        throw new Error(payload?.message || 'Không thể xóa địa điểm.');
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi xóa địa điểm GPS.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   // Copy tọa độ
@@ -115,62 +350,12 @@ export default function LocationSettings() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Lưu cấu hình
+  // Lưu cấu hình thủ công (cập nhật địa điểm đang áp dụng)
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true);
-    setErrorMsg('');
     setSuccessMsg('');
-
-    try {
-      const res = await adminService.updateLocationSettings({
-        campusName: form.campusName,
-        address: form.address,
-        latitude: form.latitude,
-        longitude: form.longitude,
-        allowedRadius: form.allowedRadius,
-        note: form.note
-      });
-
-      if (res?.data?.success) {
-        setSuccessMsg(res.data.message || 'Cập nhật vị trí giảng đường thành công!');
-        fetchLocationSettings();
-      } else {
-        throw new Error(res?.data?.message || 'Không thể lưu cài đặt.');
-      }
-    } catch (err) {
-      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi lưu cấu hình vị trí.');
-    } finally {
-      setSaving(false);
-    }
+    await persistLocationToDb(form);
   };
-
-  const presets = [
-    {
-      campusName: 'Trường Đại học Nguyễn Trãi (Cơ sở chính)',
-      address: 'Số 28A Lê Trọng Tấn, Phường La Khê, Quận Hà Đông, TP. Hà Nội',
-      latitude: 21.028511,
-      longitude: 105.854444,
-      allowedRadius: 150,
-      note: 'Khuôn viên chính áp dụng cho toàn bộ giảng đường và phòng thi'
-    },
-    {
-      campusName: 'Khu Công Nghệ Cao / Trung Tâm Thực Hành',
-      address: 'Khu Công Nghệ Cao Hòa Lạc, Thạch Thất, TP. Hà Nội',
-      latitude: 21.012500,
-      longitude: 105.528400,
-      allowedRadius: 250,
-      note: 'Áp dụng cho các đợt thực tập đồ án và kiến tập doanh nghiệp'
-    },
-    {
-      campusName: 'Hội Trường Lớn & Sân Vận Động',
-      address: 'Khu phức hợp thể thao & sự kiện sinh viên',
-      latitude: 21.029100,
-      longitude: 105.855200,
-      allowedRadius: 100,
-      note: 'Áp dụng cho các sự kiện khai giảng, bế giảng và đại hội sinh viên'
-    }
-  ];
 
   if (loading) {
     return (
@@ -322,28 +507,48 @@ export default function LocationSettings() {
               </div>
             </div>
 
-            {/* Nút Lấy Vị trí GPS hiện tại */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleGetCurrentLocation}
-                disabled={locating}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
-                title="Sử dụng cảm biến GPS của thiết bị hiện tại để tự động điền tọa độ"
-              >
-                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5 text-sky-600" />}
-                <span>{locating ? 'Đang định vị GPS...' : 'Lấy Tọa Độ Hiện Tại Của Tôi'}</span>
-              </button>
+            {/* Nút Lấy Vị trí GPS hiện tại + Tùy chọn Tự động lưu */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleGetCurrentLocation}
+                  disabled={locating || saving}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  title="Sử dụng cảm biến GPS của thiết bị hiện tại để tự động điền và lưu tọa độ"
+                >
+                  {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5 text-sky-600" />}
+                  <span>
+                    {locating
+                      ? 'Đang định vị GPS...'
+                      : autoSaveOnLocate
+                        ? 'Định Vị & Tự Động Lưu Ngay'
+                        : 'Lấy Tọa Độ Hiện Tại Của Tôi'}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleCopyCoords}
-                className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                title="Sao chép cặp tọa độ"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Đã chép' : 'Chép tọa độ'}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCopyCoords}
+                  className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  title="Sao chép cặp tọa độ"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Đã chép' : 'Chép tọa độ'}</span>
+                </button>
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoSaveOnLocate}
+                  onChange={(e) => setAutoSaveOnLocate(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span>
+                  Tự động lưu vị trí vào cơ sở dữ liệu MySQL ngay khi định vị (giữ nguyên khi thoát phiên / khởi động lại server)
+                </span>
+              </label>
             </div>
 
             {/* Bán kính cho phép điểm danh */}
@@ -394,7 +599,18 @@ export default function LocationSettings() {
             </div>
 
             {/* Action Submit */}
-            <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => openCreateLocationModal(true)}
+                disabled={saving}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                title="Lưu các thông số đang nhập thành một địa điểm mới trong danh sách"
+              >
+                <Plus className="w-4 h-4 text-[#1B4498]" />
+                <span>Lưu Thành Địa Điểm Mới</span>
+              </button>
+
               <button
                 type="submit"
                 disabled={saving}
@@ -406,34 +622,119 @@ export default function LocationSettings() {
             </div>
           </form>
 
-          {/* Hộp Chọn Nhanh Mẫu Vị Trí (Presets) */}
-          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
-            <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              Chọn Nhanh Mẫu Khuôn Viên / Giảng Đường:
-            </h3>
+          {/* Danh sách Nhiều Địa Điểm GPS Đã Lưu (Chuyển đổi linh hoạt 1-click) */}
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  Chọn Nhanh & Quản Lý Nhiều Địa Điểm ({savedLocations.length}):
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Tạo sẵn nhiều cơ sở / phòng thi / khu thực hành và chuyển đổi áp dụng ngay chỉ với 1 lần nhấn
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCreateLocationModal(false)}
+                className="px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm Địa Điểm</span>
+              </button>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {presets.map((p, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => handleApplyPreset(p)}
-                  className="p-3 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-slate-50 hover:bg-emerald-50/50 transition-all cursor-pointer flex flex-col justify-between gap-2 group"
-                >
-                  <div className="space-y-1">
-                    <strong className="text-xs text-slate-800 group-hover:text-emerald-700 block font-bold leading-tight">
-                      {p.campusName}
-                    </strong>
-                    <p className="text-[10px] text-slate-500 line-clamp-2 leading-relaxed">
-                      {p.address}
-                    </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {savedLocations.map((loc) => {
+                const isActive = Boolean(loc.isActive);
+                const isBusy = activatingId === loc.id || deletingId === loc.id;
+                return (
+                  <div
+                    key={loc.id}
+                    className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${
+                      isActive
+                        ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 shadow-sm'
+                        : 'border-slate-200 hover:border-[#1B4498]/50 bg-slate-50/80 hover:bg-white'
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <strong
+                          className={`text-xs block font-bold leading-snug ${
+                            isActive ? 'text-emerald-900' : 'text-slate-800'
+                          }`}
+                        >
+                          {loc.campusName}
+                        </strong>
+                        {isActive && (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-600 text-white shrink-0 whitespace-nowrap">
+                            ĐANG DÙNG
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                        {loc.address || 'Chưa nhập địa chỉ'}
+                      </p>
+
+                      <div className="text-[10px] font-mono text-slate-400">
+                        {Number(loc.campusLat ?? loc.latitude).toFixed(5)}, {Number(loc.campusLng ?? loc.longitude).toFixed(5)}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-200/70 text-[10px]">
+                      <span className="font-mono text-emerald-700 font-bold bg-white px-2 py-0.5 rounded-md border border-emerald-200/70">
+                        {loc.allowedRadius}m
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditLocationModal(loc)}
+                          disabled={isBusy}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-[#1B4498] hover:bg-blue-50 transition-colors cursor-pointer"
+                          title="Chỉnh sửa địa điểm này"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLocation(loc)}
+                          disabled={isBusy || savedLocations.length <= 1}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={savedLocations.length <= 1 ? 'Cần giữ ít nhất 1 địa điểm' : 'Xóa địa điểm này'}
+                        >
+                          {deletingId === loc.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+
+                        {!isActive ? (
+                          <button
+                            type="button"
+                            onClick={() => handleActivateLocation(loc)}
+                            disabled={isBusy}
+                            className="px-2.5 py-1 rounded-lg bg-[#1B4498] hover:bg-[#153578] text-white font-bold transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                          >
+                            {activatingId === loc.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <span>Áp dụng ➔</span>
+                            )}
+                          </button>
+                        ) : (
+                          <span className="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold inline-flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            <span>Đang bật</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[10px]">
-                    <span className="font-mono text-emerald-600 font-bold">{p.allowedRadius}m</span>
-                    <span className="text-slate-400 group-hover:text-emerald-600 font-semibold">Chọn mẫu ➔</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -501,6 +802,20 @@ export default function LocationSettings() {
                   ~{(Math.PI * Math.pow(form.allowedRadius, 2) / 10000).toFixed(2)} hecta
                 </span>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-slate-200/70">
+                <span className="text-slate-500">Nguồn lưu trữ:</span>
+                <span className="font-bold text-emerald-700">
+                  {savedMeta.source === 'database' ? 'MySQL (Bền vững qua phiên)' : 'Mặc định .env'}
+                </span>
+              </div>
+              {savedMeta.updatedAt && (
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-slate-500">Cập nhật gần nhất:</span>
+                  <span className="font-mono font-semibold text-slate-700">
+                    {new Date(savedMeta.updatedAt).toLocaleString('vi-VN')}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -510,29 +825,167 @@ export default function LocationSettings() {
               <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/70">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
-              <span>Nguyên Lý Hoạt Động Của Geofence</span>
+              <span>Phạm Vi Áp Dụng Geofence GPS</span>
             </h3>
             <ul className="text-xs text-slate-600 space-y-2.5 leading-relaxed">
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold shrink-0">1.</span>
-                <span>Khi sinh viên mở màn hình điểm danh, thiết bị sẽ tự động gửi tọa độ GPS thực tế.</span>
+                <span><strong className="text-slate-800">Giảng viên mở lớp / kết thúc ca:</strong> Bắt buộc đứng trong bán kính {form.allowedRadius}m khi check-in / check-out khuôn mặt và khi điểm danh hộ sinh viên.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold shrink-0">2.</span>
-                <span>Hệ thống dùng công thức <strong className="text-slate-800">Haversine</strong> để so khớp với tọa độ tâm trên bản đồ bạn đã lưu.</span>
+                <span><strong className="text-slate-800">Sinh viên điểm danh buổi học & phòng thi:</strong> Dùng công thức <strong className="text-slate-800">Haversine</strong> so khớp GPS thực tế; ngoài phạm vi sẽ khóa Face AI.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold shrink-0">3.</span>
-                <span>Nếu sinh viên đứng ngoài bán kính ({form.allowedRadius}m), hệ thống <strong className="text-slate-800">khóa hoàn toàn</strong> Face AI và từ chối ghi nhận.</span>
+                <span><strong className="text-slate-800">Đăng nhập bằng khuôn mặt:</strong> Không yêu cầu GPS, người dùng có thể đăng nhập từ bất kỳ đâu.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold shrink-0">4.</span>
-                <span>Khi bạn nhấn <strong className="text-slate-800">"Lưu Thay Đổi Vị Trí"</strong>, toàn bộ các buổi học và ca thi đang diễn ra sẽ tự động áp dụng ngay lập tức mà không cần khởi động lại server.</span>
+                <span>Cấu hình được lưu bền vững trong bảng MySQL <code className="px-1 py-0.5 bg-slate-100 rounded text-[11px]">cai_dat_he_thong</code> (chỉ dùng <code className="px-1 py-0.5 bg-slate-100 rounded text-[11px]">.env</code> khi khởi tạo lần đầu), tự động đồng bộ ngay lập tức cho toàn bộ buổi học & ca thi.</span>
               </li>
             </ul>
           </div>
         </div>
       </div>
+
+      {/* ── MODAL THÊM / CHỈNH SỬA ĐỊA ĐIỂM GPS ────────────────────────── */}
+      {locationModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#1B4498] text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <MapPin className="w-5 h-5 text-blue-200" />
+                <h3 className="text-sm font-bold">
+                  {modalForm.id ? 'Chỉnh Sửa Địa Điểm GPS' : 'Thêm Địa Điểm GPS Mới'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocationModalOpen(false)}
+                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveLocationModal} className="p-5 space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Tên khuôn viên / Địa điểm *</label>
+                <input
+                  type="text"
+                  required
+                  value={modalForm.campusName}
+                  onChange={(e) => setModalForm({ ...modalForm, campusName: e.target.value })}
+                  placeholder="Ví dụ: Cơ sở 2 - Khu Giảng đường B"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#1B4498]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Địa chỉ chi tiết</label>
+                <input
+                  type="text"
+                  value={modalForm.address}
+                  onChange={(e) => setModalForm({ ...modalForm, address: e.target.value })}
+                  placeholder="Số nhà, đường, quận/huyện, thành phố..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:border-[#1B4498]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Vĩ độ (Latitude) *</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    required
+                    value={modalForm.latitude}
+                    onChange={(e) => setModalForm({ ...modalForm, latitude: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-emerald-700 bg-slate-50"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Kinh độ (Longitude) *</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    required
+                    value={modalForm.longitude}
+                    onChange={(e) => setModalForm({ ...modalForm, longitude: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-emerald-700 bg-slate-50"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLocateForModal}
+                disabled={modalLocating}
+                className="w-full py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {modalLocating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
+                <span>{modalLocating ? 'Đang lấy tọa độ GPS thiết bị...' : 'Lấy Tọa Độ GPS Hiện Tại Của Tôi'}</span>
+              </button>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label className="font-bold text-slate-700">Bán kính cho phép (Radius):</label>
+                  <span className="font-mono font-black text-indigo-600">{modalForm.allowedRadius} mét</span>
+                </div>
+                <input
+                  type="range"
+                  min="20"
+                  max="1000"
+                  step="10"
+                  value={modalForm.allowedRadius}
+                  onChange={(e) => setModalForm({ ...modalForm, allowedRadius: parseInt(e.target.value, 10) || 150 })}
+                  className="w-full accent-[#1B4498] cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Ghi chú</label>
+                <textarea
+                  rows="2"
+                  value={modalForm.note}
+                  onChange={(e) => setModalForm({ ...modalForm, note: e.target.value })}
+                  placeholder="Phạm vi áp dụng (vd: các lớp thực hành, ca thi...)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#1B4498]"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={modalForm.activate}
+                  onChange={(e) => setModalForm({ ...modalForm, activate: e.target.checked })}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span>Kích hoạt áp dụng ngay địa điểm này cho toàn hệ thống</span>
+              </label>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setLocationModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={modalSaving}
+                  className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {modalSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <span>{modalForm.id ? 'Cập Nhật Địa Điểm' : 'Lưu Địa Điểm Mới'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

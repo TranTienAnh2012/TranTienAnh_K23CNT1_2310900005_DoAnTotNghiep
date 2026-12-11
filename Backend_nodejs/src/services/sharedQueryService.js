@@ -52,8 +52,11 @@ const sharedQueryService = {
     const column = isUserId ? 'sv.user_id' : 'sv.id';
     const query = `
       SELECT 
-        sv.id, sv.user_id, sv.ma_sv, sv.ho_ten, sv.ngay_sinh, sv.gioi_tinh, sv.email, 
-        sv.lop_id, sv.avatar_url, sv.face_embedding, sv.face_updated_at, sv.is_active,
+        sv.id, sv.user_id, sv.ma_sv, sv.ho_ten, sv.ngay_sinh, sv.gioi_tinh, sv.email,
+        sv.so_dien_thoai, sv.dia_chi_thuong_tru, sv.que_quan,
+        sv.lop_id, sv.avatar_url, sv.face_embedding, sv.face_updated_at,
+        (sv.face_embedding IS NOT NULL) AS has_face_registered,
+        sv.is_active,
         l.ma_lop, l.ten_lop, l.khoa_hoc,
         k.ma_khoa, k.ten_khoa
       FROM sinh_vien sv
@@ -72,7 +75,8 @@ const sharedQueryService = {
     const column = isUserId ? 'gv.user_id' : 'gv.id';
     const query = `
       SELECT 
-        gv.id, gv.user_id, gv.ma_gv, gv.ho_ten, gv.email, gv.khoa_id, 
+        gv.id, gv.user_id, gv.ma_gv, gv.ho_ten, gv.email, gv.so_dien_thoai,
+        gv.hoc_ham_hoc_vi, gv.chuc_vu, gv.chuyen_mon, gv.khoa_id, 
         gv.avatar_url, gv.face_embedding, gv.face_updated_at,
         (gv.face_embedding IS NOT NULL) AS has_face_registered,
         gv.is_active,
@@ -93,7 +97,10 @@ const sharedQueryService = {
     const query = `
       SELECT 
         qlk.id, qlk.user_id, qlk.ma_can_bo, qlk.ho_ten, qlk.email, qlk.so_dien_thoai,
-        qlk.khoa_id, qlk.chuc_vu, qlk.avatar_url, qlk.is_active,
+        qlk.hoc_ham_hoc_vi, qlk.chuyen_mon, qlk.khoa_id, qlk.chuc_vu, qlk.avatar_url,
+        qlk.face_embedding, qlk.face_updated_at,
+        (qlk.face_embedding IS NOT NULL) AS has_face_registered,
+        qlk.is_active,
         k.ma_khoa, k.ten_khoa
       FROM \`tk_khoa_&_giang_vien\` qlk
       JOIN khoa k ON qlk.khoa_id = k.id AND k.is_deleted = FALSE

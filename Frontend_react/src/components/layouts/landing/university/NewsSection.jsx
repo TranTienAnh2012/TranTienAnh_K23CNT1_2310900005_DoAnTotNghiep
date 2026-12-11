@@ -138,23 +138,35 @@ export default function NewsSection() {
   const secondaryArticles = displayedArticles.slice(1, 4);
 
   return (
-    <section id="news" className="py-12 md:py-20 bg-white">
+    <section id="news" className="py-12 md:py-20 bg-white overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header with Category Tabs (Tối ưu flex-wrap trên mobile 375px không cắt chữ) */}
+        {/* Section Header with Category Tabs (Mobile trượt ngang 1 dòng gọn gàng) */}
         <ScrollReveal animation="fade-up" delay={50}>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between border-b border-slate-200 pb-5 mb-8 md:mb-10 gap-4">
-            <div>
-              <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[#1B4498] mb-1.5">
-                <span className="w-2.5 h-0.5 bg-[#1B4498]" aria-hidden="true"></span>
-                <span>NHỊP SỐNG NGUYỄN TRÃI</span>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between border-b border-slate-200 pb-4 sm:pb-5 mb-6 md:mb-10 gap-3.5 sm:gap-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[#1B4498] mb-1.5">
+                  <span className="w-2.5 h-0.5 bg-[#1B4498]" aria-hidden="true"></span>
+                  <span>NHỊP SỐNG NGUYỄN TRÃI</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  Những câu chuyện đang mở ra
+                </h2>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Những câu chuyện đang mở ra
-              </h2>
+              <Link
+                className="sm:hidden inline-flex items-center min-h-[36px] text-xs font-bold text-[#1B4498] whitespace-nowrap shrink-0"
+                to="/tin-tuc"
+              >
+                Tất cả ↗
+              </Link>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div role="tablist" aria-label="Chuyên mục tin tức" className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              <div
+                role="tablist"
+                aria-label="Chuyên mục tin tức"
+                className="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-xs sm:text-sm"
+              >
                 {NEWS_TABS.map((tab) => {
                   const isActive = activeNewsTab === tab.id;
                   return (
@@ -164,10 +176,10 @@ export default function NewsSection() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveNewsTab(tab.id)}
-                      className={`min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3.5 py-2 rounded-lg transition-all duration-200 cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      className={`shrink-0 min-h-[38px] sm:min-h-[40px] px-3.5 py-2 rounded-full sm:rounded-lg transition-all duration-200 cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         isActive
                           ? 'bg-[#1B4498] text-white shadow-sm'
-                          : 'bg-slate-100/80 text-slate-600 hover:text-[#1B4498] hover:bg-blue-50'
+                          : 'bg-slate-100/90 text-slate-600 hover:text-[#1B4498] hover:bg-blue-50'
                       }`}
                     >
                       {tab.label}
@@ -176,7 +188,7 @@ export default function NewsSection() {
                 })}
               </div>
               <Link
-                className="inline-flex items-center min-h-[40px] text-xs font-semibold text-[#1B4498] hover:text-[#15367A] whitespace-nowrap transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                className="hidden sm:inline-flex items-center min-h-[40px] text-xs font-semibold text-[#1B4498] hover:text-[#15367A] whitespace-nowrap transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
                 to="/tin-tuc"
               >
                 Tất cả tin tức ↗
@@ -230,45 +242,55 @@ export default function NewsSection() {
             </div>
           )}
 
-          {/* Secondary Right List Articles */}
-          <div className="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
-            {secondaryArticles.map((article, idx) => (
-              <article
-                key={article.id}
-                className={`rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition-all duration-200 bg-white ${
-                  idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedArticle(article)}
-                  className="w-full text-left flex flex-col sm:flex-row gap-3.5 sm:gap-4 p-3.5 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+          {/* Secondary Right List Articles: Mobile kéo trượt ngang snap-x, Tablet/Desktop dạng lưới/danh sách */}
+          <div className="lg:col-span-6">
+            <div className="flex md:hidden items-center justify-between mb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Tin tức khác
+              </span>
+              <span className="text-[11px] font-semibold text-[#1B4498]">
+                Lướt ngang →
+              </span>
+            </div>
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-1 md:gap-4">
+              {secondaryArticles.map((article, idx) => (
+                <article
+                  key={article.id}
+                  className={`w-[78vw] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none rounded-2xl md:rounded-xl border border-slate-200/80 md:border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition-all duration-200 bg-white shadow-sm md:shadow-none ${
+                    idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''
+                  }`}
                 >
-                  <div className="w-full sm:w-40 md:w-36 lg:w-44 h-40 sm:h-32 rounded-lg overflow-hidden shrink-0 bg-slate-100">
-                    <img
-                      alt={article.alt}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      src={article.image}
-                    />
-                  </div>
-                  <div className="flex flex-col justify-center min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
-                        {article.categoryLabel}
-                      </span>
-                      <span className="text-[11px] text-slate-400">• {article.date}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedArticle(article)}
+                    className="w-full h-full text-left flex flex-col md:flex-row gap-3 md:gap-4 p-3 md:p-3.5 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+                  >
+                    <div className="w-full md:w-36 lg:w-44 h-36 md:h-32 rounded-xl md:rounded-lg overflow-hidden shrink-0 bg-slate-100">
+                      <img
+                        alt={article.alt}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        src={article.image}
+                      />
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors leading-snug mt-1">
-                      {article.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                      {article.excerpt}
-                    </p>
-                  </div>
-                </button>
-              </article>
-            ))}
+                    <div className="flex flex-col justify-center min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                          {article.categoryLabel}
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] text-slate-400">• {article.date}</span>
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors leading-snug mt-1 line-clamp-2">
+                        {article.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+                        {article.excerpt}
+                      </p>
+                    </div>
+                  </button>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </div>

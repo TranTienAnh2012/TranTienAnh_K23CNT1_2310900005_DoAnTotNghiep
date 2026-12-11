@@ -194,8 +194,8 @@ const fcmService = {
       }
       let [rows] = await pool.query(query, params);
 
-      // Nếu không tìm thấy theo khoa_id, fallback lấy tất cả cán bộ quản lý khoa trong hệ thống
-      if (rows.length === 0) {
+      // Nếu không tìm thấy theo khoa_id và KHÔNG yêu cầu strictFaculty, fallback lấy tất cả cán bộ quản lý khoa
+      if (rows.length === 0 && !data?.strictFaculty) {
         const [fallbackRows] = await pool.query(
           "SELECT id AS user_id FROM users WHERE role = 'faculty_manager' AND is_active = TRUE AND is_deleted = FALSE"
         );
@@ -203,6 +203,9 @@ const fcmService = {
       }
 
       const userIds = rows.map((r) => r.user_id).filter(Boolean);
+      if (userIds.length === 0) {
+        return { success: true, sentCount: 0, pushCount: 0 };
+      }
       return this.sendNotification({
         ...data,
         userIds,

@@ -181,6 +181,7 @@ def run_rag_chat(req: ChatRequest) -> ChatResponse:
             title=item["title"],
             category=item["category"],
             access_scope=item["access_scope"],
+            source_type=item.get("source_type", "upload"),
             section_heading=item["section_heading"],
             snippet=(item["content"][:280] + "...") if len(item["content"]) > 280 else item["content"],
             vector_id=item["vector_id"],

@@ -51,10 +51,10 @@ export default function AdmissionMethodsSection() {
   ];
 
   return (
-    <section className="py-12 md:py-20 bg-slate-50 border-t border-slate-200/70" data-purpose="admission-process" id="xet-tuyen">
+    <section className="py-12 md:py-20 bg-slate-50 border-t border-slate-200/70 overflow-x-clip" data-purpose="admission-process" id="xet-tuyen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal animation="fade-up" delay={50}>
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-3">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-12 gap-3">
             <div>
               <span className="text-[#1B4498] text-xs font-bold uppercase tracking-wider block mb-2">
                 — PHƯƠNG THỨC XÉT TUYỂN 2026
@@ -63,20 +63,30 @@ export default function AdmissionMethodsSection() {
                 4 Phương thức xét tuyển linh hoạt, cơ hội đỗ cao
               </h2>
             </div>
-            <Link
-              className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] hover:text-[#15367A] transition-colors shrink-0"
-              to="/tuyensinh/dang-ky"
-            >
-              <span>Nộp hồ sơ xét tuyển online</span>
-              <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-            </Link>
+            <div className="flex items-center justify-between w-full md:w-auto gap-3">
+              <Link
+                className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#1B4498] hover:text-[#15367A] transition-colors shrink-0"
+                to="/tuyensinh/dang-ky"
+              >
+                <span>Nộp hồ sơ xét tuyển online</span>
+                <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
+              </Link>
+              <span className="md:hidden text-[11px] font-semibold text-[#1B4498]">
+                Lướt ngang →
+              </span>
+            </div>
           </div>
         </ScrollReveal>
 
-        {/* 4 Methods Grid with Stagger */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-12 md:mb-16">
+        {/* 4 Methods: Mobile trượt ngang snap-x, md+/Desktop lưới 2 cột */}
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 md:gap-5 lg:gap-6 mb-10 md:mb-16">
           {methods.map((m, idx) => (
-            <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1}>
+            <ScrollReveal
+              key={idx}
+              animation="fade-up"
+              staggerIndex={idx + 1}
+              className="w-[82vw] max-w-[315px] shrink-0 snap-start md:w-auto md:max-w-none"
+            >
               <div className="human-card p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-[#1B4498] transition-all h-full">
                 <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] border border-blue-100 font-mono font-bold text-xs mb-3">
                   {m.code}
@@ -88,16 +98,28 @@ export default function AdmissionMethodsSection() {
           ))}
         </div>
 
-        {/* 4 Steps Flow */}
+        {/* 4 Steps Flow: Mobile trượt ngang theo trình tự bước 01 -> 04 */}
         <div className="mb-8">
           <ScrollReveal animation="fade-up" delay={80}>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-5 sm:mb-6">Hành trình 4 bước đơn giản để trở thành tân sinh viên NTU</h3>
+            <div className="flex items-end justify-between gap-3 mb-4 sm:mb-6">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                Hành trình 4 bước đơn giản để trở thành tân sinh viên NTU
+              </h3>
+              <span className="sm:hidden text-[11px] font-semibold text-[#1B4498] whitespace-nowrap shrink-0">
+                Lướt ngang →
+              </span>
+            </div>
           </ScrollReveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 lg:gap-6">
             {steps.map((st, idx) => (
-              <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1}>
+              <ScrollReveal
+                key={idx}
+                animation="fade-up"
+                staggerIndex={idx + 1}
+                className="w-[76vw] max-w-[275px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+              >
                 <div className="human-card bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-[#1B4498]/60 transition-all h-full">
-                  <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] border border-blue-100 font-mono font-bold text-xs mb-4">
+                  <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1B4498] border border-blue-100 font-mono font-bold text-xs mb-3.5 sm:mb-4">
                     {st.num}
                   </span>
                   <h4 className="text-base font-bold text-slate-900 mb-2">{st.title}</h4>

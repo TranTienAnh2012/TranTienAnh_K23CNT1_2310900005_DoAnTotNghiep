@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { teacherService } from '../../services/teacherService';
+import { parseCohortMeta } from '../../utils/semesterUtils';
 import { 
   Users, 
   Search, 
@@ -23,9 +24,25 @@ export default function FacultyStudentManager() {
   const [faculty, setFaculty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedCohort, setSelectedCohort] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterFace, setFilterFace] = useState('all'); // all, registered, not_registered
+
+  const availableCohorts = useMemo(() => {
+    const map = new Map();
+    classes.forEach((c) => {
+      if (!c.khoa_hoc) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      if (!map.has(c.khoa_hoc)) map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [classes]);
+
+  const filteredClasses = useMemo(() => {
+    if (!selectedCohort) return classes;
+    return classes.filter((c) => String(c.khoa_hoc || '') === String(selectedCohort));
+  }, [classes, selectedCohort]);
 
   const fetchFacultyStudents = async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -33,6 +50,7 @@ export default function FacultyStudentManager() {
 
     try {
       const params = {};
+      if (selectedCohort) params.cohort = selectedCohort;
       if (selectedClass) params.lop_id = selectedClass;
       if (searchTerm) params.search = searchTerm;
 
@@ -52,7 +70,7 @@ export default function FacultyStudentManager() {
 
   useEffect(() => {
     fetchFacultyStudents();
-  }, [selectedClass]);
+  }, [selectedCohort, selectedClass]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -182,27 +200,49 @@ export default function FacultyStudentManager() {
       {/* 4. Bộ Lọc & Tìm Kiếm */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Lọc theo lớp chuyên ngành */}
-          <div className="md:col-span-4">
+          {/* Lọc theo Khóa học (K23, K24...) */}
+          <div className="md:col-span-2">
             <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-              Lớp Chuyên Ngành ({classes.length})
+              Khóa học ({availableCohorts.length})
+            </label>
+            <select
+              value={selectedCohort}
+              onChange={(e) => {
+                setSelectedCohort(e.target.value);
+                setSelectedClass('');
+              }}
+              className="w-full min-h-[42px] text-base sm:text-xs font-medium px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1B4498] bg-white"
+            >
+              <option value="">-- Tất cả Khóa --</option>
+              {availableCohorts.map((co) => (
+                <option key={co.value} value={co.value}>
+                  {co.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Lọc theo lớp chuyên ngành */}
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+              Lớp Chuyên Ngành ({filteredClasses.length})
             </label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
               className="w-full min-h-[42px] text-base sm:text-xs font-medium px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1B4498] bg-white"
             >
-              <option value="">-- Toàn bộ các lớp trong Khoa --</option>
-              {classes.map((cls) => (
+              <option value="">-- Toàn bộ các lớp --</option>
+              {filteredClasses.map((cls) => (
                 <option key={cls.id} value={cls.id}>
-                  {cls.ten_lop} ({cls.ma_lop}) - Khóa {cls.khoa_hoc || '---'}
+                  {cls.ten_lop} ({cls.ma_lop})
                 </option>
               ))}
             </select>
           </div>
 
           {/* Lọc theo trạng thái Face AI */}
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
               Dữ liệu Khuôn Mặt 3D
             </label>

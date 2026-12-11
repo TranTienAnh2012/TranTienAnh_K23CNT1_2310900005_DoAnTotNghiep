@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import Notification from '../../../components/common/Notification';
+import toast from '../../../utils/notify';
 import { 
   Bell, 
   Send, 
@@ -134,7 +136,7 @@ export default function NotificationManagement() {
       fetchHistory();
       fetchStats();
     } catch (err) {
-      alert('Lỗi xóa thông báo: ' + err.message);
+      toast.error('Lỗi xóa thông báo: ' + err.message);
     }
   };
 
@@ -189,7 +191,7 @@ export default function NotificationManagement() {
         noiDung: 'Mẫu nhận diện khuôn mặt của bạn đã được kiểm duyệt hợp lệ. Bạn có thể sử dụng Face AI để check-in phòng học và ca thi.',
         loaiThongBao: 'security',
         mucDoUuTien: 'NORMAL',
-        duongDanDieuHuong: '/student/face-registration'
+        duongDanDieuHuong: '/student/checkin'
       };
     } else if (scenarioKey === 'academic') {
       payload = {
@@ -215,12 +217,12 @@ export default function NotificationManagement() {
       const res = await notificationService.sendAdminManual(payload);
       if (res?.success) {
         broadcastNewNotification();
-        alert(`Bắn thử nghiệm kịch bản thành công! Đã gửi đến ${res.data?.totalRecipients || 0} người dùng.`);
+        toast.success(`Bắn thử nghiệm kịch bản thành công! Đã gửi đến ${res.data?.totalRecipients || 0} người dùng.`);
         fetchStats();
         if (activeTab === 'history') fetchHistory();
       }
     } catch (e) {
-      alert('Lỗi thử nghiệm: ' + e.message);
+      toast.error('Lỗi thử nghiệm: ' + e.message);
     }
   };
 
@@ -574,16 +576,11 @@ export default function NotificationManagement() {
             </h3>
 
             {alertMsg.text && (
-              <div
-                className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                  alertMsg.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-rose-50 text-rose-800 border border-rose-200'
-                }`}
-              >
-                {alertMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-                {alertMsg.text}
-              </div>
+              <Notification
+                type={alertMsg.type}
+                message={alertMsg.text}
+                onClose={() => setAlertMsg({ type: '', text: '' })}
+              />
             )}
 
             <form onSubmit={handleSendManual} className="space-y-4">

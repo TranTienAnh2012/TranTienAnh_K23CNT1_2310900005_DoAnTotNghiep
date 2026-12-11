@@ -59,5 +59,40 @@ export const studentService = {
     return api.post('/student/exams/checkin', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
-  }
+  },
+
+  // 10. Học trực tuyến (E-Learning) & Bài tập / Kiểm tra AI Proctoring
+  detectOnlinePose: (formData) => {
+    return api.post('/student/online/detect-pose', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  getOnlineAssignments: () => api.get('/student/online/assignments'),
+  startOnlineAttempt: (assignmentId, formData) => {
+    return api.post(`/student/online/assignments/${assignmentId}/start`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  saveAttemptDraft: (attemptId, answers) => api.put(`/student/online/attempts/${attemptId}/draft`, { answers }),
+  logProctorEvent: (attemptId, formData) => {
+    return api.post(`/student/online/attempts/${attemptId}/proctor-event`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  verifyAttemptIdentity: (attemptId, formData) => {
+    return api.post(`/student/online/attempts/${attemptId}/verify-identity`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  submitOnlineAttempt: (attemptId, answers) => api.post(`/student/online/attempts/${attemptId}/submit`, { answers }),
+  getOnlineAttemptResult: (attemptId) => api.get(`/student/online/attempts/${attemptId}/result`),
+
+  getOnlineLessons: () => api.get('/student/online/lessons'),
+  verifyLessonPresence: (lessonId, formData) => {
+    return api.post(`/student/online/lessons/${lessonId}/verify-presence`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  sendLessonHeartbeat: (lessonId, delta_seconds = 30) =>
+    api.post(`/student/online/lessons/${lessonId}/heartbeat`, { delta_seconds })
 };

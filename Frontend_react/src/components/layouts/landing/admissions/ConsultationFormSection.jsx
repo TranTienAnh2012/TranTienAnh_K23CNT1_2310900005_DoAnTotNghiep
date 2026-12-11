@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Check, CheckCircle2 } from 'lucide-react';
 import { adminService } from '../../../../services/adminService';
 import ScrollReveal from '../../../common/ScrollReveal';
 
 export default function ConsultationFormSection() {
   const [formRole, setFormRole] = useState('student');
+  const [faculties, setFaculties] = useState([]);
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
     email: '',
+    khoaId: '',
     major: '',
     province: '',
     question: '',
@@ -18,8 +20,34 @@ export default function ConsultationFormSection() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  // Tải danh sách Khoa đào tạo thật từ MySQL
+  useEffect(() => {
+    let mounted = true;
+    adminService
+      .getPublicFaculties()
+      .then((res) => {
+        const payload = res?.success ? res : res?.data;
+        if (mounted && payload?.success && Array.isArray(payload.data)) {
+          setFaculties(payload.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (name === 'khoaId') {
+      const matched = faculties.find((f) => String(f.id) === String(value));
+      setFormData((prev) => ({
+        ...prev,
+        khoaId: value,
+        major: matched ? matched.ten_khoa : ''
+      }));
+      return;
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value
@@ -33,6 +61,10 @@ export default function ConsultationFormSection() {
       setSubmitError('Vui lòng điền đầy đủ họ tên, số điện thoại và đồng ý điều khoản.');
       return;
     }
+    if (!formData.khoaId) {
+      setSubmitError('Vui lòng chọn Khoa đào tạo bạn quan tâm.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await adminService.submitConsultation({
@@ -40,6 +72,7 @@ export default function ConsultationFormSection() {
         phone: formData.phone.trim(),
         email: formData.email.trim(),
         role: formRole,
+        khoaId: Number(formData.khoaId),
         major: formData.major,
         province: formData.province,
         question: formData.question.trim()
@@ -51,6 +84,7 @@ export default function ConsultationFormSection() {
           fullName: '',
           phone: '',
           email: '',
+          khoaId: '',
           major: '',
           province: '',
           question: '',
@@ -208,24 +242,33 @@ export default function ConsultationFormSection() {
                   />
                 </div>
 
-                {/* Program & Province Dropdowns */}
+                {/* Program (Real Faculties) & Province Dropdowns */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Lĩnh vực quan tâm *</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Khoa đào tạo quan tâm *</label>
                     <select
-                      name="major"
-                      value={formData.major}
+                      name="khoaId"
+                      required
+                      value={formData.khoaId}
                       onChange={handleInputChange}
                       className="w-full min-h-[44px] text-base sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-[#1B4498] focus:ring-2 focus:ring-[#1B4498]/20 py-2.5 px-3.5 text-slate-700 transition-colors"
                     >
-                      <option value="">Chọn lĩnh vực quan tâm</option>
-                      <option value="Công nghệ & Máy tính">Công nghệ &amp; Máy tính</option>
-                      <option value="Kỹ thuật & Công nghệ">Kỹ thuật &amp; Công nghệ</option>
-                      <option value="Khối ngành Sức khỏe">Khối ngành Sức khỏe</option>
-                      <option value="Kinh tế & Kinh doanh">Kinh tế &amp; Kinh doanh</option>
-                      <option value="Ngôn ngữ & Xã hội">Ngôn ngữ &amp; Xã hội</option>
-                      <option value="Du lịch & Khách sạn">Du lịch &amp; Khách sạn</option>
+                      <option value="">-- Chọn Khoa đào tạo tại NTU --</option>
+                      {faculties.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.ten_khoa}{f.ma_khoa ? ` (${f.ma_khoa})` : ''}
+                        </option>
+                      ))}
                     </select>
+                    {formData.khoaId && (() => {
+                      const sel = faculties.find((f) => String(f.id) === String(formData.khoaId));
+                      if (!sel?.danh_sach_nganh) return null;
+                      return (
+                        <p className="text-[11px] text-[#1B4498] mt-1 leading-snug">
+                          Ngành thuộc khoa: {sel.danh_sach_nganh}
+                        </p>
+                      );
+                    })()}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tỉnh / Thành phố</label>

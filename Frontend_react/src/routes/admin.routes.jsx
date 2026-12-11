@@ -14,6 +14,7 @@ const FaceRegistrationManagement = lazy(() => import('../pages/admin/face/FaceRe
 const AccountManagement = lazy(() => import('../pages/admin/accounts/AccountManagement'));
 const FacultyManagement = lazy(() => import('../pages/admin/faculties/FacultyManagement'));
 const MajorManagement = lazy(() => import('../pages/admin/majors/MajorManagement'));
+const CohortManagement = lazy(() => import('../pages/admin/cohorts/CohortManagement'));
 const ClassManagement = lazy(() => import('../pages/admin/classes/ClassManagement'));
 const FacultyCurriculumManager = lazy(() => import('../pages/faculty/FacultyCurriculumManager'));
 const FacultyWarningsManager = lazy(() => import('../pages/faculty/FacultyWarningsManager'));
@@ -27,6 +28,8 @@ const AdminGradeManagement = lazy(() => import('../pages/admin/grades/AdminGrade
 const LocationSettings = lazy(() => import('../pages/admin/settings/LocationSettings'));
 const NotificationManagement = lazy(() => import('../pages/admin/notifications/NotificationManagement'));
 const NotificationsPage = lazy(() => import('../pages/common/NotificationsPage'));
+const ProfilePage = lazy(() => import('../pages/common/ProfilePage'));
+const AccountSettingsPage = lazy(() => import('../pages/common/AccountSettingsPage'));
 const MarketingDashboard = lazy(() => import('../pages/admin/marketing/MarketingDashboard'));
 const TestimonialsManagement = lazy(() => import('../pages/admin/marketing/TestimonialsManagement'));
 const ConsultationLeadsManagement = lazy(() => import('../pages/admin/marketing/ConsultationLeadsManagement'));
@@ -45,6 +48,7 @@ export const adminRoutes = (
 
       <Route path="faculties" element={<FacultyManagement />} />
       <Route path="majors" element={<MajorManagement />} />
+      <Route path="cohorts" element={<CohortManagement />} />
       <Route path="classes" element={<ClassManagement />} />
       <Route path="curriculums" element={<FacultyCurriculumManager />} />
       <Route path="academic-warnings" element={<FacultyWarningsManager />} />
@@ -69,6 +73,10 @@ export const adminRoutes = (
       <Route path="marketing" element={<MarketingDashboard />} />
       <Route path="marketing/testimonials" element={<TestimonialsManagement />} />
       <Route path="marketing/consultations" element={<ConsultationLeadsManagement />} />
+
+      {/* Trang cá nhân & Cài đặt */}
+      <Route path="profile" element={<ProfilePage />} />
+      <Route path="settings" element={<AccountSettingsPage />} />
     </Route>
   </Route>
 );

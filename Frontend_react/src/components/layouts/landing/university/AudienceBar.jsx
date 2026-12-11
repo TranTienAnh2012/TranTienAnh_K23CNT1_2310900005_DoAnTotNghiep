@@ -36,26 +36,37 @@ export default function AudienceBar() {
   ];
 
   return (
-    <section className="border-b border-slate-200 bg-white shadow-sm">
+    <section className="border-b border-slate-200 bg-white shadow-sm overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Gợi ý vuốt ngang tinh tế chỉ hiển thị trên mobile (< md) */}
+        <div className="flex md:hidden items-center justify-between pt-3.5 pb-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Lối vào nhanh theo đối tượng
+          </span>
+          <span className="text-[11px] font-semibold text-[#1B4498]">
+            Lướt ngang →
+          </span>
+        </div>
+
+        {/* Mobile: thanh thẻ trượt ngang snap-x gọn đẹp; Tablet/Desktop: lưới 2 / 4 cột giữ nguyên */}
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 -mx-4 px-4 scroll-px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-0">
           {audiences.map((item, idx) => {
             const Icon = item.icon;
             const dividerClass = [
-              'border-b border-slate-100 last:border-b-0',
-              idx < 2 ? 'sm:border-b' : 'sm:border-b-0',
-              idx % 2 === 0 ? 'sm:border-r sm:border-slate-100' : 'sm:border-r-0',
-              'lg:border-b-0 lg:border-r lg:border-slate-100 lg:last:border-r-0',
+              'md:border-slate-100',
+              idx < 2 ? 'md:border-b' : 'md:border-b-0',
+              idx % 2 === 0 ? 'md:border-r' : 'md:border-r-0',
+              'lg:border-b-0 lg:border-r lg:last:border-r-0',
             ].join(' ');
             return (
               <ScrollReveal
                 key={idx}
                 animation="fade-up"
                 staggerIndex={idx + 1}
-                className={`w-full ${dividerClass}`}
+                className={`w-[74vw] max-w-[265px] shrink-0 snap-start md:w-full md:max-w-none ${dividerClass}`}
               >
                 <Link
-                  className="group py-5 sm:py-6 px-2 sm:px-5 flex items-start space-x-3.5 sm:space-x-4 hover:bg-blue-50/40 transition-all duration-200 h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="group p-3.5 md:py-6 md:px-5 flex items-start space-x-3.5 md:space-x-4 rounded-2xl md:rounded-lg border border-slate-200/80 md:border-0 bg-slate-50/70 md:bg-transparent hover:bg-blue-50/50 hover:border-blue-300 transition-all duration-200 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   to={item.link}
                 >
                   <div className={`p-2.5 rounded-xl ${item.bgIcon} group-hover:bg-[#1B4498] group-hover:text-white group-hover:border-[#1B4498] transition-colors duration-200 shrink-0`}>
@@ -63,8 +74,8 @@ export default function AudienceBar() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center text-sm font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors">
-                      <span>{item.title}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-slate-400 group-hover:text-[#1B4498] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                      <span className="truncate">{item.title}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 ml-1 text-slate-400 group-hover:text-[#1B4498] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
                     </div>
                     <p className="text-xs text-slate-500 mt-1 leading-snug">{item.desc}</p>
                   </div>

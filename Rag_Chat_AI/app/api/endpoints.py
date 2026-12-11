@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from app.core.config import settings
 from app.core.security import verify_internal_secret
 from app.schemas.rag_schemas import (
     ChatRequest,
@@ -7,6 +8,7 @@ from app.schemas.rag_schemas import (
     IngestResponse,
     IngestTextRequest,
     ReindexRequest,
+    RuntimeConfigRequest,
     SearchPreviewRequest,
 )
 from app.services.chunker import chunk_document
@@ -15,6 +17,7 @@ from app.services.llm_provider import llm_factory
 from app.services.quota_guard import quota_guard
 from app.services.rag_pipeline import run_rag_chat, seed_default_documents
 from app.services.vector_store import vector_store
+from app.services.vietnamese_nlp import analyze_vietnamese_query
 
 router = APIRouter(dependencies=[Depends(verify_internal_secret)])
 
@@ -27,7 +30,8 @@ def internal_chat(payload: ChatRequest):
 
 @router.post("/internal/search-preview", tags=["RAG Admin"])
 def internal_search_preview(payload: SearchPreviewRequest):
-    """Cho phép Admin kiểm tra trước các đoạn chunk được truy xuất và điểm Semantic/Lexical."""
+    """Cho phép Admin kiểm tra trước phân tích tiếng Việt + các đoạn chunk và điểm Semantic/Lexical."""
+    nlp_analysis = analyze_vietnamese_query(payload.query)
     results = vector_store.hybrid_search(
         query=payload.query,
         allowed_scopes=payload.allowed_scopes,
@@ -38,6 +42,7 @@ def internal_search_preview(payload: SearchPreviewRequest):
         "success": True,
         "query": payload.query,
         "allowed_scopes": payload.allowed_scopes,
+        "nlp_analysis": nlp_analysis,
         "results": results,
     }
 
@@ -77,6 +82,7 @@ async def internal_ingest_file(
             title=title,
             chunk_count=len(saved),
             char_count=len(text),
+            extracted_text=text,
             chunks=[ChunkOutput(**c) for c in saved],
         )
     except ValueError as err:
@@ -160,4 +166,108 @@ def internal_stats():
         "cohere_rerank_enabled": bool(settings.COHERE_API_KEY),
         "cohere_rerank_model": settings.COHERE_RERANK_MODEL if settings.COHERE_API_KEY else None,
         "quota_guard": quota_guard.get_guard_summary(),
+    }
+
+
+@router.get("/internal/model-limits", tags=["RAG Admin"])
+def internal_model_limits():
+    """Giám sát thời gian thực RPM, RPD, lỗi 429, Cooldown của từng Model AI & Cohere."""
+    configured_models = [
+        {
+            "key": f"groq:{settings.GROQ_MODEL}",
+            "provider": "groq",
+            "model": settings.GROQ_MODEL,
+            "configured": bool(settings.GROQ_API_KEY),
+            "rpm_limit": 30,
+            "rpd_limit": 1000,
+        },
+        {
+            "key": f"gemini:{settings.GEMINI_MODEL}",
+            "provider": "gemini",
+            "model": settings.GEMINI_MODEL,
+            "configured": bool(settings.GEMINI_API_KEY),
+            "rpm_limit": 15,
+            "rpd_limit": 1500,
+        },
+        {
+            "key": f"gemini:{settings.GEMINI_FALLBACK_MODEL}",
+            "provider": "gemini-fallback",
+            "model": settings.GEMINI_FALLBACK_MODEL,
+            "configured": bool(settings.GEMINI_API_KEY and settings.GEMINI_FALLBACK_MODEL),
+            "rpm_limit": 15,
+            "rpd_limit": 1500,
+        },
+        {
+            "key": f"openai:{settings.OPENAI_MODEL}",
+            "provider": "openai",
+            "model": settings.OPENAI_MODEL,
+            "configured": bool(settings.OPENAI_API_KEY),
+            "rpm_limit": 60,
+            "rpd_limit": 5000,
+        },
+        {
+            "key": "cohere:rerank",
+            "provider": "cohere",
+            "model": settings.COHERE_RERANK_MODEL,
+            "configured": bool(settings.COHERE_API_KEY),
+            "rpm_limit": settings.COHERE_MAX_PER_MIN,
+            "rpd_limit": settings.COHERE_MAX_PER_DAY,
+        },
+    ]
+    report = quota_guard.get_model_limits_report(configured_models)
+    return {"success": True, **report}
+
+
+@router.post("/internal/quota/reset-cache", tags=["RAG Admin"])
+def internal_reset_cache():
+    """Xóa thủ công RAM Response Cache của QuotaGuard."""
+    cleared = quota_guard.invalidate_cache()
+    return {"success": True, "cleared_entries": cleared, "message": f"Đã xóa {cleared} mục trong RAM Cache."}
+
+
+@router.post("/internal/quota/clear-cooldowns", tags=["RAG Admin"])
+def internal_clear_cooldowns():
+    """Gỡ toàn bộ trạng thái Cooldown của các model AI."""
+    cleared = quota_guard.clear_cooldowns()
+    return {"success": True, "cleared_cooldowns": cleared, "message": f"Đã gỡ {cleared} trạng thái Cooldown."}
+
+
+@router.post("/internal/runtime-config", tags=["RAG Admin"])
+def internal_apply_runtime_config(payload: RuntimeConfigRequest):
+    """Áp dụng nóng cấu hình AI từ MongoDB chatbot_configs mà không cần restart Rag_Chat_AI."""
+    if payload.default_provider in ("auto", "groq", "gemini", "openai", "extractive"):
+        settings.LLM_PROVIDER = payload.default_provider
+    if payload.groq_model:
+        settings.GROQ_MODEL = payload.groq_model.strip()
+    if payload.gemini_model:
+        settings.GEMINI_MODEL = payload.gemini_model.strip()
+    if payload.gemini_fallback_model:
+        settings.GEMINI_FALLBACK_MODEL = payload.gemini_fallback_model.strip()
+    if payload.openai_model:
+        settings.OPENAI_MODEL = payload.openai_model.strip()
+    if payload.max_output_tokens is not None:
+        settings.MAX_OUTPUT_TOKENS = int(payload.max_output_tokens)
+    if payload.cache_ttl_seconds is not None:
+        settings.CACHE_TTL_SECONDS = int(payload.cache_ttl_seconds)
+        quota_guard.cache_ttl_seconds = settings.CACHE_TTL_SECONDS
+    if payload.cohere_max_per_min is not None:
+        settings.COHERE_MAX_PER_MIN = int(payload.cohere_max_per_min)
+    if payload.cohere_max_per_day is not None:
+        settings.COHERE_MAX_PER_DAY = int(payload.cohere_max_per_day)
+
+    quota_guard.invalidate_cache()
+    return {
+        "success": True,
+        "active_llm": llm_factory.get_configured_provider_info(),
+        "settings": {
+            "default_provider": settings.LLM_PROVIDER,
+            "groq_model": settings.GROQ_MODEL,
+            "gemini_model": settings.GEMINI_MODEL,
+            "gemini_fallback_model": settings.GEMINI_FALLBACK_MODEL,
+            "openai_model": settings.OPENAI_MODEL,
+            "max_output_tokens": settings.MAX_OUTPUT_TOKENS,
+            "cache_ttl_seconds": settings.CACHE_TTL_SECONDS,
+            "cohere_max_per_min": settings.COHERE_MAX_PER_MIN,
+            "cohere_max_per_day": settings.COHERE_MAX_PER_DAY,
+        },
     }

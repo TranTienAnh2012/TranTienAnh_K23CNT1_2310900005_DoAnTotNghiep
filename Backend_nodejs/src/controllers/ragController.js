@@ -1,8 +1,16 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('../config/db');
-const { ensureRagTables } = require('../services/ragSetupService');
+const mongoose = require('mongoose');
+const { getMongoStatus } = require('../config/mongo');
+const {
+  RagDocument,
+  RagDocumentChunk,
+  RagChatSession,
+  RagChatMessage,
+  ChatbotConfig
+} = require('../models/ragModels');
+const { ensureRagCollections } = require('../services/ragSetupService');
 const ragProxy = require('../services/ragProxyService');
 const {
   getAllowedScopesForRole,
@@ -29,6 +37,43 @@ function getDisplayName(user) {
   if (user.teacherProfile?.ho_ten) return user.teacherProfile.ho_ten;
   if (user.facultyProfile?.ho_ten) return user.facultyProfile.ho_ten;
   return user.username || null;
+}
+
+function serializeDoc(doc) {
+  if (!doc) return null;
+  const plain = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+  return {
+    ...plain,
+    id: String(plain._id)
+  };
+}
+
+function isValidObjectId(id) {
+  return mongoose.Types.ObjectId.isValid(String(id || ''));
+}
+
+/**
+ * Bảo mật trích dẫn nguồn trước khi trả về cho giao diện người dùng:
+ * - CHỈ giữ lại các nguồn tài liệu có trạng thái công khai (`access_scope === 'public'`)
+ *   và KHÔNG phải nguồn đồng bộ nội bộ từ CSDL (`source_type !== 'mysql_sync'`).
+ * - Gỡ bỏ các trường kỹ thuật nội bộ (`vector_id`, `doc_key`, `access_scope`, `source_type`,
+ *   `semantic_score`, `lexical_score`) để tránh lộ kiến trúc và chống khai thác/trinh sát.
+ */
+function sanitizeCitationsForClient(citations = []) {
+  if (!Array.isArray(citations)) return [];
+  return citations
+    .filter((c) => {
+      if (!c) return false;
+      const scope = String(c.access_scope || '').toLowerCase();
+      const sourceType = String(c.source_type || 'upload').toLowerCase();
+      return scope === 'public' && sourceType !== 'mysql_sync';
+    })
+    .map((c) => ({
+      title: c.title || 'Tài liệu công khai NTU',
+      section_heading: c.section_heading || '',
+      snippet: c.snippet || '',
+      score: typeof c.score === 'number' ? c.score : 0
+    }));
 }
 
 const ROLE_SUGGESTIONS = {
@@ -75,10 +120,10 @@ const ragController = {
     });
   },
 
-  // 2. Gửi câu hỏi Hybrid RAG Chat
+  // 2. Gửi câu hỏi Hybrid RAG Chat (Lưu phiên & tin nhắn vào MongoDB, tra dữ liệu sống từ MySQL)
   async chat(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { message, session_uuid: incomingUuid, top_k = 4 } = req.body || {};
       const question = String(message || '').trim();
 
@@ -91,46 +136,53 @@ const ragController = {
 
       const role = req.user?.role || 'guest';
       const userId = req.user?.id || null;
+      const username = req.user?.username || null;
       const userName = getDisplayName(req.user);
       const allowedScopes = getAllowedScopesForRole(role);
 
-      // Tạo hoặc lấy phiên hội thoại
-      let sessionRow = null;
+      // Tạo hoặc lấy phiên hội thoại từ MongoDB (rag_chat_sessions)
+      let sessionDoc = null;
       if (incomingUuid) {
-        const [found] = await pool.execute(
-          'SELECT id, session_uuid, user_id, user_role FROM rag_chat_sessions WHERE session_uuid = ?',
-          [incomingUuid]
-        );
-        if (found.length > 0) {
-          // Bảo vệ: người dùng đã đăng nhập chỉ tiếp tục phiên của chính mình (hoặc phiên guest)
-          if (!found[0].user_id || found[0].user_id === userId) {
-            sessionRow = found[0];
-          }
+        const found = await RagChatSession.findOne({ session_uuid: String(incomingUuid) });
+        if (found && (!found.user_id || found.user_id === userId)) {
+          sessionDoc = found;
         }
       }
 
-      if (!sessionRow) {
+      if (!sessionDoc) {
         const newUuid = crypto.randomUUID();
         const title = question.length > 90 ? `${question.slice(0, 90)}...` : question;
-        const [ins] = await pool.execute(
-          'INSERT INTO rag_chat_sessions (session_uuid, user_id, user_role, title) VALUES (?, ?, ?, ?)',
-          [newUuid, userId, role, title]
-        );
-        sessionRow = { id: ins.insertId, session_uuid: newUuid, user_id: userId, user_role: role };
+        sessionDoc = await RagChatSession.create({
+          session_uuid: newUuid,
+          user_id: userId,
+          username,
+          user_role: role,
+          title
+        });
       }
 
-      // Lấy lịch sử 6 tin nhắn gần nhất để AI hiểu mạch hội thoại
-      const [histRows] = await pool.execute(
-        'SELECT sender AS role, content FROM rag_chat_messages WHERE session_id = ? ORDER BY id DESC LIMIT 6',
-        [sessionRow.id]
-      );
-      const history = histRows.reverse();
+      // Lấy lịch sử 6 tin nhắn gần nhất từ MongoDB (bỏ qua tin nhắn báo lỗi offline tạm thời)
+      const histRows = await RagChatMessage.find({
+        session_id: sessionDoc._id,
+        provider_used: { $ne: 'offline-fallback' }
+      })
+        .sort({ created_at: -1 })
+        .limit(6)
+        .select('sender content')
+        .lean();
 
-      // Lưu câu hỏi của người dùng
-      const [userMsgRes] = await pool.execute(
-        'INSERT INTO rag_chat_messages (session_id, sender, content) VALUES (?, "user", ?)',
-        [sessionRow.id, question]
-      );
+      const history = histRows.reverse().map((row) => ({
+        role: row.sender,
+        content: row.content
+      }));
+
+      // Lưu câu hỏi của người dùng vào MongoDB (rag_chat_messages)
+      const userMsgDoc = await RagChatMessage.create({
+        session_id: sessionDoc._id,
+        session_uuid: sessionDoc.session_uuid,
+        sender: 'user',
+        content: question
+      });
 
       // Lấy dữ liệu sống MySQL đúng quyền RBAC
       const liveContext = await buildLiveContextForUser(req.user, question);
@@ -148,60 +200,79 @@ const ragController = {
           top_k: Math.min(Math.max(parseInt(top_k, 10) || 4, 1), 8)
         });
       } catch (proxyErr) {
-        console.warn('[ragController.chat Proxy Error]:', proxyErr.message);
-        const fallbackMsg = liveContext
-          ? `Hiện dịch vụ AI phân tích tài liệu (**Rag_Chat_AI**) đang tạm ngắt kết nối, tuy nhiên đây là dữ liệu trực tiếp từ hệ thống SmartEdu của bạn:\n\n${liveContext}`
-          : 'Dịch vụ Trợ lý AI (**Rag_Chat_AI cổng 8001**) hiện chưa được khởi động. Vui lòng khởi chạy `start_all_services.bat` hoặc thử lại sau ít phút.';
+        const errCode = proxyErr?.code || '';
+        const httpStatus = proxyErr?.response?.status;
+        const isTimeout = errCode === 'ECONNABORTED' || String(proxyErr?.message || '').toLowerCase().includes('timeout');
+        const isOffline = errCode === 'ECONNREFUSED' || errCode === 'ENOTFOUND' || errCode === 'ECONNRESET';
+        console.warn('[ragController.chat Proxy Error]:', errCode || httpStatus, proxyErr.message);
 
-        const [asstRes] = await pool.execute(
-          `INSERT INTO rag_chat_messages (session_id, sender, content, citations_json, used_live_context, provider_used, model_used, latency_ms)
-           VALUES (?, 'assistant', ?, ?, ?, 'offline-fallback', 'backend-only', 0)`,
-          [sessionRow.id, fallbackMsg, JSON.stringify([]), Boolean(liveContext)]
-        );
+        let fallbackMsg;
+        if (liveContext) {
+          fallbackMsg = `Dưới đây là thông tin tra cứu từ hệ thống SmartEdu:\n\n${liveContext}`;
+        } else if (isTimeout) {
+          fallbackMsg =
+            'Trợ lý AI đang xử lý hơi chậm. Bạn vui lòng gửi lại câu hỏi sau ít giây nhé.';
+        } else if (httpStatus || isOffline) {
+          fallbackMsg =
+            'Trợ lý AI hiện đang tạm bận. Bạn vui lòng thử lại sau ít phút nhé.';
+        } else {
+          fallbackMsg =
+            'Hiện không thể xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút.';
+        }
+
+        const asstDoc = await RagChatMessage.create({
+          session_id: sessionDoc._id,
+          session_uuid: sessionDoc.session_uuid,
+          sender: 'assistant',
+          question,
+          content: fallbackMsg,
+          citations: [],
+          used_live_context: Boolean(liveContext),
+          provider_used: 'offline-fallback',
+          model_used: 'backend-only',
+          latency_ms: 0
+        });
+
         return res.status(200).json({
           success: true,
           data: {
-            session_uuid: sessionRow.session_uuid,
-            user_message_id: userMsgRes.insertId,
-            assistant_message_id: asstRes.insertId,
+            session_uuid: sessionDoc.session_uuid,
+            user_message_id: String(userMsgDoc._id),
+            assistant_message_id: String(asstDoc._id),
             answer: fallbackMsg,
-            citations: [],
-            used_live_context: Boolean(liveContext),
-            provider_used: 'offline-fallback',
-            model_used: 'backend-only',
-            latency_ms: 0
+            citations: []
           }
         });
       }
 
-      const [asstRes] = await pool.execute(
-        `INSERT INTO rag_chat_messages
-          (session_id, sender, content, citations_json, used_live_context, provider_used, model_used, latency_ms)
-         VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)`,
-        [
-          sessionRow.id,
-          ragResult.answer,
-          JSON.stringify(ragResult.citations || []),
-          Boolean(ragResult.used_live_context),
-          ragResult.provider_used || 'extractive',
-          ragResult.model_used || '',
-          ragResult.latency_ms || 0
-        ]
-      );
-      await pool.execute('UPDATE rag_chat_sessions SET updated_at = NOW() WHERE id = ?', [sessionRow.id]);
+      const rawCitations = Array.isArray(ragResult.citations) ? ragResult.citations : [];
+      const publicCitations = sanitizeCitationsForClient(rawCitations);
 
+      // Lưu đầy đủ rawCitations + metadata vào MongoDB để Admin kiểm toán trong /admin/rag-ai
+      const asstDoc = await RagChatMessage.create({
+        session_id: sessionDoc._id,
+        session_uuid: sessionDoc.session_uuid,
+        sender: 'assistant',
+        question,
+        content: ragResult.answer,
+        citations: rawCitations,
+        used_live_context: Boolean(ragResult.used_live_context),
+        provider_used: ragResult.provider_used || 'extractive',
+        model_used: ragResult.model_used || '',
+        latency_ms: ragResult.latency_ms || 0
+      });
+
+      await RagChatSession.updateOne({ _id: sessionDoc._id }, { $set: { updated_at: new Date() } });
+
+      // Chỉ trả ra nguồn tài liệu công khai (không lộ tên CSDL, nguồn nội bộ, LLM provider/model)
       return res.status(200).json({
         success: true,
         data: {
-          session_uuid: sessionRow.session_uuid,
-          user_message_id: userMsgRes.insertId,
-          assistant_message_id: asstRes.insertId,
+          session_uuid: sessionDoc.session_uuid,
+          user_message_id: String(userMsgDoc._id),
+          assistant_message_id: String(asstDoc._id),
           answer: ragResult.answer,
-          citations: ragResult.citations || [],
-          used_live_context: Boolean(ragResult.used_live_context),
-          provider_used: ragResult.provider_used,
-          model_used: ragResult.model_used,
-          latency_ms: ragResult.latency_ms || 0
+          citations: publicCitations
         }
       });
     } catch (error) {
@@ -210,83 +281,86 @@ const ragController = {
     }
   },
 
-  // 3. Lịch sử phiên chat của người dùng
+  // 3. Lịch sử phiên chat của người dùng (MongoDB)
   async getSessions(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       if (!req.user?.id) {
         return res.status(200).json({ success: true, data: [] });
       }
-      const [rows] = await pool.execute(
-        `SELECT s.id, s.session_uuid, s.title, s.user_role, s.created_at, s.updated_at,
-                (SELECT COUNT(*) FROM rag_chat_messages m WHERE m.session_id = s.id) AS message_count
-         FROM rag_chat_sessions s
-         WHERE s.user_id = ?
-         ORDER BY s.updated_at DESC
-         LIMIT 20`,
-        [req.user.id]
-      );
+      const sessions = await RagChatSession.find({ user_id: req.user.id })
+        .sort({ updated_at: -1 })
+        .limit(20)
+        .lean();
+
+      const sessionIds = sessions.map((s) => s._id);
+      const counts = await RagChatMessage.aggregate([
+        { $match: { session_id: { $in: sessionIds } } },
+        { $group: { _id: '$session_id', count: { $sum: 1 } } }
+      ]);
+      const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
+
+      const rows = sessions.map((s) => ({
+        ...serializeDoc(s),
+        message_count: countMap.get(String(s._id)) || 0
+      }));
       return res.status(200).json({ success: true, data: rows });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
   },
 
-  // 4. Chi tiết tin nhắn 1 phiên chat
+  // 4. Chi tiết tin nhắn 1 phiên chat (MongoDB)
   async getSessionMessages(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { sessionUuid } = req.params;
-      const [sessions] = await pool.execute(
-        'SELECT id, session_uuid, user_id, title FROM rag_chat_sessions WHERE session_uuid = ?',
-        [sessionUuid]
-      );
-      if (sessions.length === 0) {
+      const sess = await RagChatSession.findOne({ session_uuid: sessionUuid }).lean();
+      if (!sess) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy phiên hội thoại.' });
       }
-      const sess = sessions[0];
       if (sess.user_id && req.user?.role !== 'admin' && sess.user_id !== req.user?.id) {
         return res.status(403).json({ success: false, message: 'Bạn không có quyền xem phiên hội thoại này.' });
       }
 
-      const [messages] = await pool.execute(
-        `SELECT id, sender, content, citations_json, used_live_context, provider_used, model_used, latency_ms, feedback, created_at
-         FROM rag_chat_messages
-         WHERE session_id = ?
-         ORDER BY id ASC`,
-        [sess.id]
-      );
+      const messages = await RagChatMessage.find({ session_id: sess._id })
+        .sort({ created_at: 1 })
+        .lean();
 
-      const formatted = messages.map((m) => {
-        let citations = [];
-        try {
-          citations = typeof m.citations_json === 'string' ? JSON.parse(m.citations_json) : (m.citations_json || []);
-        } catch (_) {}
-        return { ...m, citations };
-      });
+      const formatted = messages.map((m) => ({
+        id: String(m._id),
+        sender: m.sender,
+        content: m.content,
+        citations: sanitizeCitationsForClient(m.citations),
+        feedback: m.feedback ?? null,
+        created_at: m.created_at
+      }));
 
       return res.status(200).json({
         success: true,
-        data: { session: sess, messages: formatted }
+        data: { session: serializeDoc(sess), messages: formatted }
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
   },
 
-  // 5. Gửi đánh giá 👍 / 👎 cho câu trả lời AI
+  // 5. Gửi đánh giá 👍 / 👎 cho câu trả lời AI (MongoDB)
   async submitFeedback(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { messageId } = req.params;
       const value = Number(req.body?.feedback);
       if (![1, -1].includes(value)) {
         return res.status(400).json({ success: false, message: 'Giá trị phản hồi phải là 1 (Hữu ích) hoặc -1 (Chưa đạt).' });
       }
+      if (!isValidObjectId(messageId)) {
+        return res.status(400).json({ success: false, message: 'Mã tin nhắn không hợp lệ.' });
+      }
 
-      await pool.execute(
-        'UPDATE rag_chat_messages SET feedback = ? WHERE id = ? AND sender = "assistant"',
-        [value, messageId]
+      await RagChatMessage.updateOne(
+        { _id: messageId, sender: 'assistant' },
+        { $set: { feedback: value } }
       );
       return res.status(200).json({ success: true, message: 'Đã ghi nhận đánh giá của bạn!' });
     } catch (error) {
@@ -295,13 +369,13 @@ const ragController = {
   },
 
   // =========================================================================
-  // ADMIN KNOWLEDGE BASE MANAGEMENT (/api/rag/admin/*)
+  // ADMIN KNOWLEDGE BASE MANAGEMENT (/api/rag/admin/*) - MongoDB + ChromaDB
   // =========================================================================
 
-  // 6. Tổng quan trạng thái RAG + KPIs
+  // 6. Tổng quan trạng thái RAG + MongoDB + KPIs
   async adminOverview(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const health = await ragProxy.getHealth();
       let aiStats = null;
       if (health.online) {
@@ -310,31 +384,69 @@ const ragController = {
         } catch (_) {}
       }
 
-      const [[docStats]] = await pool.query(`
-        SELECT
-          COUNT(*) AS total_documents,
-          SUM(CASE WHEN is_active = TRUE AND status = 'indexed' THEN 1 ELSE 0 END) AS active_documents,
-          COALESCE(SUM(CASE WHEN is_active = TRUE THEN chunk_count ELSE 0 END), 0) AS total_db_chunks
-        FROM rag_documents
-      `);
-      const [[chatStats]] = await pool.query(`
-        SELECT
-          COUNT(*) AS total_answers,
-          SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS answers_today,
-          SUM(CASE WHEN feedback = 1 THEN 1 ELSE 0 END) AS positive_feedback,
-          SUM(CASE WHEN feedback = -1 THEN 1 ELSE 0 END) AS negative_feedback,
-          ROUND(AVG(NULLIF(latency_ms, 0))) AS avg_latency_ms
-        FROM rag_chat_messages
-        WHERE sender = 'assistant'
-      `);
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
 
-      const totalRated = Number(chatStats.positive_feedback || 0) + Number(chatStats.negative_feedback || 0);
-      const satisfactionRate =
-        totalRated > 0 ? Math.round((Number(chatStats.positive_feedback || 0) / totalRated) * 100) : 100;
+      const [docAgg, chatAgg] = await Promise.all([
+        RagDocument.aggregate([
+          {
+            $group: {
+              _id: null,
+              total_documents: { $sum: 1 },
+              active_documents: {
+                $sum: {
+                  $cond: [
+                    { $and: [{ $eq: ['$is_active', true] }, { $eq: ['$status', 'indexed'] }] },
+                    1,
+                    0
+                  ]
+                }
+              },
+              total_db_chunks: {
+                $sum: { $cond: [{ $eq: ['$is_active', true] }, '$chunk_count', 0] }
+              }
+            }
+          }
+        ]),
+        RagChatMessage.aggregate([
+          { $match: { sender: 'assistant' } },
+          {
+            $group: {
+              _id: null,
+              total_answers: { $sum: 1 },
+              answers_today: {
+                $sum: { $cond: [{ $gte: ['$created_at', todayStart] }, 1, 0] }
+              },
+              positive_feedback: {
+                $sum: { $cond: [{ $eq: ['$feedback', 1] }, 1, 0] }
+              },
+              negative_feedback: {
+                $sum: { $cond: [{ $eq: ['$feedback', -1] }, 1, 0] }
+              },
+              total_latency: {
+                $sum: { $cond: [{ $gt: ['$latency_ms', 0] }, '$latency_ms', 0] }
+              },
+              latency_count: {
+                $sum: { $cond: [{ $gt: ['$latency_ms', 0] }, 1, 0] }
+              }
+            }
+          }
+        ])
+      ]);
+
+      const docStats = docAgg[0] || {};
+      const chatStats = chatAgg[0] || {};
+      const positive = Number(chatStats.positive_feedback || 0);
+      const negative = Number(chatStats.negative_feedback || 0);
+      const totalRated = positive + negative;
+      const satisfactionRate = totalRated > 0 ? Math.round((positive / totalRated) * 100) : 100;
+      const avgLatency =
+        chatStats.latency_count > 0 ? Math.round(chatStats.total_latency / chatStats.latency_count) : 0;
 
       return res.status(200).json({
         success: true,
         data: {
+          database: getMongoStatus(),
           service: health,
           vector_stats: aiStats,
           summary: {
@@ -344,10 +456,10 @@ const ragController = {
             total_vector_chunks: aiStats?.total_chunks ?? 0,
             total_answers: Number(chatStats.total_answers || 0),
             answers_today: Number(chatStats.answers_today || 0),
-            positive_feedback: Number(chatStats.positive_feedback || 0),
-            negative_feedback: Number(chatStats.negative_feedback || 0),
+            positive_feedback: positive,
+            negative_feedback: negative,
             satisfaction_rate: satisfactionRate,
-            avg_latency_ms: Number(chatStats.avg_latency_ms || 0)
+            avg_latency_ms: avgLatency
           }
         }
       });
@@ -356,51 +468,49 @@ const ragController = {
     }
   },
 
-  // 7. Danh sách tài liệu đã nạp (từ bảng rag_documents)
+  // 7. Danh sách tài liệu đã nạp (từ collection rag_documents trong MongoDB)
   async adminListDocuments(req, res) {
     try {
-      await ensureRagTables();
-      const [rows] = await pool.query(`
-        SELECT d.*, u.username AS uploaded_by_username
-        FROM rag_documents d
-        LEFT JOIN users u ON d.uploaded_by = u.id
-        ORDER BY d.updated_at DESC, d.id DESC
-      `);
-      return res.status(200).json({ success: true, data: rows });
+      await ensureRagCollections();
+      const rows = await RagDocument.find({}).sort({ updated_at: -1, created_at: -1 }).lean();
+      return res.status(200).json({ success: true, data: rows.map(serializeDoc) });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
   },
 
-  // 8. Xem chi tiết toàn bộ chunks của 1 tài liệu (từ bảng rag_document_chunks)
+  // 8. Xem chi tiết toàn bộ chunks của 1 tài liệu (từ collection rag_document_chunks trong MongoDB)
   async adminGetDocumentChunks(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { id } = req.params;
-      const [docs] = await pool.execute('SELECT * FROM rag_documents WHERE id = ?', [id]);
-      if (docs.length === 0) {
+      if (!isValidObjectId(id)) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
       }
-      const [chunks] = await pool.execute(
-        `SELECT id, chunk_index, section_heading, content, char_count, vector_id, created_at
-         FROM rag_document_chunks
-         WHERE document_id = ?
-         ORDER BY chunk_index ASC`,
-        [id]
-      );
+
+      const doc = await RagDocument.findById(id).lean();
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
+      }
+
+      const chunks = await RagDocumentChunk.find({ document_id: doc._id })
+        .sort({ chunk_index: 1 })
+        .select('chunk_index section_heading content char_count vector_id created_at')
+        .lean();
+
       return res.status(200).json({
         success: true,
-        data: { document: docs[0], chunks }
+        data: { document: serializeDoc(doc), chunks: chunks.map(serializeDoc) }
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
   },
 
-  // 9. Upload tài liệu PDF/DOCX/TXT/MD -> lưu MySQL (rag_documents + rag_document_chunks) & đánh chỉ mục ChromaDB
+  // 9. Upload tài liệu PDF/DOCX/TXT/MD -> lưu MongoDB (rag_documents + rag_document_chunks) & đánh chỉ mục ChromaDB
   async adminUploadDocument(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       if (!req.file) {
         return res.status(400).json({ success: false, message: 'Vui lòng chọn tệp tài liệu (.pdf, .docx, .md, .txt).' });
       }
@@ -412,14 +522,21 @@ const ragController = {
       const ext = path.extname(originalName).toLowerCase().replace('.', '') || 'txt';
       const docKey = slugifyDocKey(title);
 
-      // Tạo bản ghi tài liệu ở trạng thái 'processing'
-      const [ins] = await pool.execute(
-        `INSERT INTO rag_documents
-          (doc_key, title, file_name, file_path, file_type, file_size, category, access_scope, source_type, status, uploaded_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'upload', 'processing', ?)`,
-        [docKey, title, originalName, req.file.path, ext, req.file.size || 0, category, accessScope, req.user?.id || null]
-      );
-      const docId = ins.insertId;
+      // Tạo bản ghi tài liệu ở trạng thái 'processing' trong MongoDB
+      const doc = await RagDocument.create({
+        doc_key: docKey,
+        title,
+        file_name: originalName,
+        file_path: req.file.path,
+        file_type: ext,
+        file_size: req.file.size || 0,
+        category,
+        access_scope: accessScope,
+        source_type: 'upload',
+        status: 'processing',
+        uploaded_by: req.user?.id || null,
+        uploaded_by_username: req.user?.username || null
+      });
 
       try {
         const ingestRes = await ragProxy.ingestFile(req.file.path, originalName, {
@@ -431,26 +548,38 @@ const ragController = {
         });
 
         const chunks = ingestRes.chunks || [];
-        for (const c of chunks) {
-          await pool.execute(
-            `INSERT INTO rag_document_chunks (document_id, chunk_index, section_heading, content, char_count, vector_id)
-             VALUES (?, ?, ?, ?, ?, ?)`,
-            [docId, c.chunk_index, c.section_heading || title, c.content, c.char_count || c.content.length, c.vector_id]
+        if (chunks.length > 0) {
+          await RagDocumentChunk.insertMany(
+            chunks.map((c) => ({
+              document_id: doc._id,
+              doc_key: docKey,
+              chunk_index: c.chunk_index,
+              section_heading: c.section_heading || title,
+              content: c.content,
+              char_count: c.char_count || c.content.length,
+              vector_id: c.vector_id
+            }))
           );
         }
 
-        await pool.execute(
-          `UPDATE rag_documents
-           SET status = 'indexed', chunk_count = ?, char_count = ?, error_message = NULL
-           WHERE id = ?`,
-          [ingestRes.chunk_count || chunks.length, ingestRes.char_count || 0, docId]
+        await RagDocument.updateOne(
+          { _id: doc._id },
+          {
+            $set: {
+              content: ingestRes.extracted_text || chunks.map((c) => c.content).join('\n\n'),
+              status: 'indexed',
+              chunk_count: ingestRes.chunk_count || chunks.length,
+              char_count: ingestRes.char_count || 0,
+              error_message: null
+            }
+          }
         );
 
         return res.status(201).json({
           success: true,
-          message: `Đã nạp tài liệu "${title}" thành công (${chunks.length} đoạn tri thức đã lưu vào MySQL & ChromaDB)!`,
+          message: `Đã nạp tài liệu "${title}" thành công (${chunks.length} đoạn tri thức đã lưu vào MongoDB & ChromaDB)!`,
           data: {
-            id: docId,
+            id: String(doc._id),
             doc_key: docKey,
             title,
             chunk_count: chunks.length,
@@ -459,9 +588,9 @@ const ragController = {
         });
       } catch (err) {
         const errMsg = err.response?.data?.detail || err.message;
-        await pool.execute(
-          `UPDATE rag_documents SET status = 'failed', error_message = ? WHERE id = ?`,
-          [String(errMsg).slice(0, 500), docId]
+        await RagDocument.updateOne(
+          { _id: doc._id },
+          { $set: { status: 'failed', error_message: String(errMsg).slice(0, 500) } }
         );
         return res.status(502).json({
           success: false,
@@ -473,25 +602,27 @@ const ragController = {
     }
   },
 
-  // 10. Bật / Tắt trạng thái sử dụng tài liệu (đồng bộ ngay với ChromaDB)
+  // 10. Bật / Tắt trạng thái sử dụng tài liệu (đồng bộ giữa MongoDB & ChromaDB)
   async adminToggleDocument(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { id } = req.params;
-      const [docs] = await pool.execute('SELECT * FROM rag_documents WHERE id = ?', [id]);
-      if (docs.length === 0) {
+      if (!isValidObjectId(id)) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
       }
-      const doc = docs[0];
+
+      const doc = await RagDocument.findById(id).lean();
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
+      }
       const nextActive = !doc.is_active;
 
       if (!nextActive) {
         await ragProxy.deleteDocument(doc.doc_key);
       } else {
-        const [chunks] = await pool.execute(
-          'SELECT chunk_index, section_heading, content, vector_id FROM rag_document_chunks WHERE document_id = ? ORDER BY chunk_index ASC',
-          [doc.id]
-        );
+        const chunks = await RagDocumentChunk.find({ document_id: doc._id })
+          .sort({ chunk_index: 1 })
+          .lean();
         if (chunks.length > 0) {
           await ragProxy.reindex(
             chunks.map((c) => ({
@@ -510,10 +641,12 @@ const ragController = {
         }
       }
 
-      await pool.execute('UPDATE rag_documents SET is_active = ? WHERE id = ?', [nextActive, id]);
+      await RagDocument.updateOne({ _id: doc._id }, { $set: { is_active: nextActive } });
       return res.status(200).json({
         success: true,
-        message: nextActive ? `Đã kích hoạt lại tài liệu "${doc.title}" trong AI.` : `Đã tạm ẩn tài liệu "${doc.title}" khỏi kho tìm kiếm AI.`,
+        message: nextActive
+          ? `Đã kích hoạt lại tài liệu "${doc.title}" trong AI.`
+          : `Đã tạm ẩn tài liệu "${doc.title}" khỏi kho tìm kiếm AI.`,
         data: { is_active: nextActive }
       });
     } catch (error) {
@@ -521,10 +654,10 @@ const ragController = {
     }
   },
 
-  // 11. Đồng bộ dữ liệu học thuật thực từ MySQL (Khoa, Ngành, Môn học, Biểu phí) -> MySQL RAG + ChromaDB
+  // 11. Đồng bộ dữ liệu học thuật thực từ MySQL (Khoa, Ngành, Môn học, Biểu phí) -> MongoDB RAG + ChromaDB
   async adminSyncMySqlCatalog(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const catalogDocs = await buildMySqlCatalogDocuments();
       if (catalogDocs.length === 0) {
         return res.status(200).json({
@@ -545,32 +678,42 @@ const ragController = {
           source_type: 'mysql_sync'
         });
 
-        const [existing] = await pool.execute('SELECT id FROM rag_documents WHERE doc_key = ?', [item.doc_key]);
-        let docId;
-        if (existing.length > 0) {
-          docId = existing[0].id;
-          await pool.execute(
-            `UPDATE rag_documents
-             SET title = ?, category = ?, access_scope = ?, chunk_count = ?, char_count = ?, is_active = TRUE, status = 'indexed', error_message = NULL
-             WHERE id = ?`,
-            [item.title, item.category, item.access_scope, ingestRes.chunk_count, ingestRes.char_count, docId]
-          );
-          await pool.execute('DELETE FROM rag_document_chunks WHERE document_id = ?', [docId]);
-        } else {
-          const [ins] = await pool.execute(
-            `INSERT INTO rag_documents
-              (doc_key, title, file_name, file_type, category, access_scope, source_type, chunk_count, char_count, is_active, status, uploaded_by)
-             VALUES (?, ?, ?, 'mysql_sync', ?, ?, 'mysql_sync', ?, ?, TRUE, 'indexed', ?)`,
-            [item.doc_key, item.title, `${item.doc_key}.md`, item.category, item.access_scope, ingestRes.chunk_count, ingestRes.char_count, req.user?.id || null]
-          );
-          docId = ins.insertId;
-        }
+        const doc = await RagDocument.findOneAndUpdate(
+          { doc_key: item.doc_key },
+          {
+            $set: {
+              title: item.title,
+              content: item.content,
+              file_name: `${item.doc_key}.md`,
+              file_type: 'mysql_sync',
+              category: item.category,
+              access_scope: item.access_scope,
+              source_type: 'mysql_sync',
+              chunk_count: ingestRes.chunk_count,
+              char_count: ingestRes.char_count,
+              is_active: true,
+              status: 'indexed',
+              error_message: null,
+              uploaded_by: req.user?.id || null,
+              uploaded_by_username: req.user?.username || null
+            }
+          },
+          { upsert: true, returnDocument: 'after' }
+        );
 
-        for (const c of ingestRes.chunks || []) {
-          await pool.execute(
-            `INSERT INTO rag_document_chunks (document_id, chunk_index, section_heading, content, char_count, vector_id)
-             VALUES (?, ?, ?, ?, ?, ?)`,
-            [docId, c.chunk_index, c.section_heading || item.title, c.content, c.char_count || c.content.length, c.vector_id]
+        await RagDocumentChunk.deleteMany({ document_id: doc._id });
+        const chunks = ingestRes.chunks || [];
+        if (chunks.length > 0) {
+          await RagDocumentChunk.insertMany(
+            chunks.map((c) => ({
+              document_id: doc._id,
+              doc_key: item.doc_key,
+              chunk_index: c.chunk_index,
+              section_heading: c.section_heading || item.title,
+              content: c.content,
+              char_count: c.char_count || c.content.length,
+              vector_id: c.vector_id
+            }))
           );
         }
         totalChunks += ingestRes.chunk_count || 0;
@@ -578,34 +721,54 @@ const ragController = {
 
       return res.status(200).json({
         success: true,
-        message: `Đã đồng bộ thành công ${catalogDocs.length} bộ dữ liệu từ MySQL (${totalChunks} đoạn vector)!`,
+        message: `Đã đồng bộ thành công ${catalogDocs.length} bộ dữ liệu từ MySQL sang MongoDB & ChromaDB (${totalChunks} đoạn vector)!`,
         data: { synced_docs: catalogDocs.length, total_chunks: totalChunks }
       });
     } catch (error) {
       return res.status(502).json({
         success: false,
-        message: 'Lỗi đồng bộ MySQL sang Rag_Chat_AI: ' + (error.response?.data?.detail || error.message)
+        message: 'Lỗi đồng bộ MySQL sang MongoDB/Rag_Chat_AI: ' + (error.response?.data?.detail || error.message)
       });
     }
   },
 
-  // 12. Dựng lại toàn bộ kho Vector ChromaDB từ bảng rag_document_chunks trong MySQL
+  // 12. Dựng lại toàn bộ kho Vector ChromaDB từ collection rag_document_chunks trong MongoDB
   async adminReindexFromDb(req, res) {
     try {
-      await ensureRagTables();
-      const [rows] = await pool.query(`
-        SELECT d.doc_key, d.title, d.category, d.access_scope, d.source_type,
-               c.chunk_index, c.section_heading, c.content, c.vector_id
-        FROM rag_document_chunks c
-        JOIN rag_documents d ON c.document_id = d.id
-        WHERE d.is_active = TRUE AND d.status = 'indexed'
-        ORDER BY d.id ASC, c.chunk_index ASC
-      `);
+      await ensureRagCollections();
+      const activeDocs = await RagDocument.find({ is_active: true, status: 'indexed' })
+        .sort({ created_at: 1 })
+        .lean();
+
+      const docMap = new Map(activeDocs.map((d) => [String(d._id), d]));
+      const activeIds = activeDocs.map((d) => d._id);
+
+      const chunkDocs = await RagDocumentChunk.find({ document_id: { $in: activeIds } })
+        .sort({ document_id: 1, chunk_index: 1 })
+        .lean();
+
+      const rows = chunkDocs
+        .map((c) => {
+          const doc = docMap.get(String(c.document_id));
+          if (!doc) return null;
+          return {
+            doc_key: doc.doc_key,
+            title: doc.title,
+            category: doc.category,
+            access_scope: doc.access_scope,
+            source_type: doc.source_type,
+            chunk_index: c.chunk_index,
+            section_heading: c.section_heading || doc.title,
+            content: c.content,
+            vector_id: c.vector_id
+          };
+        })
+        .filter(Boolean);
 
       const reindexRes = await ragProxy.reindex(rows, true);
       return res.status(200).json({
         success: true,
-        message: `Đã dựng lại toàn bộ ${reindexRes.total_indexed_chunks} vector chunks trong ChromaDB từ MySQL!`,
+        message: `Đã dựng lại toàn bộ ${reindexRes.total_indexed_chunks} vector chunks trong ChromaDB từ MongoDB!`,
         data: reindexRes
       });
     } catch (error) {
@@ -616,16 +779,19 @@ const ragController = {
     }
   },
 
-  // 13. Xóa tài liệu khỏi cả ChromaDB, MySQL (cascade chunks) và đĩa cứng
+  // 13. Xóa tài liệu khỏi ChromaDB, MongoDB (tài liệu + chunks) và đĩa cứng
   async adminDeleteDocument(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { id } = req.params;
-      const [docs] = await pool.execute('SELECT * FROM rag_documents WHERE id = ?', [id]);
-      if (docs.length === 0) {
+      if (!isValidObjectId(id)) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
       }
-      const doc = docs[0];
+
+      const doc = await RagDocument.findById(id).lean();
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
+      }
 
       try {
         await ragProxy.deleteDocument(doc.doc_key);
@@ -639,10 +805,12 @@ const ragController = {
         } catch (_) {}
       }
 
-      await pool.execute('DELETE FROM rag_documents WHERE id = ?', [id]);
+      await RagDocumentChunk.deleteMany({ document_id: doc._id });
+      await RagDocument.deleteOne({ _id: doc._id });
+
       return res.status(200).json({
         success: true,
-        message: `Đã xóa tài liệu "${doc.title}" khỏi MySQL và ChromaDB.`
+        message: `Đã xóa tài liệu "${doc.title}" khỏi MongoDB và ChromaDB.`
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -671,45 +839,466 @@ const ragController = {
     }
   },
 
-  // 15. Lịch sử hỏi đáp & phản hồi toàn hệ thống
+  // 15. Lịch sử hỏi đáp & phản hồi toàn hệ thống (MongoDB)
   async adminGetLogs(req, res) {
     try {
-      await ensureRagTables();
+      await ensureRagCollections();
       const { role = 'all', feedback = 'all', limit = 50 } = req.query;
-      let sql = `
-        SELECT
-          m.id, m.content AS answer, m.citations_json, m.used_live_context,
-          m.provider_used, m.model_used, m.latency_ms, m.feedback, m.created_at,
-          s.session_uuid, s.user_role, s.title AS session_title,
-          u.username,
-          (SELECT um.content FROM rag_chat_messages um
-           WHERE um.session_id = m.session_id AND um.sender = 'user' AND um.id < m.id
-           ORDER BY um.id DESC LIMIT 1) AS question
-        FROM rag_chat_messages m
-        JOIN rag_chat_sessions s ON m.session_id = s.id
-        LEFT JOIN users u ON s.user_id = u.id
-        WHERE m.sender = 'assistant'
-      `;
-      const params = [];
+      const limitVal = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
+
+      const sessionMatch = {};
       if (role && role !== 'all') {
-        sql += ' AND s.user_role = ?';
-        params.push(role);
+        sessionMatch.user_role = String(role);
+      }
+
+      let allowedSessionIds = null;
+      if (Object.keys(sessionMatch).length > 0) {
+        const matchedSessions = await RagChatSession.find(sessionMatch).select('_id').lean();
+        allowedSessionIds = matchedSessions.map((s) => s._id);
+        if (allowedSessionIds.length === 0) {
+          return res.status(200).json({ success: true, data: [] });
+        }
+      }
+
+      const msgQuery = { sender: 'assistant' };
+      if (allowedSessionIds) {
+        msgQuery.session_id = { $in: allowedSessionIds };
       }
       if (feedback === '1' || feedback === '-1') {
-        sql += ' AND m.feedback = ?';
-        params.push(Number(feedback));
+        msgQuery.feedback = Number(feedback);
       }
-      sql += ` ORDER BY m.id DESC LIMIT ${Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200)}`;
 
-      const [rows] = await pool.execute(sql, params);
-      const formatted = rows.map((r) => {
-        let citations = [];
-        try {
-          citations = typeof r.citations_json === 'string' ? JSON.parse(r.citations_json) : (r.citations_json || []);
-        } catch (_) {}
-        return { ...r, citations };
+      const messages = await RagChatMessage.find(msgQuery)
+        .sort({ created_at: -1 })
+        .limit(limitVal)
+        .lean();
+
+      const sessionIds = [...new Set(messages.map((m) => String(m.session_id)))];
+      const sessions = await RagChatSession.find({ _id: { $in: sessionIds } }).lean();
+      const sessionMap = new Map(sessions.map((s) => [String(s._id), s]));
+
+      const formatted = messages.map((m) => {
+        const sess = sessionMap.get(String(m.session_id)) || {};
+        return {
+          id: String(m._id),
+          answer: m.content,
+          citations: Array.isArray(m.citations) ? m.citations : [],
+          used_live_context: Boolean(m.used_live_context),
+          provider_used: m.provider_used,
+          model_used: m.model_used,
+          latency_ms: m.latency_ms || 0,
+          feedback: m.feedback ?? null,
+          created_at: m.created_at,
+          session_uuid: sess.session_uuid || m.session_uuid || '',
+          user_role: sess.user_role || 'guest',
+          session_title: sess.title || '',
+          username: sess.username || null,
+          question: m.question || sess.title || ''
+        };
       });
+
       return res.status(200).json({ success: true, data: formatted });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 16. Tạo mới 1 mục tri thức Text/Markdown trực tiếp trên Admin UI
+  async adminCreateTextDocument(req, res) {
+    try {
+      await ensureRagCollections();
+      const title = String(req.body?.title || '').trim();
+      const content = String(req.body?.content || '').trim();
+      const category = String(req.body?.category || 'general').trim();
+      const accessScope = String(req.body?.access_scope || 'public').trim();
+
+      if (!title || content.length < 10) {
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng nhập tiêu đề và nội dung văn bản (tối thiểu 10 ký tự).'
+        });
+      }
+
+      const docKey = slugifyDocKey(title);
+      const ingestRes = await ragProxy.ingestText({
+        doc_key: docKey,
+        title,
+        content,
+        category,
+        access_scope: accessScope,
+        source_type: 'manual_text'
+      });
+
+      const doc = await RagDocument.create({
+        doc_key: docKey,
+        title,
+        content,
+        file_name: `${docKey}.md`,
+        file_type: 'text',
+        file_size: Buffer.byteLength(content, 'utf8'),
+        category,
+        access_scope: accessScope,
+        source_type: 'manual_text',
+        chunk_count: ingestRes.chunk_count || 0,
+        char_count: ingestRes.char_count || content.length,
+        is_active: true,
+        status: 'indexed',
+        uploaded_by: req.user?.id || null,
+        uploaded_by_username: req.user?.username || null
+      });
+
+      const chunks = ingestRes.chunks || [];
+      if (chunks.length > 0) {
+        await RagDocumentChunk.insertMany(
+          chunks.map((c) => ({
+            document_id: doc._id,
+            doc_key: docKey,
+            chunk_index: c.chunk_index,
+            section_heading: c.section_heading || title,
+            content: c.content,
+            char_count: c.char_count || c.content.length,
+            vector_id: c.vector_id
+          }))
+        );
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: `Đã thêm mục tri thức "${title}" (${chunks.length} đoạn vector) vào MongoDB & ChromaDB!`,
+        data: serializeDoc(doc)
+      });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Lỗi thêm văn bản tri thức: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 17. Nhập hàng loạt nhiều mục tri thức (Form nhiều mục hoặc dán nhanh ngăn cách bởi ===)
+  async adminBulkCreateTextDocuments(req, res) {
+    try {
+      await ensureRagCollections();
+      const defaultCategory = String(req.body?.category || 'general').trim();
+      const defaultScope = String(req.body?.access_scope || 'public').trim();
+      let items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+      // Hỗ trợ chế độ dán nhanh ngăn cách bởi dòng === (dòng đầu mỗi khối là tiêu đề)
+      if (items.length === 0 && typeof req.body?.raw_bulk_text === 'string') {
+        const blocks = req.body.raw_bulk_text
+          .split(/\r?\n\s*={3,}\s*\r?\n/g)
+          .map((b) => b.trim())
+          .filter(Boolean);
+
+        items = blocks
+          .map((block, idx) => {
+            const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            if (lines.length === 0) return null;
+            const rawTitle = lines[0].replace(/^#+\s*/, '').trim();
+            const body = lines.length > 1 ? lines.slice(1).join('\n') : rawTitle;
+            return {
+              title: rawTitle.slice(0, 200) || `Mục tri thức #${idx + 1}`,
+              content: body,
+              category: defaultCategory,
+              access_scope: defaultScope
+            };
+          })
+          .filter((it) => it && it.content.length >= 10);
+      }
+
+      if (items.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Không tìm thấy mục tri thức hợp lệ. Hãy nhập ít nhất 1 mục hoặc ngăn cách các khối bằng dòng ===.'
+        });
+      }
+      if (items.length > 30) {
+        return res.status(400).json({
+          success: false,
+          message: 'Mỗi lần nạp hàng loạt tối đa 30 mục để đảm bảo tốc độ xử lý.'
+        });
+      }
+
+      const created = [];
+      let totalChunks = 0;
+
+      for (const rawItem of items) {
+        const title = String(rawItem?.title || '').trim();
+        const content = String(rawItem?.content || '').trim();
+        if (!title || content.length < 10) continue;
+
+        const category = String(rawItem?.category || defaultCategory).trim();
+        const accessScope = String(rawItem?.access_scope || defaultScope).trim();
+        const docKey = `${slugifyDocKey(title)}_${created.length + 1}`;
+
+        const ingestRes = await ragProxy.ingestText({
+          doc_key: docKey,
+          title,
+          content,
+          category,
+          access_scope: accessScope,
+          source_type: 'bulk_text'
+        });
+
+        const doc = await RagDocument.create({
+          doc_key: docKey,
+          title,
+          content,
+          file_name: `${docKey}.md`,
+          file_type: 'text',
+          file_size: Buffer.byteLength(content, 'utf8'),
+          category,
+          access_scope: accessScope,
+          source_type: 'bulk_text',
+          chunk_count: ingestRes.chunk_count || 0,
+          char_count: ingestRes.char_count || content.length,
+          is_active: true,
+          status: 'indexed',
+          uploaded_by: req.user?.id || null,
+          uploaded_by_username: req.user?.username || null
+        });
+
+        const chunks = ingestRes.chunks || [];
+        if (chunks.length > 0) {
+          await RagDocumentChunk.insertMany(
+            chunks.map((c) => ({
+              document_id: doc._id,
+              doc_key: docKey,
+              chunk_index: c.chunk_index,
+              section_heading: c.section_heading || title,
+              content: c.content,
+              char_count: c.char_count || c.content.length,
+              vector_id: c.vector_id
+            }))
+          );
+        }
+        totalChunks += chunks.length;
+        created.push(serializeDoc(doc));
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: `Đã nạp hàng loạt thành công ${created.length} mục tri thức (${totalChunks} đoạn vector)!`,
+        data: { created_count: created.length, total_chunks: totalChunks, documents: created }
+      });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Lỗi nạp hàng loạt tri thức: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 18. Chỉnh sửa trực tiếp nội dung văn bản của bất kỳ tài liệu nào (kể cả đã bóc từ PDF/DOCX) & re-index
+  async adminUpdateDocument(req, res) {
+    try {
+      await ensureRagCollections();
+      const { id } = req.params;
+      if (!isValidObjectId(id)) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
+      }
+
+      const doc = await RagDocument.findById(id);
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tài liệu.' });
+      }
+
+      const nextTitle = String(req.body?.title ?? doc.title).trim();
+      const nextCategory = String(req.body?.category ?? doc.category).trim();
+      const nextScope = String(req.body?.access_scope ?? doc.access_scope).trim();
+      const nextContent = String(req.body?.content ?? doc.content ?? '').trim();
+
+      if (!nextTitle || nextContent.length < 10) {
+        return res.status(400).json({
+          success: false,
+          message: 'Tiêu đề và nội dung văn bản không được để trống (tối thiểu 10 ký tự).'
+        });
+      }
+
+      // Đánh chỉ mục lại qua Rag_Chat_AI (nếu tài liệu đang kích hoạt)
+      let chunks = [];
+      let charCount = nextContent.length;
+      if (doc.is_active) {
+        const ingestRes = await ragProxy.ingestText({
+          doc_key: doc.doc_key,
+          title: nextTitle,
+          content: nextContent,
+          category: nextCategory,
+          access_scope: nextScope,
+          source_type: doc.source_type || 'manual_text'
+        });
+        chunks = ingestRes.chunks || [];
+        charCount = ingestRes.char_count || nextContent.length;
+      }
+
+      doc.title = nextTitle;
+      doc.category = nextCategory;
+      doc.access_scope = nextScope;
+      doc.content = nextContent;
+      doc.char_count = charCount;
+      doc.file_size = Buffer.byteLength(nextContent, 'utf8');
+      if (chunks.length > 0) {
+        doc.chunk_count = chunks.length;
+        doc.status = 'indexed';
+        doc.error_message = null;
+      }
+      await doc.save();
+
+      if (chunks.length > 0) {
+        await RagDocumentChunk.deleteMany({ document_id: doc._id });
+        await RagDocumentChunk.insertMany(
+          chunks.map((c) => ({
+            document_id: doc._id,
+            doc_key: doc.doc_key,
+            chunk_index: c.chunk_index,
+            section_heading: c.section_heading || nextTitle,
+            content: c.content,
+            char_count: c.char_count || c.content.length,
+            vector_id: c.vector_id
+          }))
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: `Đã cập nhật và đánh chỉ mục lại "${nextTitle}" (${chunks.length || doc.chunk_count} chunks)!`,
+        data: serializeDoc(doc)
+      });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Lỗi cập nhật tài liệu: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 19. Giám sát giới hạn RPM / RPD / Cooldown / Cache từng Model AI
+  async adminGetModelLimits(req, res) {
+    try {
+      const data = await ragProxy.getModelLimits();
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Không thể lấy trạng thái hạn mức Model AI: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 20. Xóa thủ công RAM Cache của QuotaGuard
+  async adminResetQuotaCache(req, res) {
+    try {
+      const data = await ragProxy.resetCache();
+      return res.status(200).json({
+        success: true,
+        message: data.message || 'Đã xóa sạch RAM Cache.',
+        data
+      });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Lỗi xóa RAM Cache: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 21. Gỡ toàn bộ trạng thái Cooldown các Model AI
+  async adminClearQuotaCooldowns(req, res) {
+    try {
+      const data = await ragProxy.clearCooldowns();
+      return res.status(200).json({
+        success: true,
+        message: data.message || 'Đã gỡ toàn bộ Cooldown.',
+        data
+      });
+    } catch (error) {
+      return res.status(502).json({
+        success: false,
+        message: 'Lỗi gỡ Cooldown: ' + (error.response?.data?.detail || error.message)
+      });
+    }
+  },
+
+  // 22. Đọc cấu hình AI lưu trong MongoDB (chatbot_configs)
+  async adminGetConfig(req, res) {
+    try {
+      await ensureRagCollections();
+      const cfg = await ChatbotConfig.findOne({ key: 'default' }).lean();
+      return res.status(200).json({ success: true, data: cfg ? serializeDoc(cfg) : null });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 23. Cập nhật cấu hình AI vào MongoDB & áp dụng nóng sang Rag_Chat_AI
+  async adminUpdateConfig(req, res) {
+    try {
+      await ensureRagCollections();
+      const body = req.body || {};
+      const allowedProviders = ['auto', 'groq', 'gemini', 'openai', 'extractive'];
+      const updateFields = {
+        updated_by_username: req.user?.username || 'admin'
+      };
+
+      if (allowedProviders.includes(body.default_provider)) {
+        updateFields.default_provider = body.default_provider;
+      }
+      if (typeof body.groq_model === 'string' && body.groq_model.trim()) {
+        updateFields.groq_model = body.groq_model.trim();
+      }
+      if (typeof body.gemini_model === 'string' && body.gemini_model.trim()) {
+        updateFields.gemini_model = body.gemini_model.trim();
+      }
+      if (typeof body.gemini_fallback_model === 'string' && body.gemini_fallback_model.trim()) {
+        updateFields.gemini_fallback_model = body.gemini_fallback_model.trim();
+      }
+      if (typeof body.openai_model === 'string' && body.openai_model.trim()) {
+        updateFields.openai_model = body.openai_model.trim();
+      }
+      if (body.max_output_tokens !== undefined) {
+        updateFields.max_output_tokens = Math.min(Math.max(Number(body.max_output_tokens) || 650, 128), 2048);
+      }
+      if (body.cache_ttl_seconds !== undefined) {
+        updateFields.cache_ttl_seconds = Math.min(Math.max(Number(body.cache_ttl_seconds) || 0, 0), 3600);
+      }
+      if (body.cohere_max_per_min !== undefined) {
+        updateFields.cohere_max_per_min = Math.min(Math.max(Number(body.cohere_max_per_min) || 0, 0), 60);
+      }
+      if (body.cohere_max_per_day !== undefined) {
+        updateFields.cohere_max_per_day = Math.min(Math.max(Number(body.cohere_max_per_day) || 0, 0), 1000);
+      }
+
+      const saved = await ChatbotConfig.findOneAndUpdate(
+        { key: 'default' },
+        { $set: updateFields },
+        { upsert: true, returnDocument: 'after' }
+      ).lean();
+
+      let runtimeApplied = false;
+      try {
+        await ragProxy.applyRuntimeConfig({
+          default_provider: saved.default_provider,
+          groq_model: saved.groq_model,
+          gemini_model: saved.gemini_model,
+          gemini_fallback_model: saved.gemini_fallback_model,
+          openai_model: saved.openai_model,
+          max_output_tokens: saved.max_output_tokens,
+          cache_ttl_seconds: saved.cache_ttl_seconds,
+          cohere_max_per_min: saved.cohere_max_per_min,
+          cohere_max_per_day: saved.cohere_max_per_day
+        });
+        runtimeApplied = true;
+      } catch (err) {
+        console.warn('[adminUpdateConfig Runtime Sync Warning]:', err.message);
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: runtimeApplied
+          ? 'Đã lưu cấu hình AI vào MongoDB và áp dụng nóng ngay lập tức!'
+          : 'Đã lưu cấu hình AI vào MongoDB (sẽ áp dụng khi dịch vụ AI trực tuyến).',
+        data: { ...serializeDoc(saved), runtime_applied: runtimeApplied }
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

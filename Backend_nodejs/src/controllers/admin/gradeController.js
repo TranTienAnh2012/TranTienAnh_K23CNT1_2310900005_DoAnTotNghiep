@@ -23,7 +23,14 @@ const adminGradeController = {
           COUNT(dkhp.id) AS si_so,
           COUNT(CASE WHEN dkhp.diem_tong_ket_he10 IS NOT NULL THEN 1 END) AS so_sv_da_co_diem,
           COUNT(CASE WHEN dkhp.ket_qua = 'Dat' THEN 1 END) AS so_sv_dat,
-          COUNT(CASE WHEN dkhp.ket_qua = 'KhongDat' THEN 1 END) AS so_sv_khong_dat
+          COUNT(CASE WHEN dkhp.ket_qua = 'KhongDat' THEN 1 END) AS so_sv_khong_dat,
+          (
+            SELECT GROUP_CONCAT(DISTINCT l.khoa_hoc ORDER BY l.khoa_hoc SEPARATOR ',')
+            FROM dang_ky_hoc_phan dk_c
+            JOIN sinh_vien sv_c ON dk_c.sinh_vien_id = sv_c.id
+            JOIN lop l ON sv_c.lop_id = l.id
+            WHERE dk_c.lop_hoc_phan_id = lhp.id AND l.khoa_hoc IS NOT NULL
+          ) AS enrolled_cohorts
         FROM lop_hoc_phan lhp
         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
         LEFT JOIN khoa k ON mh.khoa_id = k.id
@@ -237,6 +244,14 @@ const adminGradeController = {
         return res.status(400).json({ success: false, message: 'Vui lòng chọn Học kỳ cần chạy tính toán tổng kết.' });
       }
 
+      const [[targetSemester]] = await pool.execute(
+        'SELECT id, ngay_bat_dau FROM hoc_ky WHERE id = ? AND is_deleted = FALSE',
+        [hoc_ky_id]
+      );
+      if (!targetSemester) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy học kỳ cần tổng kết.' });
+      }
+
       // Lấy danh sách tất cả sinh viên có đăng ký học phần trong kỳ này
       const [students] = await pool.execute(
         `SELECT DISTINCT dkhp.sinh_vien_id 
@@ -246,93 +261,24 @@ const adminGradeController = {
         [hoc_ky_id]
       );
 
+      const academicGradingService = require('../../services/academicGradingService');
+      const { ensureNonGpaColumn } = require('../../repositories/academicRepository');
+      const { ensureCourseDateColumns } = require('../../utils/courseCompletionHelper');
+      await ensureNonGpaColumn();
+      await ensureCourseDateColumns();
+
       const connection = await pool.getConnection();
       try {
         await connection.beginTransaction();
 
         let updatedCount = 0;
         for (const st of students) {
-          const svId = st.sinh_vien_id;
-
-          // 1. Điểm kỳ này
-          const [semGrades] = await connection.execute(
-            `SELECT dkhp.diem_tong_ket_he10, dkhp.diem_tong_ket_he4, dkhp.ket_qua, mh.so_tin_chi
-             FROM dang_ky_hoc_phan dkhp
-             JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
-             JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
-             WHERE dkhp.sinh_vien_id = ? AND lhp.hoc_ky_id = ?`,
-            [svId, hoc_ky_id]
+          await academicGradingService.computeAndSaveStudentSemesterSummary(
+            st.sinh_vien_id,
+            hoc_ky_id,
+            targetSemester.ngay_bat_dau,
+            connection
           );
-
-          let semCredits = 0;
-          let semWeighted10 = 0;
-          let semWeighted4 = 0;
-          let semCreditsGraded = 0;
-
-          semGrades.forEach(g => {
-            const tc = Number(g.so_tin_chi) || 0;
-            semCredits += tc;
-            if (g.diem_tong_ket_he4 !== null && g.diem_tong_ket_he4 !== undefined) {
-              semWeighted4 += Number(g.diem_tong_ket_he4) * tc;
-              semWeighted10 += Number(g.diem_tong_ket_he10 || 0) * tc;
-              semCreditsGraded += tc;
-            }
-          });
-
-          const gpa_he4 = semCreditsGraded > 0 ? Number((semWeighted4 / semCreditsGraded).toFixed(2)) : 0;
-          const gpa_he10 = semCreditsGraded > 0 ? Number((semWeighted10 / semCreditsGraded).toFixed(2)) : 0;
-
-          // 2. Điểm tích lũy từ trước tới hết kỳ này
-          const [cumGrades] = await connection.execute(
-            `SELECT dkhp.diem_tong_ket_he4, dkhp.ket_qua, mh.so_tin_chi
-             FROM dang_ky_hoc_phan dkhp
-             JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
-             JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
-             WHERE dkhp.sinh_vien_id = ? AND lhp.hoc_ky_id <= ?`,
-            [svId, hoc_ky_id]
-          );
-
-          let cumCreditsPassed = 0;
-          let cumWeighted4 = 0;
-          let cumCreditsGraded = 0;
-
-          cumGrades.forEach(g => {
-            const tc = Number(g.so_tin_chi) || 0;
-            if (g.ket_qua === 'Dat') {
-              cumCreditsPassed += tc;
-            }
-            if (g.diem_tong_ket_he4 !== null && g.diem_tong_ket_he4 !== undefined) {
-              cumWeighted4 += Number(g.diem_tong_ket_he4) * tc;
-              cumCreditsGraded += tc;
-            }
-          });
-
-          const cpa_tich_luy_he4 = cumCreditsGraded > 0 ? Number((cumWeighted4 / cumCreditsGraded).toFixed(2)) : gpa_he4;
-
-          let xep_loai = 'TrungBinh';
-          if (cpa_tich_luy_he4 >= 3.6) xep_loai = 'XuatSac';
-          else if (cpa_tich_luy_he4 >= 3.2) xep_loai = 'Gioi';
-          else if (cpa_tich_luy_he4 >= 2.5) xep_loai = 'Kha';
-          else if (cpa_tich_luy_he4 >= 2.0) xep_loai = 'TrungBinh';
-          else if (cpa_tich_luy_he4 >= 1.0) xep_loai = 'Yeu';
-          else xep_loai = 'Kem';
-
-          // Lưu hoặc cập nhật bảng tong_ket_hoc_ky
-          await connection.execute(
-            `INSERT INTO tong_ket_hoc_ky 
-              (sinh_vien_id, hoc_ky_id, so_tin_chi_hoc_ky, gpa_he10, gpa_he4, so_tin_chi_tich_luy, cpa_tich_luy_he4, xep_loai_hoc_luc)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-              so_tin_chi_hoc_ky = VALUES(so_tin_chi_hoc_ky),
-              gpa_he10 = VALUES(gpa_he10),
-              gpa_he4 = VALUES(gpa_he4),
-              so_tin_chi_tich_luy = VALUES(so_tin_chi_tich_luy),
-              cpa_tich_luy_he4 = VALUES(cpa_tich_luy_he4),
-              xep_loai_hoc_luc = VALUES(xep_loai_hoc_luc),
-              updated_at = NOW()`,
-            [svId, hoc_ky_id, semCredits, gpa_he10, gpa_he4, cumCreditsPassed, cpa_tich_luy_he4, xep_loai]
-          );
-
           updatedCount++;
         }
 

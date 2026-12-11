@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from '../../utils/notify';
 import {
   Search,
   ArrowRight,
@@ -55,7 +56,7 @@ export default function LandingPage() {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.ho_ten || !formData.so_dien_thoai) {
-      alert('Vui lòng điền họ tên và số điện thoại để Ban Tuyển sinh liên hệ!');
+      toast.warning('Vui lòng điền họ tên và số điện thoại để Ban Tuyển sinh liên hệ!');
       return;
     }
     setFormSubmitted(true);

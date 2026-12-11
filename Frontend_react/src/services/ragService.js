@@ -7,7 +7,7 @@ export const ragService = {
   },
 
   sendMessage(payload) {
-    return api.post('/rag/chat', payload);
+    return api.post('/rag/chat', payload, { timeout: 35000 });
   },
 
   getSessions() {
@@ -41,6 +41,18 @@ export const ragService = {
     });
   },
 
+  adminCreateTextDocument(payload) {
+    return api.post('/rag/admin/documents/text', payload);
+  },
+
+  adminBulkCreateTextDocuments(payload) {
+    return api.post('/rag/admin/documents/bulk-text', payload, { timeout: 60000 });
+  },
+
+  adminUpdateDocument(docId, payload) {
+    return api.put(`/rag/admin/documents/${docId}`, payload);
+  },
+
   adminToggleDocument(docId) {
     return api.patch(`/rag/admin/documents/${docId}/toggle`);
   },
@@ -63,5 +75,25 @@ export const ragService = {
 
   adminGetLogs(params = {}) {
     return api.get('/rag/admin/logs', { params });
+  },
+
+  adminGetModelLimits() {
+    return api.get('/rag/admin/model-limits');
+  },
+
+  adminResetQuotaCache() {
+    return api.post('/rag/admin/quota/reset-cache');
+  },
+
+  adminClearQuotaCooldowns() {
+    return api.post('/rag/admin/quota/clear-cooldowns');
+  },
+
+  adminGetConfig() {
+    return api.get('/rag/admin/config');
+  },
+
+  adminUpdateConfig(payload) {
+    return api.put('/rag/admin/config', payload);
   }
 };

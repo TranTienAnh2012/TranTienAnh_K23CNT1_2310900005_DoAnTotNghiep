@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
+import Notification from '../../components/common/Notification';
+import toast from '../../utils/notify';
+import { formatScore } from '../../utils/formatScore';
 import * as XLSX from 'xlsx';
 import {
   Award,
@@ -114,7 +117,7 @@ export default function FacultyGradeManagement() {
   const handleReject = async () => {
     if (!selectedCourse) return;
     if (!rejectReason.trim()) {
-      alert('Vui lòng nhập lý do trả lại để giảng viên nắm được thông tin cần chỉnh sửa.');
+      toast.warning('Vui lòng nhập lý do trả lại để giảng viên nắm được thông tin cần chỉnh sửa.');
       return;
     }
 
@@ -261,23 +264,13 @@ export default function FacultyGradeManagement() {
         </div>
       </div>
 
-      {/* Thông báo Alert */}
+      {/* Thông báo White Pill góc trên phải */}
       {message && (
-        <div
-          className={`p-4 rounded-xl text-sm flex items-center justify-between gap-3 transition-all ${
-            message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {message.type === 'success' ? <CheckCircle2 size={18} className="shrink-0" /> : <AlertTriangle size={18} className="shrink-0" />}
-            <span>{message.text}</span>
-          </div>
-          <button onClick={() => setMessage(null)} className="p-1 hover:opacity-70 cursor-pointer shrink-0">
-            <X size={16} />
-          </button>
-        </div>
+        <Notification
+          type={message.type}
+          message={message.text}
+          onClose={() => setMessage(null)}
+        />
       )}
 
       {/* 4 Thẻ Thống Kê Tiến Độ: Nền Trắng Đồng Bộ */}
@@ -604,23 +597,23 @@ export default function FacultyGradeManagement() {
                           <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2 border border-slate-100 text-xs">
                             <div>
                               <span className="text-[10px] text-slate-400 block">CC</span>
-                              <span className="font-bold text-slate-800">{sv.diem_chuyen_can ?? '-'}</span>
+                              <span className="font-bold text-slate-800">{formatScore(sv.diem_chuyen_can)}</span>
                             </div>
                             <div>
                               <span className="text-[10px] text-slate-400 block">GK</span>
-                              <span className="font-bold text-slate-800">{sv.diem_giua_ky ?? '-'}</span>
+                              <span className="font-bold text-slate-800">{formatScore(sv.diem_giua_ky)}</span>
                             </div>
                             <div>
                               <span className="text-[10px] text-slate-400 block">CK</span>
-                              <span className="font-bold text-slate-800">{sv.diem_cuoi_ky ?? '-'}</span>
+                              <span className="font-bold text-slate-800">{formatScore(sv.diem_cuoi_ky)}</span>
                             </div>
                             <div className="pt-1 border-t border-slate-200/70">
                               <span className="text-[10px] text-slate-400 block">Hệ 10</span>
-                              <span className="font-black text-slate-900">{sv.diem_tong_ket_he10 ?? '-'}</span>
+                              <span className="font-black text-slate-900">{formatScore(sv.diem_tong_ket_he10)}</span>
                             </div>
                             <div className="pt-1 border-t border-slate-200/70">
                               <span className="text-[10px] text-slate-400 block">Hệ 4</span>
-                              <span className="font-bold text-[#1B4498]">{sv.diem_tong_ket_he4 ?? '-'}</span>
+                              <span className="font-bold text-[#1B4498]">{formatScore(sv.diem_tong_ket_he4)}</span>
                             </div>
                             <div className="pt-1 border-t border-slate-200/70">
                               <span className="text-[10px] text-slate-400 block">Điểm chữ</span>
@@ -670,11 +663,11 @@ export default function FacultyGradeManagement() {
                               <td className="py-2.5 px-3 text-center text-slate-500 font-mono text-[11px]">
                                 {sv.so_buoi_co_mat ?? 0}/{sv.tong_so_buoi_da_hoc ?? 0}
                               </td>
-                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{sv.diem_chuyen_can ?? '-'}</td>
-                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{sv.diem_giua_ky ?? '-'}</td>
-                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{sv.diem_cuoi_ky ?? '-'}</td>
-                              <td className="py-2.5 px-3 text-center font-black text-slate-900">{sv.diem_tong_ket_he10 ?? '-'}</td>
-                              <td className="py-2.5 px-3 text-center font-bold text-[#1B4498]">{sv.diem_tong_ket_he4 ?? '-'}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{formatScore(sv.diem_chuyen_can)}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{formatScore(sv.diem_giua_ky)}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{formatScore(sv.diem_cuoi_ky)}</td>
+                              <td className="py-2.5 px-3 text-center font-black text-slate-900">{formatScore(sv.diem_tong_ket_he10)}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-[#1B4498]">{formatScore(sv.diem_tong_ket_he4)}</td>
                               <td className="py-2.5 px-3 text-center font-black text-slate-900">{sv.diem_chu || '-'}</td>
                               <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                 {sv.ket_qua === 'Dat' ? (

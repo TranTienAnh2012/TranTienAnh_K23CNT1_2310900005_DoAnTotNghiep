@@ -1,5 +1,6 @@
 const { pool } = require('../../config/db');
 const faceAiService = require('../../services/faceAiService');
+const gpsService = require('../../services/gpsService');
 const fcmService = require('../../services/fcmService');
 const config = require('../../config/env');
 const { evaluateClassSessionWindow } = require('../../utils/scheduleTimeHelper');
@@ -12,6 +13,18 @@ const {
  * Controller Quản lý & Duyệt Điểm danh (Teacher)
  */
 const attendanceController = {
+  // Lấy cấu hình GPS giảng đường hiện tại từ DB cho Giảng viên
+  async getGpsConfig(req, res) {
+    try {
+      const location = await gpsService.getCampusLocation(true);
+      return res.status(200).json({
+        success: true,
+        data: location
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
   // Lấy chi tiết danh sách điểm danh của 1 buổi học
   async getSessionAttendance(req, res) {
     try {
@@ -179,7 +192,7 @@ const attendanceController = {
   async teacherCheckin(req, res) {
     try {
       const { sessionId } = req.params;
-      const { action_type } = req.body; // 'checkin' | 'checkout'
+      const { action_type, latitude, longitude } = req.body; // 'checkin' | 'checkout'
       const action = action_type === 'checkout' ? 'checkout' : 'checkin';
       const teacherId = req.user?.teacherProfile?.id;
 
@@ -189,6 +202,19 @@ const attendanceController = {
 
       if (!req.file) {
         return res.status(400).json({ success: false, message: 'Vui lòng cung cấp khung hình khuôn mặt (frame) từ camera.' });
+      }
+
+      // 0. Xác thực vị trí GPS bắt buộc (Mở lớp & Kết thúc ca đều phải ở trong phạm vi khuôn viên)
+      const gpsResult = await gpsService.verifyGpsLocation(latitude, longitude);
+      if (!gpsResult.isWithinRange) {
+        return res.status(400).json({
+          success: false,
+          code: 'GPS_OUT_OF_RANGE',
+          isGpsPassed: false,
+          distance: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          message: gpsResult.message
+        });
       }
 
       // 1. Lấy thông tin giảng viên và face_embedding
@@ -210,7 +236,7 @@ const attendanceController = {
         return res.status(400).json({
           success: false,
           isFaceRegistered: false,
-          message: `Giảng viên ${teacher.ho_ten} (${teacher.ma_gv}) chưa đăng ký dữ liệu khuôn mặt trên hệ thống (FACE AI: Chưa quét). Vui lòng vào phân hệ "Đăng ký khuôn mặt" để hoàn tất đăng ký trước khi xác nhận vào giờ.`
+          message: `Giảng viên ${teacher.ho_ten} (${teacher.ma_gv}) chưa đăng ký dữ liệu khuôn mặt trên hệ thống (FACE AI: Chưa quét). Vui lòng liên hệ Quản trị viên (Admin / Phòng Đào tạo) để đăng ký khuôn mặt trước khi xác nhận vào giờ.`
         });
       }
 
@@ -295,6 +321,13 @@ const attendanceController = {
         ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
         ghiChuObj.teacher_attendance.checkin_similarity = similarityScore;
         ghiChuObj.teacher_attendance.checkin_image_url = capturedRelativeUrl;
+        ghiChuObj.teacher_attendance.checkin_gps = {
+          latitude: parseFloat(latitude),
+          longitude: parseFloat(longitude),
+          distanceMeters: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          campusName: gpsResult.campusName
+        };
         ghiChuObj.teacher_attendance.last_action = 'checkin';
 
         await pool.execute(
@@ -326,6 +359,13 @@ const attendanceController = {
         ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
         ghiChuObj.teacher_attendance.checkout_similarity = similarityScore;
         ghiChuObj.teacher_attendance.checkout_image_url = capturedRelativeUrl;
+        ghiChuObj.teacher_attendance.checkout_gps = {
+          latitude: parseFloat(latitude),
+          longitude: parseFloat(longitude),
+          distanceMeters: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          campusName: gpsResult.campusName
+        };
         ghiChuObj.teacher_attendance.last_action = 'checkout';
 
         await pool.execute(
@@ -339,14 +379,17 @@ const attendanceController = {
       return res.status(200).json({
         success: true,
         message: action === 'checkin'
-          ? `Giảng viên ${teacher.ho_ten} đã xác nhận vào ca giảng dạy thành công!`
-          : `Giảng viên ${teacher.ho_ten} đã xác nhận tan ca / kết thúc ca học thành công!`,
+          ? `Giảng viên ${teacher.ho_ten} đã xác nhận vào ca giảng dạy thành công (GPS: ${gpsResult.distanceMeters}m)!`
+          : `Giảng viên ${teacher.ho_ten} đã xác nhận tan ca / kết thúc ca học thành công (GPS: ${gpsResult.distanceMeters}m)!`,
         data: {
           action_type: action,
           timestamp: nowIso,
           teacher_name: teacher.ho_ten,
           teacher_code: teacher.ma_gv,
           similarityScore,
+          distanceMeters: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          campusName: gpsResult.campusName,
           captured_image_url: capturedRelativeUrl,
           session_status: action === 'checkin' ? 'DangDiemDanh' : 'DaDong'
         }
@@ -366,7 +409,7 @@ const attendanceController = {
       }
 
       const { sessionId } = req.params;
-      const { sinh_vien_id, action_type } = req.body;
+      const { sinh_vien_id, action_type, latitude, longitude } = req.body;
       const action = action_type === 'checkout' ? 'checkout' : 'checkin';
 
       const [ownerRows] = await pool.execute(
@@ -388,6 +431,19 @@ const attendanceController = {
 
       if (!req.file) {
         return res.status(400).json({ success: false, message: 'Vui lòng cung cấp khung hình khuôn mặt (frame) từ camera.' });
+      }
+
+      // Xác thực vị trí GPS bắt buộc cho điểm danh vào giờ / ra giờ sinh viên
+      const gpsResult = await gpsService.verifyGpsLocation(latitude, longitude);
+      if (!gpsResult.isWithinRange) {
+        return res.status(400).json({
+          success: false,
+          code: 'GPS_OUT_OF_RANGE',
+          isGpsPassed: false,
+          distance: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          message: gpsResult.message
+        });
       }
 
       const imagePath = req.file.path;
@@ -516,7 +572,9 @@ const attendanceController = {
             student_name: student.ho_ten,
             student_code: student.ma_sv,
             checkout_at: checkinTime.toISOString(),
-            similarity: similarityScore
+            similarity: similarityScore,
+            distanceMeters: gpsResult.distanceMeters,
+            allowedRadius: gpsResult.allowedRadius
           };
           await pool.execute('UPDATE buoi_hoc SET ghi_chu = ? WHERE id = ?', [JSON.stringify(gObj), sessionId]);
         }
@@ -525,8 +583,8 @@ const attendanceController = {
       return res.status(200).json({
         success: true,
         message: action === 'checkin'
-          ? `Điểm danh Face AI thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`
-          : `Xác nhận checkout thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`,
+          ? `Điểm danh Face AI + GPS thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`
+          : `Xác nhận checkout Face AI + GPS thành công cho sinh viên ${student.ho_ten} (${student.ma_sv})!`,
         data: {
           sinh_vien_id: student.id,
           ma_sv: student.ma_sv,
@@ -535,6 +593,9 @@ const attendanceController = {
           has_face_registered: true,
           action_type: action,
           similarityScore,
+          distanceMeters: gpsResult.distanceMeters,
+          allowedRadius: gpsResult.allowedRadius,
+          campusName: gpsResult.campusName,
           captured_image_url: capturedRelativeUrl,
           timestamp: checkinTime.toISOString()
         }

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import Notification from '../../../components/common/Notification';
 import {
   Camera,
   Target,
@@ -32,6 +33,7 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { parseCohortMeta } from '../../../utils/semesterUtils';
 
 // Hàm tính Cosine Similarity giữa 2 vector đặc trưng
 export function calcCosineSimilarity(vecA, vecB) {
@@ -119,6 +121,7 @@ export default function FaceRegistrationManagement() {
   // Filters Cột Trái (Giữ nguyên giao diện hình 2)
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFaculty, setSelectedFaculty] = useState('');
+  const [selectedCohort, setSelectedCohort] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
   const [faceFilter, setFaceFilter] = useState('all'); // 'all' | 'registered' | 'unregistered'
 
@@ -1319,6 +1322,19 @@ export default function FaceRegistrationManagement() {
     }
   };
 
+  const availableCohorts = useMemo(() => {
+    const map = new Map();
+    classes.forEach((c) => {
+      if (selectedFaculty && String(c.khoa_id) !== String(selectedFaculty)) return;
+      if (!c.khoa_hoc) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      if (!map.has(c.khoa_hoc)) {
+        map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [classes, selectedFaculty]);
+
   // Lọc danh sách sinh viên
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
@@ -1329,6 +1345,7 @@ export default function FaceRegistrationManagement() {
         s.email?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchFaculty = !selectedFaculty || String(s.khoa_id) === String(selectedFaculty);
+      const matchCohort = !selectedCohort || String(s.khoa_hoc || '') === String(selectedCohort);
       const matchClass = !selectedClass || String(s.lop_id) === String(selectedClass);
 
       const hasFace = Boolean(s.face_embedding || s.has_face_registered);
@@ -1337,9 +1354,9 @@ export default function FaceRegistrationManagement() {
         (faceFilter === 'registered' && hasFace) ||
         (faceFilter === 'unregistered' && !hasFace);
 
-      return matchSearch && matchFaculty && matchClass && matchFace;
+      return matchSearch && matchFaculty && matchCohort && matchClass && matchFace;
     });
-  }, [students, searchTerm, selectedFaculty, selectedClass, faceFilter]);
+  }, [students, searchTerm, selectedFaculty, selectedCohort, selectedClass, faceFilter]);
 
   // Lọc danh sách giảng viên
   const filteredTeachers = useMemo(() => {
@@ -1486,12 +1503,13 @@ export default function FaceRegistrationManagement() {
               />
             </div>
 
-            {/* Filters Khoa & Lớp */}
+            {/* Filters Khoa, Khóa & Lớp */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 value={selectedFaculty}
                 onChange={(e) => {
                   setSelectedFaculty(e.target.value);
+                  setSelectedCohort('');
                   setSelectedClass('');
                 }}
                 className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
@@ -1505,20 +1523,42 @@ export default function FaceRegistrationManagement() {
               </select>
 
               {activeTab === 'student' ? (
-                <select
-                  value={selectedClass}
-                  onChange={(e) => setSelectedClass(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
-                >
-                  <option value="">-- Tất cả Lớp --</option>
-                  {classes
-                    .filter((c) => !selectedFaculty || String(c.khoa_id) === String(selectedFaculty))
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.ma_lop} - {c.ten_lop}
+                <>
+                  <select
+                    value={selectedCohort}
+                    onChange={(e) => {
+                      setSelectedCohort(e.target.value);
+                      setSelectedClass('');
+                    }}
+                    className="w-full px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
+                  >
+                    <option value="">-- Tất cả Khóa --</option>
+                    {availableCohorts.map((co) => (
+                      <option key={co.value} value={co.value}>
+                        Khóa {co.label}
                       </option>
                     ))}
-                </select>
+                  </select>
+
+                  <select
+                    value={selectedClass}
+                    onChange={(e) => setSelectedClass(e.target.value)}
+                    className="w-full sm:col-span-2 px-2.5 py-1.5 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none cursor-pointer"
+                  >
+                    <option value="">-- Tất cả Lớp --</option>
+                    {classes
+                      .filter((c) => {
+                        if (selectedFaculty && String(c.khoa_id) !== String(selectedFaculty)) return false;
+                        if (selectedCohort && String(c.khoa_hoc || '') !== String(selectedCohort)) return false;
+                        return true;
+                      })
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.ma_lop} - {c.ten_lop}
+                        </option>
+                      ))}
+                  </select>
+                </>
               ) : (
                 <select
                   value={faceFilter}
@@ -1733,20 +1773,13 @@ export default function FaceRegistrationManagement() {
                 </div>
               </div>
 
-              {/* Thông báo Notice */}
+              {/* Thông báo Notice White Pill góc trên phải */}
               {notice && (
-                <div
-                  className={`p-3 rounded-xl flex items-center gap-2.5 text-xs font-medium border ${
-                    notice.type === 'error'
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : notice.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-blue-50 text-blue-700 border-blue-200'
-                  }`}
-                >
-                  {notice.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
-                  <span>{notice.message}</span>
-                </div>
+                <Notification
+                  type={notice.type}
+                  message={notice.message}
+                  onClose={() => setNotice(null)}
+                />
               )}
 
               {/* 5-Angle Steps Banner (1. Chính Diện, 2. Nghiêng Trái, ...) */}

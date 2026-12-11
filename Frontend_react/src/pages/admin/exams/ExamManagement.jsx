@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../../services/adminService';
+import {
+  formatYmdVi,
+  formatSemesterOptionLabel,
+  findActiveSemester
+} from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
@@ -87,7 +92,8 @@ export default function ExamManagement() {
       if (semRes.success) {
         setSemesters(semRes.data);
         if (semRes.data.length > 0 && !examForm.hoc_ky_id) {
-          setExamForm((p) => ({ ...p, hoc_ky_id: semRes.data[0].id }));
+          const activeSem = findActiveSemester(semRes.data);
+          setExamForm((p) => ({ ...p, hoc_ky_id: activeSem?.id || semRes.data[0].id }));
         }
       }
       if (tRes.success) {
@@ -783,7 +789,7 @@ export default function ExamManagement() {
               >
                 {semesters.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.ten_hoc_ky}
+                    {formatSemesterOptionLabel(s)}
                   </option>
                 ))}
               </select>
@@ -791,18 +797,30 @@ export default function ExamManagement() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Ngày thi <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                required
-                value={examForm.ngay_thi}
-                onChange={(e) => setExamForm({ ...examForm, ngay_thi: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
-              />
-            </div>
+            {(() => {
+              const chosenSem = semesters.find((s) => String(s.id) === String(examForm.hoc_ky_id));
+              return (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Ngày thi <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={chosenSem?.ngay_bat_dau || undefined}
+                    max={chosenSem?.ngay_ket_thuc || undefined}
+                    value={examForm.ngay_thi}
+                    onChange={(e) => setExamForm({ ...examForm, ngay_thi: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
+                  />
+                  {chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Trong khung {chosenSem.ten_hoc_ky}: {formatYmdVi(chosenSem.ngay_bat_dau)} – {formatYmdVi(chosenSem.ngay_ket_thuc)}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">

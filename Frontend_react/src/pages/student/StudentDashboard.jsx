@@ -101,13 +101,13 @@ export default function StudentDashboard() {
                 </div>
               </div>
             ) : (
-              <Link
-                to="/student/face-registration"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] w-full md:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-semibold text-xs shadow-sm transition cursor-pointer"
-              >
-                <Camera size={16} />
-                <span>Chụp mẫu khuôn mặt ngay</span>
-              </Link>
+              <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 shadow-sm w-full md:w-auto">
+                <AlertCircle size={18} className="text-amber-600 shrink-0" />
+                <div>
+                  <div className="text-xs font-bold">Face ID AI: Chưa kích hoạt</div>
+                  <div className="text-[11px] text-amber-700">Liên hệ Admin / Phòng Đào tạo để đăng ký</div>
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -125,17 +125,10 @@ export default function StudentDashboard() {
                 Chưa có dữ liệu vector sinh trắc học Face AI!
               </h4>
               <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                Vui lòng chụp ảnh khuôn mặt để hệ thống trích xuất 512 đặc trưng nhận diện ArcFace trước khi thực hiện điểm danh buổi học hoặc vào phòng thi.
+                Dữ liệu khuôn mặt mẫu chỉ được đăng ký tập trung bởi Quản trị viên / Phòng Đào tạo để đảm bảo tính xác thực. Vui lòng liên hệ Phòng Đào tạo để kích hoạt Face AI trước khi điểm danh hoặc vào phòng thi.
               </p>
             </div>
           </div>
-          <Link
-            to="/student/face-registration"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] w-full sm:w-auto rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition shrink-0 cursor-pointer"
-          >
-            <Camera size={14} />
-            <span>Đăng ký ngay</span>
-          </Link>
         </div>
       )}
 

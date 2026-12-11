@@ -1,4 +1,5 @@
 const { pool } = require('../../config/db');
+const { computeSemesterMeta, normalizeCohortInput } = require('../../utils/semesterHelper');
 const fcmService = require('../../services/fcmService');
 
 /**
@@ -71,6 +72,9 @@ const facultyController = {
         ctdtParams
       );
 
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
       const warnWhere = khoaId ? 'WHERE l.khoa_id = ? AND cb.trang_thai_khac_phuc = "DangTheoDoi"' : 'WHERE cb.trang_thai_khac_phuc = "DangTheoDoi"';
       const warnParams = khoaId ? [khoaId] : [];
       const [warningCount] = await pool.execute(
@@ -78,12 +82,15 @@ const facultyController = {
         warnParams
       );
 
-      const fbWhere = khoaId ? 'WHERE l.khoa_id = ? AND yk.trang_thai = "TiepNhan"' : 'WHERE yk.trang_thai = "TiepNhan"';
-      const fbParams = khoaId ? [khoaId] : [];
-      const [feedbackCount] = await pool.execute(
-        `SELECT COUNT(*) AS total FROM y_kien_sinh_vien yk JOIN sinh_vien sv ON yk.sinh_vien_id = sv.id JOIN lop l ON sv.lop_id = l.id ${fbWhere}`,
-        fbParams
-      );
+      let feedbackCount = [{ total: 0 }];
+      try {
+        const fbWhere = khoaId ? 'WHERE l.khoa_id = ? AND yk.trang_thai = "TiepNhan"' : 'WHERE yk.trang_thai = "TiepNhan"';
+        const fbParams = khoaId ? [khoaId] : [];
+        [feedbackCount] = await pool.execute(
+          `SELECT COUNT(*) AS total FROM y_kien_sinh_vien yk JOIN sinh_vien sv ON yk.sinh_vien_id = sv.id JOIN lop l ON sv.lop_id = l.id ${fbWhere}`,
+          fbParams
+        );
+      } catch (_) {}
 
       // Thông tin khoa (nếu chọn cụ thể) hoặc toàn trường
       let khoaInfo = null;
@@ -123,7 +130,7 @@ const facultyController = {
       const scope = facultyController._resolveKhoaScope(req, res);
       if (!scope.ok) return;
       const { khoaId } = scope;
-      const { lop_id, search, limit = 50, page = 1 } = req.query;
+      const { lop_id, cohort, search, limit = 50, page = 1 } = req.query;
       const offset = (parseInt(page, 10) - 1) * parseInt(limit, 10);
 
       let query = `
@@ -142,6 +149,11 @@ const facultyController = {
       if (khoaId) {
         query += ' AND l.khoa_id = ?';
         params.push(khoaId);
+      }
+
+      if (cohort && cohort !== 'all') {
+        query += ' AND l.khoa_hoc = ?';
+        params.push(normalizeCohortInput(cohort));
       }
 
       if (lop_id) {
@@ -697,6 +709,318 @@ const facultyController = {
   },
 
   /**
+   * 3B. Tải file Excel mẫu chuẩn 12 cột NTU (.xlsx)
+   * GET /api/faculty/curriculums/import-template
+   */
+  async downloadCurriculumTemplate(req, res) {
+    try {
+      const { generateNtuExcelTemplateBuffer } = require('../../services/curriculumImportService');
+      const buffer = generateNtuExcelTemplateBuffer();
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="Mau_CTDT_Khung_NTU.xlsx"');
+      return res.status(200).send(buffer);
+    } catch (error) {
+      console.error('[facultyController.downloadCurriculumTemplate]', error);
+      return res.status(500).json({ success: false, message: 'Không thể tạo file mẫu Excel: ' + error.message });
+    }
+  },
+
+  /**
+   * 3C. Phân tích & trích xuất danh sách học phần từ file tải lên (Excel, CSV, PDF, Word, HTML, JSON, Ảnh, TXT...)
+   * POST /api/faculty/curriculums/parse-file
+   */
+  async parseCurriculumImportFile(req, res) {
+    try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+
+      if (!req.file || !req.file.buffer) {
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng chọn tệp Chương trình Đào tạo (Excel, PDF, Word, HTML, JSON, Ảnh hoặc TXT) để hệ thống phân tích.'
+        });
+      }
+
+      const { ensureNonGpaColumn } = require('../../repositories/academicRepository');
+      await ensureNonGpaColumn();
+
+      const { parseCurriculumFile } = require('../../services/curriculumImportService');
+      const parsed = await parseCurriculumFile({
+        buffer: req.file.buffer,
+        originalname: Buffer.from(req.file.originalname || '', 'latin1').toString('utf8'),
+        mimetype: req.file.mimetype || ''
+      });
+
+      if (!parsed.courses || parsed.courses.length === 0) {
+        return res.status(422).json({
+          success: false,
+          message: 'Không tìm thấy dòng học phần hợp lệ nào trong tệp tải lên. Vui lòng kiểm tra file có chứa ít nhất cột Mã học phần & Tên học phần, hoặc tải File Excel mẫu chuẩn NTU để nhập nhanh.',
+          data: parsed
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: `Đã trích xuất thành công ${parsed.courses.length} học phần từ tệp "${parsed.fileName}".`,
+        data: parsed
+      });
+    } catch (error) {
+      console.error('[facultyController.parseCurriculumImportFile]', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Lỗi phân tích tệp Chương trình Đào tạo: ' + error.message
+      });
+    }
+  },
+
+  /**
+   * 3D. Xác nhận lưu Khung CTĐT & danh sách học phần đã trích xuất (tự động tạo môn học còn thiếu trong `mon_hoc`)
+   * POST /api/faculty/curriculums/import-commit
+   */
+  async commitCurriculumImport(req, res) {
+    const scope = facultyController._resolveKhoaScope(req, res);
+    if (!scope.ok) return;
+
+    const { ensureNonGpaColumn } = require('../../repositories/academicRepository');
+    const { isNonGpaCourse } = require('../../domain/gradingPolicy');
+    await ensureNonGpaColumn();
+
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      const {
+        mode = 'create_new', // 'create_new' | 'append_existing'
+        curriculum_id = null,
+        overwrite_existing = true,
+        auto_create_subjects = true,
+        curriculum: curriculumInput = {},
+        courses = []
+      } = req.body;
+
+      if (!Array.isArray(courses) || courses.length === 0) {
+        await connection.rollback();
+        return res.status(400).json({ success: false, message: 'Danh sách học phần cần nhập đang rỗng.' });
+      }
+
+      let targetCurriculumId = null;
+      let resolvedKhoaId = req.user.role === 'admin'
+        ? (scope.khoaId || curriculumInput.khoa_id || null)
+        : scope.khoaId;
+
+      if (mode === 'append_existing') {
+        if (!curriculum_id) {
+          await connection.rollback();
+          return res.status(400).json({ success: false, message: 'Vui lòng chọn Khung CTĐT đích để nhập học phần.' });
+        }
+        const [ctdtRows] = await connection.execute(
+          'SELECT id, khoa_id FROM chuong_trinh_dao_tao WHERE id = ? AND is_deleted = FALSE',
+          [curriculum_id]
+        );
+        if (ctdtRows.length === 0) {
+          await connection.rollback();
+          return res.status(404).json({ success: false, message: 'Không tìm thấy khung CTĐT đích.' });
+        }
+        if (req.user.role !== 'admin' && Number(ctdtRows[0].khoa_id) !== Number(scope.khoaId)) {
+          await connection.rollback();
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền nhập môn vào khung CTĐT của Khoa khác.' });
+        }
+        targetCurriculumId = ctdtRows[0].id;
+        resolvedKhoaId = ctdtRows[0].khoa_id;
+      } else {
+        // Tạo mới Khung CTĐT theo khóa
+        const {
+          nganh_hoc_id,
+          ma_ctdt,
+          ten_ctdt,
+          khoa_tuyen_sinh,
+          nam_ban_hanh,
+          quyet_dinh_ban_hanh,
+          tong_tin_chi_yeu_cau,
+          chuyen_nganh,
+          he_dao_tao
+        } = curriculumInput;
+
+        if (!nganh_hoc_id || !ma_ctdt || !ten_ctdt || !khoa_tuyen_sinh) {
+          await connection.rollback();
+          return res.status(400).json({
+            success: false,
+            message: 'Vui lòng điền đầy đủ Ngành đào tạo, Mã CTĐT, Tên CTĐT và Khóa tuyển sinh.'
+          });
+        }
+
+        const [nganhRows] = await connection.execute('SELECT khoa_id FROM nganh_hoc WHERE id = ?', [nganh_hoc_id]);
+        if (nganhRows.length > 0) {
+          if (req.user.role !== 'admin' && Number(nganhRows[0].khoa_id) !== Number(scope.khoaId)) {
+            await connection.rollback();
+            return res.status(403).json({ success: false, message: 'Ngành học đã chọn không thuộc Khoa quản lý của bạn.' });
+          }
+          if (!resolvedKhoaId) resolvedKhoaId = nganhRows[0].khoa_id;
+        }
+        if (!resolvedKhoaId) {
+          await connection.rollback();
+          return res.status(400).json({ success: false, message: 'Không xác định được Khoa cho khung CTĐT.' });
+        }
+
+        const [dupCtdt] = await connection.execute(
+          'SELECT id FROM chuong_trinh_dao_tao WHERE ma_ctdt = ? AND is_deleted = FALSE LIMIT 1',
+          [String(ma_ctdt).trim()]
+        );
+        if (dupCtdt.length > 0) {
+          await connection.rollback();
+          return res.status(409).json({
+            success: false,
+            message: `Mã CTĐT "${String(ma_ctdt).trim()}" đã tồn tại trên hệ thống. Vui lòng đổi mã khác hoặc chọn chế độ nhập bổ sung vào khung có sẵn.`
+          });
+        }
+
+        const [insCtdt] = await connection.execute(
+          `INSERT INTO chuong_trinh_dao_tao
+            (khoa_id, nganh_hoc_id, ma_ctdt, ten_ctdt, khoa_tuyen_sinh, nam_ban_hanh, quyet_dinh_ban_hanh, tong_tin_chi_yeu_cau, chuyen_nganh, he_dao_tao)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            resolvedKhoaId,
+            nganh_hoc_id,
+            String(ma_ctdt).trim(),
+            String(ten_ctdt).trim(),
+            String(khoa_tuyen_sinh).trim(),
+            parseInt(nam_ban_hanh, 10) || new Date().getFullYear(),
+            quyet_dinh_ban_hanh || null,
+            parseInt(tong_tin_chi_yeu_cau, 10) || 135,
+            chuyen_nganh || 'Chuyên Ngành Chính',
+            he_dao_tao || 'Đại học chính quy'
+          ]
+        );
+        targetCurriculumId = insCtdt.insertId;
+      }
+
+      // Tải map toàn bộ môn học hiện có (kể cả soft-deleted để khôi phục tránh đụng UNIQUE ma_mon)
+      const [allMonHoc] = await connection.execute('SELECT id, ma_mon, is_deleted FROM mon_hoc');
+      const subjectMap = new Map();
+      allMonHoc.forEach((m) => subjectMap.set(String(m.ma_mon || '').trim().toUpperCase(), m));
+
+      let createdSubjectsCount = 0;
+      let addedToCtdtCount = 0;
+      let updatedInCtdtCount = 0;
+      let skippedCount = 0;
+
+      for (const rawItem of courses) {
+        const maMon = String(rawItem.ma_mon || '').trim().toUpperCase().slice(0, 20);
+        const tenMon = String(rawItem.ten_mon || '').trim().slice(0, 150);
+        if (!maMon || !tenMon) {
+          skippedCount++;
+          continue;
+        }
+
+        const soTinChi = Math.max(0, Math.min(20, parseInt(rawItem.so_tin_chi, 10) || 0));
+        const soTiet = rawItem.so_tiet !== '' && rawItem.so_tiet !== null && rawItem.so_tiet !== undefined
+          ? Math.max(0, parseInt(rawItem.so_tiet, 10) || 0)
+          : soTinChi * 15;
+        const hocKyGoiY = Math.max(1, Math.min(12, parseInt(rawItem.hoc_ky_goi_y, 10) || 1));
+        const khoiKienThuc = ['DaiCuong', 'CoSoNganh', 'ChuyenNganh', 'TotNghiep'].includes(rawItem.khoi_kien_thuc)
+          ? rawItem.khoi_kien_thuc
+          : 'CoSoNganh';
+        const loaiHocPhan = rawItem.loai_hoc_phan === 'TuChon' ? 'TuChon' : 'BatBuoc';
+        const nonGpa = Boolean(rawItem.khong_tinh_tbc) || isNonGpaCourse({ ma_mon: maMon, ten_mon: tenMon });
+
+        let monHocId = rawItem.mon_hoc_id || null;
+        const existingSub = subjectMap.get(maMon);
+
+        if (existingSub) {
+          monHocId = existingSub.id;
+          if (existingSub.is_deleted) {
+            await connection.execute('UPDATE mon_hoc SET is_deleted = FALSE, is_active = TRUE WHERE id = ?', [monHocId]);
+            existingSub.is_deleted = 0;
+          }
+        } else if (!monHocId) {
+          if (!auto_create_subjects) {
+            skippedCount++;
+            continue;
+          }
+          const soBuoiHoc = Math.max(5, Math.min(45, soTiet > 0 ? Math.round(soTiet / 3) : Math.max(5, soTinChi * 5)));
+          const [insSub] = await connection.execute(
+            `INSERT INTO mon_hoc (khoa_id, ma_mon, ten_mon, so_tin_chi, so_buoi_hoc, so_tiet, loai_mon, khong_tinh_tbc, is_active, is_deleted)
+             VALUES (?, ?, ?, ?, ?, ?, 'LyThuyet', ?, 1, 0)`,
+            [resolvedKhoaId, maMon, tenMon, soTinChi, soBuoiHoc, soTiet, nonGpa ? 1 : 0]
+          );
+          monHocId = insSub.insertId;
+          subjectMap.set(maMon, { id: monHocId, ma_mon: maMon, is_deleted: 0 });
+          createdSubjectsCount++;
+        }
+
+        const [dupInCtdt] = await connection.execute(
+          'SELECT id FROM ctdt_hoc_phan WHERE chuong_trinh_dao_tao_id = ? AND mon_hoc_id = ? LIMIT 1',
+          [targetCurriculumId, monHocId]
+        );
+
+        if (dupInCtdt.length === 0) {
+          await connection.execute(
+            `INSERT INTO ctdt_hoc_phan
+              (chuong_trinh_dao_tao_id, mon_hoc_id, hoc_ky_goi_y, khoi_kien_thuc, loai_hoc_phan, so_tiet, dieu_kien_tien_quyet, nhom_tu_chon, ghi_chu, de_cuong_url)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              targetCurriculumId,
+              monHocId,
+              hocKyGoiY,
+              khoiKienThuc,
+              loaiHocPhan,
+              soTiet,
+              rawItem.dieu_kien_tien_quyet || null,
+              loaiHocPhan === 'TuChon' ? (rawItem.nhom_tu_chon || null) : null,
+              rawItem.ghi_chu || null,
+              rawItem.de_cuong_url || null
+            ]
+          );
+          addedToCtdtCount++;
+        } else if (overwrite_existing) {
+          await connection.execute(
+            `UPDATE ctdt_hoc_phan
+             SET hoc_ky_goi_y = ?, khoi_kien_thuc = ?, loai_hoc_phan = ?, so_tiet = ?,
+                 dieu_kien_tien_quyet = ?, nhom_tu_chon = ?, ghi_chu = ?, de_cuong_url = ?
+             WHERE id = ?`,
+            [
+              hocKyGoiY,
+              khoiKienThuc,
+              loaiHocPhan,
+              soTiet,
+              rawItem.dieu_kien_tien_quyet || null,
+              loaiHocPhan === 'TuChon' ? (rawItem.nhom_tu_chon || null) : null,
+              rawItem.ghi_chu || null,
+              rawItem.de_cuong_url || null,
+              dupInCtdt[0].id
+            ]
+          );
+          updatedInCtdtCount++;
+        } else {
+          skippedCount++;
+        }
+      }
+
+      await connection.commit();
+      return res.status(200).json({
+        success: true,
+        message:
+          mode === 'create_new'
+            ? `Đã ban hành Khung CTĐT mới thành công (${addedToCtdtCount} học phần, tự tạo ${createdSubjectsCount} môn mới trong danh mục)!`
+            : `Đã nhập thành công ${addedToCtdtCount} học phần mới, cập nhật ${updatedInCtdtCount} học phần (tự tạo ${createdSubjectsCount} môn mới)!`,
+        data: {
+          curriculumId: targetCurriculumId,
+          addedToCtdtCount,
+          updatedInCtdtCount,
+          createdSubjectsCount,
+          skippedCount
+        }
+      });
+    } catch (error) {
+      await connection.rollback();
+      console.error('[facultyController.commitCurriculumImport]', error);
+      return res.status(500).json({ success: false, message: 'Lỗi lưu dữ liệu Import CTĐT: ' + error.message });
+    } finally {
+      connection.release();
+    }
+  },
+
+  /**
    * Xóa môn khỏi khung CTĐT
    * DELETE /api/faculty/curriculums/:id/courses/:courseId
    */
@@ -734,12 +1058,16 @@ const facultyController = {
       if (!scope.ok) return;
       const { khoaId } = scope;
 
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
       let query = `
         SELECT 
           cb.*,
+          DATE_FORMAT(cb.ngay_ra_quyet_dinh, '%Y-%m-%d') AS ngay_ra_quyet_dinh,
           sv.ma_sv, sv.ho_ten, sv.email,
-          l.ma_lop, l.ten_lop,
-          k.ten_khoa,
+          l.id AS lop_id, l.ma_lop, l.ten_lop, l.khoa_hoc,
+          k.id AS khoa_id, k.ten_khoa,
           hk.ten_hoc_ky, hk.nam_hoc
         FROM canh_bao_hoc_vu cb
         JOIN sinh_vien sv ON cb.sinh_vien_id = sv.id
@@ -757,15 +1085,35 @@ const facultyController = {
       query += ' ORDER BY cb.ngay_ra_quyet_dinh DESC, cb.id DESC';
       const [warnings] = await pool.execute(query, params);
 
-      const [semesters] = await pool.execute('SELECT id, ten_hoc_ky, nam_hoc FROM hoc_ky WHERE is_deleted = FALSE');
+      const [semestersRaw] = await pool.execute(
+        'SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau, ngay_ket_thuc, is_active FROM hoc_ky WHERE is_deleted = FALSE ORDER BY is_active DESC, ngay_bat_dau DESC, id DESC'
+      );
+      const semesters = semestersRaw.map((hk) => computeSemesterMeta(hk));
       const [faculties] = await pool.execute('SELECT id, ma_khoa, ten_khoa FROM khoa WHERE is_deleted = FALSE');
+
+      // Danh sách sinh viên trong phạm vi quyền để chọn trực tiếp trên form (không cần gõ tay ID)
+      let studentQuery = `
+        SELECT sv.id, sv.ma_sv, sv.ho_ten, l.id AS lop_id, l.ma_lop, l.ten_lop, l.khoa_hoc, k.id AS khoa_id, k.ten_khoa
+        FROM sinh_vien sv
+        JOIN lop l ON sv.lop_id = l.id AND l.is_deleted = FALSE
+        JOIN khoa k ON l.khoa_id = k.id
+        WHERE sv.is_deleted = FALSE
+      `;
+      const studentParams = [];
+      if (khoaId) {
+        studentQuery += ' AND l.khoa_id = ?';
+        studentParams.push(khoaId);
+      }
+      studentQuery += ' ORDER BY l.ten_lop ASC, sv.ma_sv ASC';
+      const [students] = await pool.execute(studentQuery, studentParams);
 
       return res.status(200).json({
         success: true,
         data: {
           warnings,
           semesters,
-          faculties
+          faculties,
+          students
         }
       });
     } catch (error) {
@@ -783,6 +1131,9 @@ const facultyController = {
       if (!scope.ok) return;
       const { khoaId } = scope;
 
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
       const { sinh_vien_id, hoc_ky_id, muc_canh_bao, ly_do, so_quyet_dinh, ngay_ra_quyet_dinh } = req.body;
 
       if (!sinh_vien_id || !hoc_ky_id || !muc_canh_bao || !ly_do) {
@@ -799,22 +1150,28 @@ const facultyController = {
         }
       }
 
-      await pool.execute(
+      const [ins] = await pool.execute(
         `INSERT INTO canh_bao_hoc_vu (sinh_vien_id, hoc_ky_id, muc_canh_bao, ly_do, so_quyet_dinh, ngay_ra_quyet_dinh, nguoi_ky_id)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [sinh_vien_id, hoc_ky_id, muc_canh_bao, ly_do, so_quyet_dinh || null, ngay_ra_quyet_dinh || new Date(), req.user.id]
       );
 
-      // Kích hoạt Thông báo FCM tới Sinh viên: Yêu cầu bổ sung hồ sơ / xử lý học vụ
+      // Kích hoạt Thông báo FCM tới Sinh viên
       try {
+        const levelLabels = {
+          NhacNho: 'Nhắc nhở học tập',
+          CanhBao_Muc1: 'Cảnh báo học vụ Mức 1',
+          CanhBao_Muc2: 'Cảnh báo học vụ Mức 2',
+          BuocThoiHoc: 'Buộc thôi học'
+        };
         const [stu] = await pool.execute('SELECT user_id, ho_ten, ma_sv FROM sinh_vien WHERE id = ?', [sinh_vien_id]);
         if (stu.length > 0 && stu[0].user_id) {
           await fcmService.sendNotification({
             userId: stu[0].user_id,
-            tieuDe: '⚠️ Yêu cầu cập nhật hồ sơ & Xử lý học vụ',
-            noiDung: `Em ${stu[0].ho_ten} (${stu[0].ma_sv}) có quyết định học vụ: "${muc_canh_bao}". Lý do: ${ly_do}. Vui lòng kiểm tra và bổ sung giấy tờ cần thiết!`,
+            tieuDe: '⚠️ Quyết định Cảnh báo Học vụ',
+            noiDung: `Em ${stu[0].ho_ten} (${stu[0].ma_sv}) có quyết định: "${levelLabels[muc_canh_bao] || muc_canh_bao}". Lý do: ${ly_do}. Vui lòng kiểm tra mục Cảnh báo học vụ!`,
             loaiThongBao: 'academic',
-            duongDanDieuHuong: '/student/profile'
+            duongDanDieuHuong: '/student/warnings'
           });
         }
       } catch (fcmErr) {
@@ -823,8 +1180,101 @@ const facultyController = {
 
       return res.status(201).json({
         success: true,
-        message: 'Ghi nhận quyết định xử lý học vụ thành công!'
+        message: 'Ghi nhận quyết định xử lý học vụ thành công!',
+        data: { id: ins.insertId }
       });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Cập nhật trạng thái / nội dung Cảnh báo học vụ
+   * PUT /api/faculty/academic-warnings/:id
+   */
+  async updateAcademicWarning(req, res) {
+    try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+      const { id } = req.params;
+      const { trang_thai_khac_phuc, muc_canh_bao, ly_do, so_quyet_dinh } = req.body;
+
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
+      const [existing] = await pool.execute(
+        `SELECT cb.*, l.khoa_id
+         FROM canh_bao_hoc_vu cb
+         JOIN sinh_vien sv ON cb.sinh_vien_id = sv.id
+         JOIN lop l ON sv.lop_id = l.id
+         WHERE cb.id = ? LIMIT 1`,
+        [id]
+      );
+      if (existing.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy quyết định cảnh báo học vụ.' });
+      }
+      if (khoaId && Number(existing[0].khoa_id) !== Number(khoaId)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa quyết định thuộc Khoa khác.' });
+      }
+
+      const nextStatus = ['DangTheoDoi', 'DaKhacPhuc', 'ThiHanhKyLuat'].includes(trang_thai_khac_phuc)
+        ? trang_thai_khac_phuc
+        : existing[0].trang_thai_khac_phuc;
+      const nextLevel = ['NhacNho', 'CanhBao_Muc1', 'CanhBao_Muc2', 'BuocThoiHoc'].includes(muc_canh_bao)
+        ? muc_canh_bao
+        : existing[0].muc_canh_bao;
+
+      await pool.execute(
+        `UPDATE canh_bao_hoc_vu
+         SET trang_thai_khac_phuc = ?, muc_canh_bao = ?, ly_do = ?, so_quyet_dinh = ?
+         WHERE id = ?`,
+        [
+          nextStatus,
+          nextLevel,
+          ly_do !== undefined ? ly_do : existing[0].ly_do,
+          so_quyet_dinh !== undefined ? (so_quyet_dinh || null) : existing[0].so_quyet_dinh,
+          id
+        ]
+      );
+
+      return res.status(200).json({ success: true, message: 'Đã cập nhật quyết định cảnh báo học vụ!' });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Thu hồi / Xóa Cảnh báo học vụ
+   * DELETE /api/faculty/academic-warnings/:id
+   */
+  async deleteAcademicWarning(req, res) {
+    try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+      const { id } = req.params;
+
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
+      const [existing] = await pool.execute(
+        `SELECT cb.id, l.khoa_id
+         FROM canh_bao_hoc_vu cb
+         JOIN sinh_vien sv ON cb.sinh_vien_id = sv.id
+         JOIN lop l ON sv.lop_id = l.id
+         WHERE cb.id = ? LIMIT 1`,
+        [id]
+      );
+      if (existing.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy quyết định cảnh báo học vụ.' });
+      }
+      if (khoaId && Number(existing[0].khoa_id) !== Number(khoaId)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền thu hồi quyết định thuộc Khoa khác.' });
+      }
+
+      await pool.execute('DELETE FROM canh_bao_hoc_vu WHERE id = ?', [id]);
+      return res.status(200).json({ success: true, message: 'Đã thu hồi quyết định cảnh báo học vụ!' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -1013,7 +1463,7 @@ const facultyController = {
       const scope = facultyController._resolveKhoaScope(req, res);
       if (!scope.ok) return;
       const { khoaId } = scope;
-      const { lop_id, hoc_ky_id, trang_thai, search } = req.query;
+      const { lop_id, cohort, hoc_ky_id, trang_thai, search } = req.query;
 
       let whereConditions = ['sv.is_deleted = FALSE'];
       let params = [];
@@ -1021,6 +1471,11 @@ const facultyController = {
       if (khoaId) {
         whereConditions.push('l.khoa_id = ?');
         params.push(khoaId);
+      }
+
+      if (cohort && cohort !== 'all') {
+        whereConditions.push('l.khoa_hoc = ?');
+        params.push(normalizeCohortInput(cohort));
       }
 
       if (lop_id && lop_id !== 'all') {
@@ -1050,7 +1505,7 @@ const facultyController = {
         SELECT 
           cn.*,
           sv.ma_sv, sv.ho_ten, sv.email, sv.so_dien_thoai AS sdt, sv.so_dien_thoai,
-          l.id AS lop_id, l.ma_lop, l.ten_lop, l.ten_nganh, l.ma_nganh,
+          l.id AS lop_id, l.ma_lop, l.ten_lop, l.khoa_hoc, l.ten_nganh, l.ma_nganh,
           k.id AS khoa_id, k.ten_khoa,
           hk.ten_hoc_ky, hk.nam_hoc,
           u.username AS nguoi_xac_nhan_ten
@@ -1084,8 +1539,11 @@ const facultyController = {
       // Lấy danh sách lớp và học kỳ phục vụ bộ lọc
       const classWhere = khoaId ? 'WHERE khoa_id = ? AND is_deleted = FALSE' : 'WHERE is_deleted = FALSE';
       const classParams = khoaId ? [khoaId] : [];
-      const [classes] = await pool.execute(`SELECT id, ma_lop, ten_lop FROM lop ${classWhere} ORDER BY ten_lop ASC`, classParams);
-      const [semesters] = await pool.execute('SELECT id, ten_hoc_ky, nam_hoc FROM hoc_ky WHERE is_deleted = FALSE ORDER BY id DESC');
+      const [classes] = await pool.execute(`SELECT id, ma_lop, ten_lop, khoa_hoc FROM lop ${classWhere} ORDER BY khoa_hoc DESC, ten_lop ASC`, classParams);
+      const [semestersRaw] = await pool.execute(
+        'SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau, ngay_ket_thuc, is_active FROM hoc_ky WHERE is_deleted = FALSE ORDER BY is_active DESC, ngay_bat_dau DESC, id DESC'
+      );
+      const semesters = semestersRaw.map((hk) => computeSemesterMeta(hk));
 
       return res.status(200).json({
         success: true,
@@ -1106,6 +1564,95 @@ const facultyController = {
       });
     } catch (error) {
       console.error('[facultyController.getFacultyTuition]', error);
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * 9. Danh sách yêu cầu Tư vấn tuyển sinh (Leads) thuộc phạm vi Khoa phụ trách
+   * GET /api/faculty/leads
+   */
+  async getFacultyLeads(req, res) {
+    try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+
+      const { ensureMarketingTables } = require('../../services/marketingSetupService');
+      await ensureMarketingTables();
+
+      const { search, status } = req.query;
+      let query = `
+        SELECT ml.*, COALESCE(k.ten_khoa, ml.ten_khoa) AS ten_khoa, k.ma_khoa
+        FROM marketing_leads ml
+        LEFT JOIN khoa k ON ml.khoa_id = k.id
+        WHERE 1 = 1
+      `;
+      const params = [];
+
+      if (khoaId) {
+        query += ' AND ml.khoa_id = ?';
+        params.push(khoaId);
+      }
+      if (status && status !== 'all') {
+        query += ' AND ml.status = ?';
+        params.push(status);
+      }
+      if (search && search.trim()) {
+        query += ' AND (ml.full_name LIKE ? OR ml.phone LIKE ? OR ml.email LIKE ? OR ml.question LIKE ?)';
+        const kw = `%${search.trim()}%`;
+        params.push(kw, kw, kw, kw);
+      }
+
+      query += ' ORDER BY ml.created_at DESC';
+      const [rows] = await pool.query(query, params);
+      return res.status(200).json({ success: true, data: rows });
+    } catch (error) {
+      console.error('[facultyController.getFacultyLeads]', error);
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Cập nhật trạng thái / ghi chú tư vấn của 1 Lead thuộc Khoa
+   * PUT /api/faculty/leads/:id
+   */
+  async updateFacultyLead(req, res) {
+    try {
+      const scope = facultyController._resolveKhoaScope(req, res);
+      if (!scope.ok) return;
+      const { khoaId } = scope;
+
+      const { ensureMarketingTables } = require('../../services/marketingSetupService');
+      await ensureMarketingTables();
+
+      const { id } = req.params;
+      const { status, notes } = req.body;
+
+      const [existing] = await pool.query('SELECT id, khoa_id FROM marketing_leads WHERE id = ?', [id]);
+      if (existing.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ tư vấn.' });
+      }
+      if (khoaId && Number(existing[0].khoa_id) !== Number(khoaId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Hồ sơ tư vấn này không thuộc phạm vi Khoa bạn phụ trách.'
+        });
+      }
+
+      await pool.query(
+        'UPDATE marketing_leads SET status = COALESCE(?, status), notes = COALESCE(?, notes) WHERE id = ?',
+        [status || null, notes !== undefined ? notes : null, id]
+      );
+
+      const [updated] = await pool.query('SELECT * FROM marketing_leads WHERE id = ?', [id]);
+      return res.status(200).json({
+        success: true,
+        message: 'Cập nhật trạng thái tư vấn tuyển sinh thành công!',
+        data: updated[0]
+      });
+    } catch (error) {
+      console.error('[facultyController.updateFacultyLead]', error);
       return res.status(500).json({ success: false, message: error.message });
     }
   }

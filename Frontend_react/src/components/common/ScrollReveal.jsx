@@ -10,8 +10,8 @@ export default function ScrollReveal({
   animation = 'fade-up', // 'fade-up' | 'fade-down' | 'fade-in' | 'scale'
   delay = 0,             // Trễ tính bằng ms (ví dụ: 100, 200)
   staggerIndex = null,   // Nhịp điệu so le (1, 2, 3, 4, 5, 6)
-  threshold = 0.12,      // Kích hoạt khi cuộn chạm 12% chiều cao phần tử
-  rootMargin = '0px 0px -40px 0px',
+  threshold = 0.08,      // Kích hoạt khi cuộn chạm 8% chiều cao phần tử
+  rootMargin = '0px 600px -30px 600px', // Mở rộng biên ngang 600px để thẻ trong thanh trượt ngang không bị trễ hiển thị khi vuốt
   once = true,           // Kích hoạt 1 lần duy nhất, tránh giật cục khi cuộn ngược
   className = '',
   as = 'div',

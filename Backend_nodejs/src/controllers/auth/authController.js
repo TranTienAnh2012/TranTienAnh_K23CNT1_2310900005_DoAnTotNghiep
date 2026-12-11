@@ -541,6 +541,242 @@ const authController = {
   },
 
   /**
+   * Cập nhật thông tin liên hệ cá nhân (an toàn — không sửa quyền, mã số hay dữ liệu khuôn mặt)
+   * PUT /api/auth/profile
+   */
+  async updateMyProfile(req, res) {
+    try {
+      const { id: userId, role } = req.user;
+      const { so_dien_thoai, dia_chi_thuong_tru, chuyen_mon } = req.body || {};
+
+      if (role === 'student') {
+        await pool.execute(
+          `UPDATE sinh_vien
+           SET so_dien_thoai = COALESCE(?, so_dien_thoai),
+               dia_chi_thuong_tru = COALESCE(?, dia_chi_thuong_tru)
+           WHERE user_id = ? AND is_deleted = FALSE`,
+          [
+            so_dien_thoai !== undefined ? String(so_dien_thoai).trim() : null,
+            dia_chi_thuong_tru !== undefined ? String(dia_chi_thuong_tru).trim() : null,
+            userId
+          ]
+        );
+        const updatedProfile = await sharedQueryService.getStudentProfile(userId, true);
+        return res.status(200).json({
+          success: true,
+          message: 'Đã cập nhật thông tin liên hệ cá nhân thành công!',
+          data: { id: userId, username: req.user.username, role, profile: updatedProfile || {} }
+        });
+      }
+
+      if (role === 'teacher' || role === 'faculty_manager') {
+        await pool.execute(
+          `UPDATE \`tk_khoa_&_giang_vien\`
+           SET so_dien_thoai = COALESCE(?, so_dien_thoai),
+               chuyen_mon = COALESCE(?, chuyen_mon)
+           WHERE user_id = ? AND is_deleted = FALSE`,
+          [
+            so_dien_thoai !== undefined ? String(so_dien_thoai).trim() : null,
+            chuyen_mon !== undefined ? String(chuyen_mon).trim() : null,
+            userId
+          ]
+        );
+        const updatedProfile =
+          role === 'teacher'
+            ? await sharedQueryService.getTeacherProfile(userId, true)
+            : await sharedQueryService.getFacultyProfile(userId, true);
+        return res.status(200).json({
+          success: true,
+          message: 'Đã cập nhật thông tin cá nhân thành công!',
+          data: { id: userId, username: req.user.username, role, profile: updatedProfile || {} }
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Tài khoản Quản trị viên không cần cập nhật hồ sơ cá nhân mở rộng.',
+        data: { id: userId, username: req.user.username, role, profile: {} }
+      });
+    } catch (error) {
+      console.error('[authController.updateMyProfile]', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Lỗi cập nhật hồ sơ cá nhân: ' + error.message
+      });
+    }
+  },
+
+  /**
+   * Test Nhận Diện Khuôn Mặt Face AI (Chỉ kiểm tra đối soát — KHÔNG ghi điểm danh, KHÔNG sửa mẫu khuôn mặt)
+   * Phục vụ Sinh viên / Giảng viên kiểm tra khả năng nhận diện trước giờ điểm danh vào ca hoặc vào phòng thi
+   * POST /api/auth/test-face-verify
+   */
+  async testFaceVerify(req, res) {
+    const fs = require('fs');
+    const uploadedPath = req.file?.path;
+    try {
+      const { id: userId, role } = req.user;
+
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng cung cấp khung hình khuôn mặt từ camera để chạy kiểm tra nhận diện.'
+        });
+      }
+
+      // 1. Lấy vector khuôn mặt & thông tin đầy đủ của chính tài khoản đang đăng nhập
+      let profileRow = null;
+      let roleLabel = 'Người dùng';
+      if (role === 'student') {
+        roleLabel = 'Sinh viên';
+        const [rows] = await pool.execute(
+          `SELECT sv.id, sv.ma_sv AS code, sv.ho_ten, sv.email, sv.avatar_url, sv.face_embedding, sv.face_updated_at,
+                  l.ten_lop, l.khoa_hoc, k.ten_khoa, k.ma_khoa
+           FROM sinh_vien sv
+           LEFT JOIN lop l ON sv.lop_id = l.id
+           LEFT JOIN khoa k ON l.khoa_id = k.id
+           WHERE sv.user_id = ? AND sv.is_deleted = FALSE
+           LIMIT 1`,
+          [userId]
+        );
+        profileRow = rows[0] || null;
+      } else if (role === 'teacher' || role === 'faculty_manager') {
+        roleLabel = role === 'teacher' ? 'Giảng viên' : 'Cán bộ Quản lý Khoa';
+        const [rows] = await pool.execute(
+          `SELECT gv.id, COALESCE(gv.ma_gv, gv.ma_can_bo) AS code, gv.ho_ten, gv.email, gv.avatar_url,
+                  gv.hoc_ham_hoc_vi, gv.chuc_vu, gv.face_embedding, gv.face_updated_at,
+                  k.ten_khoa, k.ma_khoa
+           FROM \`tk_khoa_&_giang_vien\` gv
+           LEFT JOIN khoa k ON gv.khoa_id = k.id
+           WHERE gv.user_id = ? AND gv.is_deleted = FALSE
+           LIMIT 1`,
+          [userId]
+        );
+        profileRow = rows[0] || null;
+      } else {
+        return res.status(200).json({
+          success: true,
+          data: {
+            isFaceRegistered: false,
+            isMatch: false,
+            similarity: 0,
+            similarityPercent: 0,
+            threshold: config.SIMILARITY_THRESHOLD || 0.52,
+            thresholdPercent: Math.round((config.SIMILARITY_THRESHOLD || 0.52) * 100),
+            message: 'Tài khoản Quản trị viên không sử dụng điểm danh khuôn mặt cá nhân.'
+          }
+        });
+      }
+
+      if (!profileRow || !profileRow.face_embedding) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            isFaceRegistered: false,
+            isMatch: false,
+            similarity: 0,
+            similarityPercent: 0,
+            threshold: config.SIMILARITY_THRESHOLD || 0.52,
+            thresholdPercent: Math.round((config.SIMILARITY_THRESHOLD || 0.52) * 100),
+            message: 'Tài khoản của bạn chưa có dữ liệu khuôn mặt mẫu Face AI trên hệ thống. Vui lòng liên hệ Quản trị viên (Admin / Phòng Đào tạo) để được đăng ký trước khi điểm danh hoặc dự thi.'
+          }
+        });
+      }
+
+      let registeredEmbedding = profileRow.face_embedding;
+      while (typeof registeredEmbedding === 'string') {
+        try {
+          registeredEmbedding = JSON.parse(registeredEmbedding);
+        } catch (_) {
+          break;
+        }
+      }
+
+      if (!Array.isArray(registeredEmbedding) || registeredEmbedding.length === 0) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            isFaceRegistered: false,
+            isMatch: false,
+            similarity: 0,
+            similarityPercent: 0,
+            threshold: config.SIMILARITY_THRESHOLD || 0.52,
+            thresholdPercent: Math.round((config.SIMILARITY_THRESHOLD || 0.52) * 100),
+            message: 'Dữ liệu khuôn mặt mẫu không hợp lệ. Vui lòng liên hệ Quản trị viên để chụp lại mẫu mới.'
+          }
+        });
+      }
+
+      // 2. Gọi Face AI Microservice so khớp 1:1 (chỉ đọc — không ghi điểm danh, không thay đổi CSDL)
+      const aiResult = await faceAiService.verifyFace(
+        uploadedPath,
+        registeredEmbedding,
+        req.file.filename
+      );
+
+      const similarity = Number(aiResult.similarity || 0);
+      const threshold = Number(aiResult.threshold || config.SIMILARITY_THRESHOLD || 0.52);
+      const similarityPercent = Number((similarity * 100).toFixed(1));
+      const thresholdPercent = Number((threshold * 100).toFixed(1));
+      const isMatch = Boolean(aiResult.success && aiResult.isMatch);
+
+      let message = '';
+      if (!aiResult.success && aiResult.message) {
+        message = aiResult.message;
+      } else if (isMatch) {
+        message = `Nhận diện THÀNH CÔNG! Khuôn mặt khớp ${similarityPercent}% với chủ tài khoản ${profileRow.ho_ten} (${profileRow.code}) — Sẵn sàng điểm danh vào ca & check-in phòng thi.`;
+      } else {
+        message = `Khuôn mặt KHÔNG khớp với tài khoản ${profileRow.ho_ten} (${profileRow.code}) — Độ tương đồng ${similarityPercent}% < ngưỡng ${thresholdPercent}%. Vui lòng kiểm tra ánh sáng, nhìn thẳng vào camera hoặc liên hệ Quản trị viên nếu cần chụp lại mẫu.`;
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          isFaceRegistered: true,
+          isMatch,
+          similarity,
+          similarityPercent,
+          threshold,
+          thresholdPercent,
+          owner: {
+            ho_ten: profileRow.ho_ten,
+            code: profileRow.code,
+            username: req.user.username,
+            role,
+            roleLabel,
+            email: profileRow.email || null,
+            avatar_url: profileRow.avatar_url || null,
+            ten_khoa: profileRow.ten_khoa || null,
+            ten_lop: profileRow.ten_lop || null,
+            khoa_hoc: profileRow.khoa_hoc || null,
+            chuc_vu: profileRow.chuc_vu || null,
+            hoc_ham_hoc_vi: profileRow.hoc_ham_hoc_vi || null,
+            face_updated_at: profileRow.face_updated_at || null
+          },
+          ho_ten: profileRow.ho_ten,
+          code: profileRow.code,
+          face_updated_at: profileRow.face_updated_at,
+          testedAt: new Date().toISOString(),
+          message
+        }
+      });
+    } catch (error) {
+      console.error('[authController.testFaceVerify]', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Không thể kết nối dịch vụ Face AI để kiểm tra nhận diện: ' + error.message
+      });
+    } finally {
+      // Dọn file ảnh test tạm sau khi đối soát xong
+      if (uploadedPath) {
+        try {
+          if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+        } catch (_) {}
+      }
+    }
+  },
+
+  /**
    * Đổi mật khẩu
    * POST /api/auth/change-password
    */

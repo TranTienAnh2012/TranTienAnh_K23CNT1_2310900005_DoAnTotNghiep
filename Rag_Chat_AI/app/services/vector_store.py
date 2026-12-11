@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from app.core.config import settings
 from app.services.embedder import embedding_service, tokenize_vietnamese
+from app.services.vietnamese_nlp import analyze_vietnamese_query, extract_vietnamese_compounds
 
 # Từ dừng tiếng Việt phổ biến để không làm nhiễu điểm khớp từ khóa
 VI_STOPWORDS = {
@@ -192,21 +193,25 @@ class VectorStoreService:
         self._sqlite_backend: Optional[_SQLiteCosineBackend] = None
         self.vector_backend = "sqlite-cosine"
 
-        try:
-            import chromadb
-
-            self._chroma_client = chromadb.PersistentClient(path=self.persist_dir)
-            self._chroma_collection = self._chroma_client.get_or_create_collection(
-                name=self.collection_name,
-                metadata={"hnsw:space": "cosine"},
-            )
-            self.vector_backend = "chromadb"
-        except Exception as err:
-            print(f"[VectorStore] Chuyển sang SQLite Cosine Vector Store (ChromaDB không khả dụng: {err})")
-            self._chroma_client = None
-            self._chroma_collection = None
+        if settings.VECTOR_BACKEND == "sqlite":
             self._sqlite_backend = _SQLiteCosineBackend(self.persist_dir, self.collection_name)
             self.vector_backend = "sqlite-cosine"
+        else:
+            try:
+                import chromadb
+
+                self._chroma_client = chromadb.PersistentClient(path=self.persist_dir)
+                self._chroma_collection = self._chroma_client.get_or_create_collection(
+                    name=self.collection_name,
+                    metadata={"hnsw:space": "cosine"},
+                )
+                self.vector_backend = "chromadb"
+            except Exception as err:
+                print(f"[VectorStore] Chuyển sang SQLite Cosine Vector Store (ChromaDB không khả dụng: {err})")
+                self._chroma_client = None
+                self._chroma_collection = None
+                self._sqlite_backend = _SQLiteCosineBackend(self.persist_dir, self.collection_name)
+                self.vector_backend = "sqlite-cosine"
 
     def upsert_document(
         self,
@@ -395,6 +400,7 @@ class VectorStoreService:
                         "title": meta.get("title", "Tài liệu SmartEdu"),
                         "category": meta.get("category", "general"),
                         "access_scope": meta.get("access_scope", "public"),
+                        "source_type": meta.get("source_type", "upload"),
                         "section_heading": meta.get("section_heading") or meta.get("title") or "",
                         "content": doc_text,
                         "semantic_sim": max(0.0, min(1.0, 1.0 - float(dist))),
@@ -404,15 +410,36 @@ class VectorStoreService:
             candidates = self._sqlite_backend.query_by_scopes(query_embedding, scopes, candidate_k)
 
         is_neural = embedding_service.active_backend == "sentence-transformer"
-        w_sem, w_lex = (0.70, 0.30) if is_neural else (0.50, 0.50)
+        w_sem, w_lex = (0.65, 0.35) if is_neural else (0.45, 0.55)
         threshold = settings.MIN_SCORE_THRESHOLD if min_score is None else min_score
+
+        nlp_info = analyze_vietnamese_query(query)
+        q_compounds = set(nlp_info["compounds"])
+        detected_intents = set(nlp_info["detected_intents"])
+        q_year = str(nlp_info["year"]) if nlp_info["year"] else None
 
         scored_items: List[Dict] = []
         for item in candidates:
             semantic_sim = float(item["semantic_sim"])
             heading = item.get("section_heading") or item.get("title") or ""
             lexical_sim = _compute_vietnamese_lexical_score(query, item["content"], heading)
-            combined = round(w_sem * semantic_sim + w_lex * lexical_sim, 4)
+
+            # Tăng cường khớp từ ghép chuyên ngành tiếng Việt (VNTK-style compound matching)
+            compound_boost = 0.0
+            if q_compounds:
+                doc_compounds = set(extract_vietnamese_compounds(f"{heading} {item['content'][:900]}"))
+                matched_c = q_compounds.intersection(doc_compounds)
+                if matched_c:
+                    compound_boost = min(0.14, 0.14 * (len(matched_c) / max(1, len(q_compounds))))
+
+            # Intent Boost theo danh mục tài liệu + ngữ cảnh năm
+            intent_boost = 0.15 if (item.get("category") in detected_intents) else 0.0
+            year_boost = 0.05 if (q_year and q_year in f"{heading} {item['content'][:500]}") else 0.0
+
+            combined = round(
+                min(1.0, w_sem * semantic_sim + w_lex * lexical_sim + compound_boost + intent_boost + year_boost),
+                4,
+            )
 
             if combined >= threshold:
                 scored_items.append(
@@ -422,6 +449,7 @@ class VectorStoreService:
                         "title": item["title"],
                         "category": item["category"],
                         "access_scope": item["access_scope"],
+                        "source_type": item.get("source_type", "upload"),
                         "section_heading": heading,
                         "content": item["content"],
                         "score": combined,

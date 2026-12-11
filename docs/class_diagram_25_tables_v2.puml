@@ -1,0 +1,645 @@
+@startuml SmartEdu_ClassDiagram_25Tables_v2
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+title SMARTEDU v2 - UML CLASS DIAGRAM ĐẦY ĐỦ 25 BẢNG CSDL MYSQL (smart_edu_v2)
+
+class "users" as users {
+  - id : int(11)
+  - username : varchar(50)
+  - password_hash : varchar(255)
+  - role : enum('admin','faculty_manager','teacher','student')
+  - fcm_token : varchar(500)
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  - updated_at : timestamp
+  - reset_otp : varchar(10)
+  - reset_otp_expires_at : datetime
+  - reset_token : varchar(255)
+  - reset_otp_action : varchar(50)
+  --
+  + login(username, password) : AuthToken
+  + loginFace(faceImage) : AuthToken
+  + checkFaceAccount(faceImage) : Object
+  + getAllUsers(filters) : List<User>
+  + provisionAccount(userData) : User
+  + bulkProvisionAccounts(excelFile, defaultLopId) : Object
+}
+
+class "tk_khoa_&_giang_vien" as tk_khoa_va_giang_vien {
+  - id : int(11)
+  - user_id : int(11)
+  - khoa_id : int(11)
+  - ma_gv : varchar(50)
+  - ma_can_bo : varchar(50)
+  - ho_ten : varchar(100)
+  - email : varchar(100)
+  - so_dien_thoai : varchar(20)
+  - hoc_ham_hoc_vi : varchar(50)
+  - chuc_vu : varchar(100)
+  - chuyen_mon : varchar(150)
+  - avatar_url : varchar(255)
+  - face_embedding : longtext
+  - face_updated_at : timestamp
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  --
+  + getAllTeachers(filters) : List<Teacher>
+  + getFacultyManagers(filters) : List<FacultyManager>
+  + createTeacher(data) : Teacher
+  + createFacultyManager(data) : FacultyManager
+  + updateTeacher(id, data) : Boolean
+  + updateFacultyManager(id, data) : Boolean
+}
+
+class "sinh_vien" as sinh_vien {
+  - id : int(11)
+  - user_id : int(11)
+  - lop_id : int(11)
+  - ma_sv : varchar(20)
+  - ho_ten : varchar(100)
+  - ngay_sinh : date
+  - gioi_tinh : enum('Nam','Nu','Khac')
+  - email : varchar(100)
+  - so_dien_thoai : varchar(20)
+  - so_cmnd_cccd : varchar(20)
+  - avatar_url : varchar(255)
+  - face_embedding : longtext
+  - face_updated_at : timestamp
+  - dia_chi_thuong_tru : text
+  - que_quan : varchar(150)
+  - dan_toc : varchar(30)
+  - ton_giao : varchar(30)
+  - thong_tin_gia_dinh : longtext
+  - thong_tin_tuyen_sinh : longtext
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  --
+  + getAllStudents(filters) : List<SinhVien>
+  + createStudent(data) : SinhVien
+  + updateStudent(id, data) : Boolean
+  + deleteStudent(id) : Boolean
+  + registerStudentFace(id, faceImage) : Object
+  + deleteStudentFace(id) : Boolean
+}
+
+class "thong_bao_he_thong" as thong_bao_he_thong {
+  - id : bigint(20)
+  - user_id : int(11)
+  - nguoi_gui_id : int(11)
+  - vai_tro_nguoi_nhan : enum('admin','faculty_manager','teacher','student')
+  - tieu_de : varchar(255)
+  - noi_dung : text
+  - loai_thong_bao : varchar(50)
+  - muc_do_uu_tien : enum('LOW','NORMAL','HIGH','URGENT')
+  - duong_dan_dieu_huong : varchar(255)
+  - du_lieu_phu : longtext
+  - da_doc : tinyint(1)
+  - thoi_gian_doc : datetime
+  - created_at : timestamp
+  --
+  + streamNotifications(userId) : EventStream
+  + getNotifications(userId, filters) : List<ThongBao>
+  + getUnreadCount(userId) : int
+  + markAsRead(id, userId) : Boolean
+  + markAllAsRead(userId) : Boolean
+  + sendAdminManualNotification(payload) : Object
+}
+
+class "khoa" as khoa {
+  - id : int(11)
+  - ma_khoa : varchar(20)
+  - ten_khoa : varchar(100)
+  - mo_ta : text
+  - created_at : timestamp
+  - is_deleted : tinyint(1)
+  - so_dien_thoai : varchar(20)
+  - email : varchar(100)
+  - van_phong : varchar(100)
+  - truong_khoa : varchar(100)
+  - is_active : tinyint(1)
+  - hoc_phi_ky_chuan : decimal(12,2)
+  - don_gia_tin_chi : decimal(12,2)
+  - phi_bhyt : decimal(12,2)
+  - cau_hinh_khoan_thu : longtext
+  --
+  + getFaculties(filters) : List<Khoa>
+  + getPublicFaculties() : List<Khoa>
+  + createFaculty(data) : Khoa
+  + updateFaculty(id, data) : Boolean
+  + deleteFaculty(id) : Boolean
+  + getFacultyTuitionRates() : List<Object>
+}
+
+class "nganh_hoc" as nganh_hoc {
+  - id : int(11)
+  - khoa_id : int(11)
+  - ma_nganh : varchar(20)
+  - ten_nganh : varchar(100)
+  - thoi_gian_dao_tao_nam : int(11)
+  - tong_tin_chi_yeu_cau : int(11)
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  --
+  + getMajors(khoaId) : List<NganhHoc>
+  + createMajor(data) : NganhHoc
+  + updateMajor(id, data) : Boolean
+  + deleteMajor(id) : Boolean
+}
+
+class "khoa_hoc" as khoa_hoc {
+  - id : int(11)
+  - ma_khoa_hoc : varchar(20)
+  - ten_khoa_hoc : varchar(120)
+  - nam_nhap_hoc : int(11)
+  - nam_tot_nghiep : int(11)
+  - nien_khoa : varchar(20)
+  - trang_thai : enum('DangTuyenSinh','DangDaoTao','DaTotNghiep')
+  - ghi_chu : text
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  - updated_at : timestamp
+  --
+  + getCohorts(filters) : List<KhoaHoc>
+  + createCohort(data) : KhoaHoc
+  + updateCohort(id, data) : Boolean
+  + deleteCohort(id) : Boolean
+  + getCohortClasses(cohortId) : List<Lop>
+}
+
+class "lop" as lop {
+  - id : int(11)
+  - khoa_id : int(11)
+  - ma_lop : varchar(30)
+  - ten_lop : varchar(100)
+  - ma_nganh : varchar(20)
+  - ten_nganh : varchar(100)
+  - khoa_hoc : varchar(20)
+  - khoa_hoc_id : int(11)
+  - he_dao_tao : varchar(50)
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  --
+  + getClasses(filters) : List<Lop>
+  + createClass(data) : Lop
+  + updateClass(id, data) : Boolean
+  + deleteClass(id) : Boolean
+  + getClassStudents(classId) : List<SinhVien>
+  + getClassCurriculumPlan(classId) : Object
+}
+
+class "hoc_ky" as hoc_ky {
+  - id : int(11)
+  - ma_hoc_ky : varchar(20)
+  - ten_hoc_ky : varchar(50)
+  - nam_hoc : varchar(20)
+  - ngay_bat_dau : date
+  - ngay_ket_thuc : date
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  --
+  + getSemesters(filters) : List<HocKy>
+  + createSemester(data) : HocKy
+  + generateAcademicYearSemesters(namHoc) : List<HocKy>
+  + updateSemester(id, data) : Boolean
+  + setActiveSemester(id) : Boolean
+  + deleteSemester(id) : Boolean
+}
+
+class "mon_hoc" as mon_hoc {
+  - id : int(11)
+  - khoa_id : int(11)
+  - ma_mon : varchar(20)
+  - ten_mon : varchar(150)
+  - so_tin_chi : int(11)
+  - so_buoi_hoc : tinyint(4)
+  - ty_le_chuyen_can : float
+  - ty_le_giua_ky : float
+  - ty_le_cuoi_ky : float
+  - so_tiet : int(11)
+  - loai_mon : enum('LyThuyet','ThucHanh','DoAn')
+  - khong_tinh_tbc : tinyint(1)
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  --
+  + getSubjects(filters) : List<MonHoc>
+  + createSubject(data) : MonHoc
+  + updateSubject(id, data) : Boolean
+  + deleteSubject(id) : Boolean
+  + getEnrichedSubjects(filters) : List<Object>
+}
+
+class "chuong_trinh_dao_tao" as chuong_trinh_dao_tao {
+  - id : int(11)
+  - khoa_id : int(11)
+  - nganh_hoc_id : int(11)
+  - nganh_hoc_ten : varchar(100)
+  - ma_ctdt : varchar(50)
+  - ten_ctdt : varchar(255)
+  - khoa_tuyen_sinh : varchar(20)
+  - he_dao_tao : varchar(50)
+  - chuyen_nganh : varchar(100)
+  - tong_tin_chi_yeu_cau : int(11)
+  - nam_ban_hanh : int(11)
+  - quyet_dinh_ban_hanh : varchar(100)
+  - is_deleted : tinyint(1)
+  - is_active : tinyint(1)
+  - created_at : datetime
+  --
+  + getCurriculums(filters) : List<ChuongTrinhDaoTao>
+  + getCurriculumDetail(id) : Object
+  + createCurriculum(data) : ChuongTrinhDaoTao
+  + matchCurriculumForClass(lopId) : ChuongTrinhDaoTao
+  + downloadCurriculumTemplate() : Buffer
+  + parseCurriculumImportFile(file) : Object
+}
+
+class "ctdt_hoc_phan" as ctdt_hoc_phan {
+  - id : int(11)
+  - chuong_trinh_dao_tao_id : int(11)
+  - mon_hoc_id : int(11)
+  - hoc_ky_goi_y : int(11)
+  - khoi_kien_thuc : enum('DaiCuong','CoSoNganh','ChuyenNganh','TotNghiep')
+  - loai_hoc_phan : enum('BatBuoc','TuChon')
+  - so_tiet : int(11)
+  - dieu_kien_tien_quyet : varchar(200)
+  - nhom_tu_chon : varchar(20)
+  - ghi_chu : varchar(255)
+  - de_cuong_url : varchar(255)
+  - mon_tien_quyet_id : int(11)
+  - mon_song_hanh_id : int(11)
+  --
+  + addCourseToCurriculum(ctdtId, data) : Object
+  + updateCourseInCurriculum(ctdtId, courseId, data) : Boolean
+  + bulkAddCoursesToCurriculum(ctdtId, courses) : Object
+  + removeCourseFromCurriculum(ctdtId, courseId) : Boolean
+  + getCurriculumCourses(ctdtId) : List<CtdtHocPhan>
+  + batchOpenCoursesFromPlan(planData) : Object
+}
+
+class "lop_hoc_phan" as lop_hoc_phan {
+  - id : int(11)
+  - mon_hoc_id : int(11)
+  - hoc_ky_id : int(11)
+  - giang_vien_id : int(11)
+  - ma_lhp : varchar(50)
+  - ten_lhp : varchar(150)
+  - hoc_ky : varchar(20)
+  - nam_hoc : varchar(20)
+  - ngay_bat_dau : date
+  - ngay_ket_thuc : date
+  - phong_hoc_mac_dinh : varchar(50)
+  - so_luong_toi_da : int(11)
+  - ty_le_chuyen_can : float
+  - ty_le_giua_ky : float
+  - ty_le_cuoi_ky : float
+  - trang_thai_nhap_diem : enum('ChuaNhap','DangNhap','ChoKhoaDuyet','KhoaDaDuyet','DaCongBo','DaKhoa')
+  - ngay_nop_diem : datetime
+  - ngay_duyet_diem : datetime
+  - nguoi_duyet_id : int(11)
+  - ghi_chu_duyet : text
+  - han_nhap_diem : date
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  - created_at : timestamp
+  --
+  + getAllCourses(filters) : List<LopHocPhan>
+  + createCourse(data) : LopHocPhan
+  + openCoursesFromPlan(planPayload) : List<LopHocPhan>
+  + updateCourse(id, data) : Boolean
+  + deleteCourse(id) : Boolean
+  + getCourseStudents(courseId) : List<SinhVien>
+}
+
+class "dang_ky_hoc_phan" as dang_ky_hoc_phan {
+  - id : int(11)
+  - sinh_vien_id : int(11)
+  - lop_hoc_phan_id : int(11)
+  - ngay_dang_ky : timestamp
+  - dieu_kien_du_thi : tinyint(1)
+  - phuong_thuc : varchar(50)
+  - diem_chuyen_can : float
+  - diem_giua_ky : float
+  - diem_cuoi_ky : float
+  - diem_tong_ket_he10 : float
+  - diem_tong_ket_he4 : float
+  - diem_chu : varchar(5)
+  - ket_qua : enum('ChuaXet','Dat','KhongDat')
+  - ngay_thi : date
+  - gio_thi : time
+  - phong_thi : varchar(50)
+  - so_bao_danh : varchar(20)
+  - ghi_chu : varchar(255)
+  - ca_thi_id : int(11)
+  - vi_tri_ngoi : varchar(50)
+  - thoi_gian_checkin_thi : datetime
+  - similarity_score_thi : float
+  - captured_image_url_thi : varchar(255)
+  - trang_thai_thi : enum('not_checkin','checkin','suspicious')
+  --
+  + enrollStudent(courseId, studentId) : Boolean
+  + removeStudentFromCourse(courseId, studentId) : Boolean
+  + toggleEligibility(courseId, studentId) : Boolean
+  + saveGrades(courseId, gradeRows) : Boolean
+  + calculateGpaCpaSummary(hocKyId) : Object
+  + getStudentGrades(studentId) : Object
+}
+
+class "buoi_hoc" as buoi_hoc {
+  - id : int(11)
+  - lop_hoc_phan_id : int(11)
+  - ngay_hoc : date
+  - ca_hoc : varchar(100)
+  - gio_bat_dau : time
+  - gio_ket_thuc : time
+  - phong_hoc : varchar(50)
+  - chu_de_bai_hoc : varchar(255)
+  - trang_thai_diem_danh : enum('ChuaDiemDanh','DangDiemDanh','DaDong')
+  - is_deleted : tinyint(1)
+  - is_active : tinyint(1)
+  - ghi_chu : text
+  --
+  + getAllSessions(filters) : List<BuoiHoc>
+  + getSessionsByCourse(courseId) : List<BuoiHoc>
+  + getTodaySessions(studentId) : List<BuoiHoc>
+  + createSession(data) : BuoiHoc
+  + updateSession(id, data) : Boolean
+  + toggleSessionActive(id) : Boolean
+}
+
+class "lich_su_diem_danh" as lich_su_diem_danh {
+  - id : bigint(20)
+  - buoi_hoc_id : int(11)
+  - sinh_vien_id : int(11)
+  - thoi_gian_checkin : datetime
+  - similarity_score : float
+  - captured_image_url : varchar(255)
+  - trang_thai : enum('Present','Late','Absent')
+  - phuong_thuc : enum('FaceAI','Manual_Override')
+  --
+  + checkinSession(sessionId, studentId, lat, lng, faceImage) : Object
+  + studentAssistedCheckin(sessionId, studentId, faceImage) : Object
+  + getSessionAttendance(sessionId) : List<LichSuDiemDanh>
+  + getAttendanceHistory(studentId, filters) : List<LichSuDiemDanh>
+  + manualOverride(sessionId, studentId, status) : Boolean
+  + calculateAttendanceScore(courseId, studentId) : float
+}
+
+class "ca_thi" as ca_thi {
+  - id : int(11)
+  - mon_hoc_id : int(11)
+  - hoc_ky_id : int(11)
+  - giang_vien_id : int(11)
+  - ngay_thi : date
+  - gio_bat_dau : time
+  - gio_ket_thuc : time
+  - phong_thi : varchar(50)
+  - is_active : tinyint(1)
+  - is_deleted : tinyint(1)
+  --
+  + getAllExams(filters) : List<CaThi>
+  + getExamList(teacherId) : List<CaThi>
+  + getMyExams(studentId) : List<CaThi>
+  + createExam(data) : CaThi
+  + updateExam(id, data) : Boolean
+  + toggleExamActive(id) : Boolean
+}
+
+class "dia_diem_gps" as dia_diem_gps {
+  - id : int(11)
+  - ten_dia_diem : varchar(255)
+  - dia_chi : varchar(500)
+  - vi_do : decimal(10,7)
+  - kinh_do : decimal(10,7)
+  - ban_kinh_met : int(11)
+  - ghi_chu : text
+  - is_active : tinyint(1)
+  - created_at : timestamp
+  - updated_at : timestamp
+  --
+  + listSavedLocations() : List<DiaDiemGps>
+  + getCampusLocation() : DiaDiemGps
+  + createSavedLocation(data) : DiaDiemGps
+  + updateSavedLocation(id, data) : Boolean
+  + activateSavedLocation(id) : Boolean
+  + deleteSavedLocation(id) : Boolean
+}
+
+class "bai_tap_kiem_tra" as bai_tap_kiem_tra {
+  - id : int(11)
+  - lop_hoc_phan_id : int(11)
+  - giang_vien_id : int(11)
+  - tieu_de : varchar(255)
+  - mo_ta : text
+  - loai_bai : enum('TracNghiem','TuLuan','HonHop')
+  - hang_muc_diem : enum('ChuyenCan','GiuaKy','Khac')
+  - thoi_luong_phut : int(11)
+  - thoi_gian_mo : datetime
+  - thoi_gian_dong : datetime
+  - so_lan_lam_toi_da : int(11)
+  - che_do_face_ai : enum('Off','VerifyStart','FullProctoring')
+  - che_do_xu_ly_vi_pham : enum('FlagForReview','AutoSubmit')
+  - gioi_han_vi_pham : int(11)
+  - xao_tron_cau_hoi : tinyint(1)
+  - cho_xem_dap_an : tinyint(1)
+  - tong_diem : decimal(5,2)
+  - trang_thai : enum('Nhap','DaMo','DaDong')
+  - is_deleted : tinyint(1)
+  - created_at : datetime
+  - updated_at : datetime
+  --
+  + teacherGetAssignments(teacherId, courseId) : List<BaiTapKiemTra>
+  + teacherGetAssignmentDetail(id) : Object
+  + teacherCreateAssignment(data, questions) : BaiTapKiemTra
+  + teacherUpdateAssignment(id, data, questions) : Boolean
+  + teacherDeleteAssignment(id) : Boolean
+  + teacherParseQuestions(fileOrText) : List<Question>
+}
+
+class "bai_lam_sinh_vien" as bai_lam_sinh_vien {
+  - id : int(11)
+  - bai_tap_id : int(11)
+  - sinh_vien_id : int(11)
+  - lan_thu : int(11)
+  - thoi_gian_bat_dau : datetime
+  - thoi_gian_nop : datetime
+  - cau_tra_loi_json : longtext
+  - nhan_xet_giang_vien : text
+  - diem_trac_nghiem : decimal(5,2)
+  - diem_tu_luan : decimal(5,2)
+  - tong_diem : decimal(5,2)
+  - trang_thai : enum('DangLam','DaNop','DaCham','BiDinhChi')
+  - start_face_similarity : decimal(5,4)
+  - integrity_score : int(11)
+  - so_vi_pham : int(11)
+  - da_dong_bo_bang_diem : tinyint(1)
+  - created_at : datetime
+  - updated_at : datetime
+  --
+  + studentStartAttempt(assignmentId, studentId, faceImage) : BaiLamSinhVien
+  + studentSaveDraft(attemptId, answers) : Boolean
+  + studentLogProctorEvent(attemptId, eventPayload) : Object
+  + studentVerifyIdentityMidExam(attemptId, faceImage) : Object
+  + studentSubmitAttempt(attemptId, answers) : Object
+  + studentGetAttemptResult(attemptId) : Object
+}
+
+class "cong_no_hoc_phi" as cong_no_hoc_phi {
+  - id : bigint(20)
+  - sinh_vien_id : int(11)
+  - hoc_ky_id : int(11)
+  - khoan_thu : varchar(100)
+  - dot : int(11)
+  - hoc_ky_nien_khoa : varchar(20)
+  - nam_hoc_nien_khoa : varchar(30)
+  - tong_tin_chi_dang_ky : int(11)
+  - tong_hoc_phi_phai_nop : decimal(14,2)
+  - so_tien_mien_giam : decimal(14,2)
+  - so_tien_da_dong : decimal(14,2)
+  - so_tien_con_no : decimal(14,2)
+  - han_chot_nop : date
+  - trang_thai : enum('ChuaDong','DongMotPhan','DaHoanThanh','QuaHan','ChoKiemDuyet')
+  - ngay_nop_tien : datetime
+  - nguoi_xac_nhan_id : int(11)
+  - ngay_xac_nhan : datetime
+  - so_bien_lai : varchar(100)
+  - so_hd_dien_tu : varchar(50)
+  - loai_giao_dich : enum('Thu','Chi')
+  - ghi_chu_ke_toan : text
+  - created_at : datetime
+  - updated_at : datetime
+  --
+  + getAllTuition(filters) : List<CongNoHocPhi>
+  + getFacultyTuition(khoaId, filters) : List<CongNoHocPhi>
+  + getStudentTuition(studentId) : List<CongNoHocPhi>
+  + createTuition(data) : CongNoHocPhi
+  + updateTuition(id, data) : Boolean
+  + confirmTuition(id, confirmerId, receiptData) : Boolean
+}
+
+class "canh_bao_hoc_vu" as canh_bao_hoc_vu {
+  - id : int(11)
+  - sinh_vien_id : int(11)
+  - hoc_ky_id : int(11)
+  - muc_canh_bao : enum('NhacNho','CanhBao_Muc1','CanhBao_Muc2','BuocThoiHoc')
+  - ly_do : text
+  - so_quyet_dinh : varchar(100)
+  - ngay_ra_quyet_dinh : date
+  - nguoi_ky_id : int(11)
+  - trang_thai_khac_phuc : enum('DangTheoDoi','DaKhacPhuc','ThiHanhKyLuat')
+  - created_at : datetime
+  --
+  + getAcademicWarnings(filters) : List<CanhBaoHocVu>
+  + getStudentAcademicWarnings(studentId) : List<CanhBaoHocVu>
+  + createAcademicWarning(data) : CanhBaoHocVu
+  + updateAcademicWarning(id, data) : Boolean
+  + deleteAcademicWarning(id) : Boolean
+  + evaluateStudentWarningStatus(studentId, hocKyId) : Object
+}
+
+class "cai_dat_he_thong" as cai_dat_he_thong {
+  - khoa_cai_dat : varchar(100)
+  - gia_tri : text
+  - mo_ta : varchar(255)
+  - updated_at : timestamp
+  --
+  + getLocationSettings() : Object
+  + updateLocationSettings(settings) : Boolean
+  + getSettingByKey(khoaCaiDat) : String
+  + upsertSetting(khoaCaiDat, giaTri, moTa) : Boolean
+}
+
+class "marketing_leads" as marketing_leads {
+  - id : int(11)
+  - full_name : varchar(255)
+  - phone : varchar(50)
+  - email : varchar(255)
+  - role_type : varchar(50)
+  - khoa_id : int(11)
+  - ten_khoa : varchar(150)
+  - major_interest : varchar(255)
+  - province : varchar(255)
+  - question : text
+  - status : varchar(50)
+  - notes : text
+  - created_at : timestamp
+  - updated_at : timestamp
+  --
+  + submitConsultation(leadData) : MarketingLead
+  + getLeads(filters) : List<MarketingLead>
+  + getFacultyLeads(khoaId, filters) : List<MarketingLead>
+  + createLead(data) : MarketingLead
+  + updateLead(id, data) : Boolean
+  + updateFacultyLead(id, khoaId, data) : Boolean
+}
+
+class "marketing_testimonials" as marketing_testimonials {
+  - id : int(11)
+  - author_name : varchar(255)
+  - author_title : varchar(255)
+  - author_department : varchar(255)
+  - avatar_url : text
+  - quote_content : text
+  - display_order : int(11)
+  - is_active : tinyint(1)
+  - created_at : timestamp
+  - updated_at : timestamp
+  --
+  + getPublicTestimonials() : List<Testimonial>
+  + getTestimonials(filters) : List<Testimonial>
+  + createTestimonial(data) : Testimonial
+  + updateTestimonial(id, data) : Boolean
+  + toggleTestimonial(id) : Boolean
+  + deleteTestimonial(id) : Boolean
+}
+
+' === QUAN HỆ KHÓA NGOẠI THỰC TẾ TRONG smart_edu_v2 ===
+users "1" -- "0..1" tk_khoa_va_giang_vien : user_id
+khoa "1" -- "0..*" tk_khoa_va_giang_vien : khoa_id
+users "1" -- "0..1" sinh_vien : user_id
+lop "1" -- "0..*" sinh_vien : lop_id
+users "1" -- "0..*" thong_bao_he_thong : nguoi_gui_id
+users "1" -- "0..*" thong_bao_he_thong : user_id
+khoa "1" -- "0..*" nganh_hoc : khoa_id
+khoa_hoc "1" -- "0..*" lop : khoa_hoc_id
+khoa "1" -- "0..*" lop : khoa_id
+khoa "1" -- "0..*" mon_hoc : khoa_id
+khoa "1" -- "0..*" chuong_trinh_dao_tao : khoa_id
+nganh_hoc "1" -- "0..*" chuong_trinh_dao_tao : nganh_hoc_id
+chuong_trinh_dao_tao "1" -- "0..*" ctdt_hoc_phan : chuong_trinh_dao_tao_id
+mon_hoc "1" -- "0..*" ctdt_hoc_phan : mon_hoc_id
+mon_hoc "1" -- "0..*" ctdt_hoc_phan : mon_tien_quyet_id
+mon_hoc "1" -- "0..*" ctdt_hoc_phan : mon_song_hanh_id
+hoc_ky "1" -- "0..*" lop_hoc_phan : hoc_ky_id
+mon_hoc "1" -- "0..*" lop_hoc_phan : mon_hoc_id
+tk_khoa_va_giang_vien "1" -- "0..*" lop_hoc_phan : giang_vien_id
+sinh_vien "1" -- "0..*" dang_ky_hoc_phan : sinh_vien_id
+lop_hoc_phan "1" -- "0..*" dang_ky_hoc_phan : lop_hoc_phan_id
+ca_thi "1" -- "0..*" dang_ky_hoc_phan : ca_thi_id
+lop_hoc_phan "1" -- "0..*" buoi_hoc : lop_hoc_phan_id
+buoi_hoc "1" -- "0..*" lich_su_diem_danh : buoi_hoc_id
+sinh_vien "1" -- "0..*" lich_su_diem_danh : sinh_vien_id
+tk_khoa_va_giang_vien "1" -- "0..*" ca_thi : giang_vien_id
+hoc_ky "1" -- "0..*" ca_thi : hoc_ky_id
+mon_hoc "1" -- "0..*" ca_thi : mon_hoc_id
+tk_khoa_va_giang_vien "1" -- "0..*" bai_tap_kiem_tra : giang_vien_id
+lop_hoc_phan "1" -- "0..*" bai_tap_kiem_tra : lop_hoc_phan_id
+bai_tap_kiem_tra "1" -- "0..*" bai_lam_sinh_vien : bai_tap_id
+sinh_vien "1" -- "0..*" bai_lam_sinh_vien : sinh_vien_id
+hoc_ky "1" -- "0..*" cong_no_hoc_phi : hoc_ky_id
+users "1" -- "0..*" cong_no_hoc_phi : nguoi_xac_nhan_id
+sinh_vien "1" -- "0..*" cong_no_hoc_phi : sinh_vien_id
+hoc_ky "1" -- "0..*" canh_bao_hoc_vu : hoc_ky_id
+users "1" -- "0..*" canh_bao_hoc_vu : nguoi_ky_id
+sinh_vien "1" -- "0..*" canh_bao_hoc_vu : sinh_vien_id
+
+@enduml

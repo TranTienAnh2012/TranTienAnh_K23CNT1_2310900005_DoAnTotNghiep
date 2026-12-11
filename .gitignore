@@ -51,6 +51,8 @@ Backend_nodejs/src/uploads/checkins/*
 !Backend_nodejs/src/uploads/checkins/.gitkeep
 Backend_nodejs/src/uploads/rag_docs/*
 !Backend_nodejs/src/uploads/rag_docs/.gitkeep
+Backend_nodejs/src/uploads/proctoring/*
+!Backend_nodejs/src/uploads/proctoring/.gitkeep
 
 # RAG Vector DB & Uploads
 Rag_Chat_AI/chroma_db/

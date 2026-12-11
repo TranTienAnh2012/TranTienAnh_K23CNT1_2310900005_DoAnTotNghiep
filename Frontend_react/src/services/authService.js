@@ -34,6 +34,16 @@ export const authService = {
     return api.get('/auth/me');
   },
 
+  async updateProfile(data) {
+    return api.put('/auth/profile', data);
+  },
+
+  async testFaceVerify(formData) {
+    return api.post('/auth/test-face-verify', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+
   async changePassword(oldPassword, newPassword) {
     return api.post('/auth/change-password', { oldPassword, newPassword });
   },
@@ -67,9 +77,15 @@ export const authService = {
 
   getSavedUser() {
     try {
+      const token = localStorage.getItem('smartedu_token');
+      if (!token) {
+        localStorage.removeItem('smartedu_user');
+        return null;
+      }
       const u = localStorage.getItem('smartedu_user');
       return u ? JSON.parse(u) : null;
     } catch {
+      localStorage.removeItem('smartedu_user');
       return null;
     }
   }

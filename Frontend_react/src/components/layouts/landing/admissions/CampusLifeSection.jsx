@@ -47,12 +47,12 @@ export default function CampusLifeSection() {
             </div>
           </ScrollReveal>
 
-          {/* Right Side Photos & Banner */}
+          {/* Right Side Photos & Banner (Mobile đặt 2 ảnh song song gọn đẹp) */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <ScrollReveal animation="fade-up" staggerIndex={1}>
                 <div className="group">
-                  <div className="rounded-2xl overflow-hidden h-44 sm:h-40 shadow-sm bg-slate-100">
+                  <div className="rounded-2xl overflow-hidden h-36 sm:h-40 shadow-sm bg-slate-100">
                     <img
                       alt="CLB Sinh viên Đại học Nguyễn Trãi"
                       loading="lazy"
@@ -66,7 +66,7 @@ export default function CampusLifeSection() {
 
               <ScrollReveal animation="fade-up" staggerIndex={2}>
                 <div className="group">
-                  <div className="rounded-2xl overflow-hidden h-44 sm:h-40 shadow-sm bg-slate-100">
+                  <div className="rounded-2xl overflow-hidden h-36 sm:h-40 shadow-sm bg-slate-100">
                     <img
                       alt="Không gian học thuật và thư viện Đại học Nguyễn Trãi"
                       loading="lazy"

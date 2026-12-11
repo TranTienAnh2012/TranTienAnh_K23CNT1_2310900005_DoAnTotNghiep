@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { adminService } from '../../../services/adminService';
+import {
+  toLocalYmd,
+  getTodayLocalYmd,
+  formatYmdVi,
+  formatSemesterOptionLabel,
+  findActiveSemester,
+  getSemesterTimeMeta,
+  parseCohortMeta
+} from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
@@ -46,11 +55,13 @@ export default function ScheduleManagement() {
   const [semesters, setSemesters] = useState([]);
   const [faculties, setFaculties] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [cohorts, setCohorts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
 
   // Filters
   const [selectedFacultyId, setSelectedFacultyId] = useState('all');
+  const [selectedCohort, setSelectedCohort] = useState('all');
   const [selectedClassId, setSelectedClassId] = useState('all');
   const [selectedCourseId, setSelectedCourseId] = useState(searchParams.get('courseId') || 'all');
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || '');
@@ -159,7 +170,7 @@ export default function ScheduleManagement() {
         dayName: dayNames[i],
         shortDate: `${dd}/${mm}`,
         fullDateFormatted: `${dayNames[i]}, ${dd}/${mm}/${yyyy}`,
-        isToday: new Date().toISOString().split('T')[0] === dateStr
+        isToday: getTodayLocalYmd() === dateStr
       });
     }
     return days;
@@ -192,7 +203,7 @@ export default function ScheduleManagement() {
   const [createModalMode, setCreateModalMode] = useState('weekly'); // 'weekly' (Thiết kế tuần nhiều môn) hoặc 'single' (Thêm 1 buổi)
   const [modalFacultyId, setModalFacultyId] = useState('all'); // Khoa áp dụng cho modal thêm lịch
   const [modalClassId, setModalClassId] = useState('all'); // Lớp sinh hoạt áp dụng cho modal thêm lịch
-  const [weekBaseDate, setWeekBaseDate] = useState(new Date().toISOString().split('T')[0]);
+  const [weekBaseDate, setWeekBaseDate] = useState(getTodayLocalYmd());
   const [repeatWeeks, setRepeatWeeks] = useState(1); // 1 = chỉ tuần này, 4, 8, 15 tuần
   const [weeklySlots, setWeeklySlots] = useState([
     {
@@ -209,7 +220,7 @@ export default function ScheduleManagement() {
 
   const [createForm, setCreateForm] = useState({
     lop_hoc_phan_id: '',
-    ngay_hoc: new Date().toISOString().split('T')[0],
+    ngay_hoc: getTodayLocalYmd(),
     ca_hoc: 'Ca 1 (07:00 - 09:15)',
     gio_bat_dau: '07:00',
     gio_ket_thuc: '09:15',
@@ -221,7 +232,7 @@ export default function ScheduleManagement() {
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [bulkForm, setBulkForm] = useState({
     lop_hoc_phan_id: '',
-    ngay_bat_dau: new Date().toISOString().split('T')[0],
+    ngay_bat_dau: getTodayLocalYmd(),
     thu_trong_tuan: 2, // Thứ 2
     so_buoi: '',
     ca_hoc: 'Ca 1 (07:00 - 09:15)',
@@ -248,17 +259,18 @@ export default function ScheduleManagement() {
 
   // Chế độ xem trang chính: 'calendar' (Thời khóa biểu & Lịch tuần) hoặc 'dataview' (Danh sách DataView)
   const [pageViewMode, setPageViewMode] = useState('calendar');
-  const [calendarWeekDate, setCalendarWeekDate] = useState(new Date().toISOString().split('T')[0]);
+  const [calendarWeekDate, setCalendarWeekDate] = useState(getTodayLocalYmd());
 
   // Điều hướng tuần cho Lịch hiển thị trên trang chính
   const handleCalendarWeekOffset = (days) => {
     if (days === 0) {
-      setCalendarWeekDate(new Date().toISOString().split('T')[0]);
+      setCalendarWeekDate(getTodayLocalYmd());
       return;
     }
-    const cur = new Date(calendarWeekDate);
+    const [y, m, d] = calendarWeekDate.split('-').map(Number);
+    const cur = new Date(y, m - 1, d);
     cur.setDate(cur.getDate() + days);
-    setCalendarWeekDate(cur.toISOString().split('T')[0]);
+    setCalendarWeekDate(toLocalYmd(cur));
   };
 
   // 7 ngày của tuần đang xem trên giao diện chính
@@ -277,7 +289,51 @@ export default function ScheduleManagement() {
     });
   }, [sessions, currentWeekDays]);
 
-  // Thêm nhanh buổi học tại ô trống của ngày & ca (loại trừ Chủ Nhật)
+  // Học kỳ đang chọn & kiểm tra tuần/ngày có thuộc khung học kỳ không
+  const selectedSemesterObj = React.useMemo(() => {
+    if (!selectedSemesterId || selectedSemesterId === 'all') return null;
+    return semesters.find((s) => String(s.id) === String(selectedSemesterId)) || null;
+  }, [semesters, selectedSemesterId]);
+
+  const activeSemesterObj = React.useMemo(() => findActiveSemester(semesters), [semesters]);
+
+  const isDateOutsideSelectedSemester = (dateStr) => {
+    if (!selectedSemesterObj || !dateStr) return false;
+    const semStart = toLocalYmd(selectedSemesterObj.ngay_bat_dau);
+    const semEnd = toLocalYmd(selectedSemesterObj.ngay_ket_thuc);
+    if (!semStart || !semEnd) return false;
+    return dateStr < semStart || dateStr > semEnd;
+  };
+
+  const isWeekOutsideSelectedSemester = React.useMemo(() => {
+    if (!selectedSemesterObj || currentWeekDays.length < 7) return false;
+    const semStart = toLocalYmd(selectedSemesterObj.ngay_bat_dau);
+    const semEnd = toLocalYmd(selectedSemesterObj.ngay_ket_thuc);
+    if (!semStart || !semEnd) return false;
+    return currentWeekDays[6].dateStr < semStart || currentWeekDays[0].dateStr > semEnd;
+  }, [selectedSemesterObj, currentWeekDays]);
+
+  // Chuyển học kỳ -> tự động đồng bộ tuần hiển thị & form thêm lịch vào đúng khung thời gian của học kỳ đó (kể cả năm cũ hoặc năm sau!)
+  const handleSemesterChange = (newSemesterId) => {
+    setSelectedSemesterId(newSemesterId);
+    setSelectedCourseId('all');
+    if (newSemesterId === 'all') {
+      const today = getTodayLocalYmd();
+      setCalendarWeekDate(today);
+      setWeekBaseDate(today);
+      return;
+    }
+    const targetSem = semesters.find((s) => String(s.id) === String(newSemesterId));
+    if (!targetSem) return;
+    const meta = getSemesterTimeMeta(targetSem);
+    const targetDate = meta.isCurrentByDate ? getTodayLocalYmd() : (meta.start || getTodayLocalYmd());
+    setCalendarWeekDate(targetDate);
+    setWeekBaseDate(targetDate);
+    setCreateForm((prev) => ({ ...prev, ngay_hoc: targetDate }));
+    setBulkForm((prev) => ({ ...prev, ngay_bat_dau: targetDate }));
+  };
+
+  // Thêm nhanh buổi học tại ô trống của ngày & ca (loại trừ Chủ Nhật và ngày ngoài khung học kỳ đang chọn)
   const handleQuickAddSessionAt = (dateStr, shiftObj, dayInfo) => {
     // Không cho phép thêm vào Chủ Nhật
     if (dayInfo?.dayIndex === 8 || dayInfo?.dayName === 'Chủ Nhật') {
@@ -285,7 +341,15 @@ export default function ScheduleManagement() {
       return;
     }
 
-    const defaultCourse = courses[0];
+    if (isDateOutsideSelectedSemester(dateStr)) {
+      setNotice({
+        type: 'warning',
+        message: `Ngày ${formatYmdVi(dateStr)} nằm ngoài khung thời gian của ${selectedSemesterObj.ten_hoc_ky} (${selectedSemesterObj.nam_hoc}: ${formatYmdVi(selectedSemesterObj.ngay_bat_dau)} – ${formatYmdVi(selectedSemesterObj.ngay_ket_thuc)}).`
+      });
+      return;
+    }
+
+    const defaultCourse = filteredCoursesForFilter[0] || courses[0];
     const shiftLabel = (typeof shiftObj === 'object' && shiftObj?.label) ? shiftObj.label : String(shiftObj || 'Ca 1 (07:00 - 09:15)');
     const { start: parsedStart, end: parsedEnd } = extractTimeFromCaHoc(shiftLabel);
     const shiftStart = (typeof shiftObj === 'object' && shiftObj?.start) ? shiftObj.start : parsedStart;
@@ -312,28 +376,48 @@ export default function ScheduleManagement() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [cRes, semRes, fRes, clRes] = await Promise.all([
+      const [cRes, semRes, fRes, clRes, cohortRes] = await Promise.all([
         adminService.getCourses(),
         adminService.getSemesters(),
         adminService.getFaculties(),
-        adminService.getClasses()
+        adminService.getClasses(),
+        adminService.getCohorts().catch(() => ({ success: false, data: [] }))
       ]);
 
       if (cRes.success) setCourses(cRes.data);
-      if (semRes.success) setSemesters(semRes.data);
+
+      let initialSemesterId = selectedSemesterId;
+      if (semRes.success) {
+        setSemesters(semRes.data);
+        if (selectedSemesterId === 'all' && semRes.data.length > 0) {
+          const activeSem = findActiveSemester(semRes.data);
+          if (activeSem) {
+            initialSemesterId = String(activeSem.id);
+            setSelectedSemesterId(initialSemesterId);
+            const meta = getSemesterTimeMeta(activeSem);
+            const targetDate = meta.isCurrentByDate ? getTodayLocalYmd() : (meta.start || getTodayLocalYmd());
+            setCalendarWeekDate(targetDate);
+            setWeekBaseDate(targetDate);
+          }
+        }
+      }
 
       let initialFacultyId = selectedFacultyId;
       if (fRes && fRes.success) {
         setFaculties(fRes.data);
-        // Tùy chọn 1: Mặc định hiển thị Khoa đầu tiên để lịch của từng khoa tách biệt rõ ràng, không bị dồn cục
+        // Mặc định hiển thị Khoa đầu tiên để lịch của từng khoa tách biệt rõ ràng, không bị dồn cục
         if (!searchParams.get('facultyId') && selectedFacultyId === 'all' && fRes.data.length > 0) {
           initialFacultyId = String(fRes.data[0].id);
           setSelectedFacultyId(initialFacultyId);
         }
       }
       if (clRes && clRes.success) setClasses(clRes.data);
+      if (cohortRes && cohortRes.success) setCohorts(cohortRes.data || []);
 
-      await fetchSessions(initialFacultyId !== 'all' ? { facultyId: initialFacultyId } : {});
+      const initParams = {};
+      if (initialFacultyId !== 'all') initParams.facultyId = initialFacultyId;
+      if (initialSemesterId !== 'all') initParams.semesterId = initialSemesterId;
+      await fetchSessions(initParams);
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
     } finally {
@@ -348,6 +432,7 @@ export default function ScheduleManagement() {
       if (!params.date && selectedDate) params.date = selectedDate;
       if (!params.semesterId && selectedSemesterId !== 'all') params.semesterId = selectedSemesterId;
       if (!params.facultyId && selectedFacultyId !== 'all') params.facultyId = selectedFacultyId;
+      if (!params.cohort && selectedCohort !== 'all') params.cohort = selectedCohort;
       if (!params.classId && selectedClassId !== 'all') params.classId = selectedClassId;
 
       const res = await adminService.getAllSessions(params);
@@ -365,19 +450,34 @@ export default function ScheduleManagement() {
 
   useEffect(() => {
     fetchSessions();
-  }, [selectedCourseId, selectedDate, selectedSemesterId, selectedFacultyId, selectedClassId]);
+  }, [selectedCourseId, selectedDate, selectedSemesterId, selectedFacultyId, selectedCohort, selectedClassId]);
 
-  // Lọc danh sách Lớp sinh hoạt hiển thị trong dropdown lọc theo Khoa đang chọn
+  // Lọc danh sách Lớp sinh hoạt hiển thị trong dropdown lọc theo Khoa & Khóa học (K23, K24...)
   const filteredClassesForFilter = React.useMemo(() => {
-    if (selectedFacultyId === 'all') return classes;
-    return classes.filter((c) => String(c.khoa_id) === String(selectedFacultyId));
-  }, [classes, selectedFacultyId]);
-
-  // Lọc danh sách Lớp học phần theo Khoa và Lớp đang chọn
-  const filteredCoursesForFilter = React.useMemo(() => {
-    let result = courses;
+    let result = classes;
     if (selectedFacultyId !== 'all') {
       result = result.filter((c) => String(c.khoa_id) === String(selectedFacultyId));
+    }
+    if (selectedCohort !== 'all') {
+      result = result.filter((c) => String(c.khoa_hoc || '') === String(selectedCohort));
+    }
+    return result;
+  }, [classes, selectedFacultyId, selectedCohort]);
+
+  // Lọc danh sách Lớp học phần theo Học kỳ, Khoa, Khóa và Lớp đang chọn
+  const filteredCoursesForFilter = React.useMemo(() => {
+    let result = courses;
+    if (selectedSemesterId !== 'all') {
+      result = result.filter((c) => String(c.hoc_ky_id) === String(selectedSemesterId));
+    }
+    if (selectedFacultyId !== 'all') {
+      result = result.filter((c) => String(c.khoa_id) === String(selectedFacultyId));
+    }
+    if (selectedCohort !== 'all') {
+      result = result.filter((c) => {
+        const cCohorts = c.enrolled_cohorts ? String(c.enrolled_cohorts).split(',') : [];
+        return cCohorts.includes(String(selectedCohort));
+      });
     }
     if (selectedClassId !== 'all') {
       result = result.filter((c) => {
@@ -386,19 +486,34 @@ export default function ScheduleManagement() {
       });
     }
     return result;
-  }, [courses, selectedFacultyId, selectedClassId]);
+  }, [courses, selectedSemesterId, selectedFacultyId, selectedCohort, selectedClassId]);
 
   // Lọc danh sách Lớp sinh hoạt hiển thị trong Modal theo Khoa đang chọn trong Modal
   const modalFilteredClasses = React.useMemo(() => {
-    if (modalFacultyId === 'all') return classes;
-    return classes.filter((c) => String(c.khoa_id) === String(modalFacultyId));
-  }, [classes, modalFacultyId]);
-
-  // Lọc danh sách Lớp học phần (Môn học) hiển thị trong Modal theo Khoa & Lớp đang chọn trong Modal
-  const modalFilteredCourses = React.useMemo(() => {
-    let result = courses;
+    let result = classes;
     if (modalFacultyId !== 'all') {
       result = result.filter((c) => String(c.khoa_id) === String(modalFacultyId));
+    }
+    if (selectedCohort !== 'all') {
+      result = result.filter((c) => String(c.khoa_hoc || '') === String(selectedCohort));
+    }
+    return result;
+  }, [classes, modalFacultyId, selectedCohort]);
+
+  // Lọc danh sách Lớp học phần (Môn học) hiển thị trong Modal theo Học kỳ, Khoa, Khóa & Lớp đang chọn
+  const modalFilteredCourses = React.useMemo(() => {
+    let result = courses;
+    if (selectedSemesterId !== 'all') {
+      result = result.filter((c) => String(c.hoc_ky_id) === String(selectedSemesterId));
+    }
+    if (modalFacultyId !== 'all') {
+      result = result.filter((c) => String(c.khoa_id) === String(modalFacultyId));
+    }
+    if (selectedCohort !== 'all') {
+      result = result.filter((c) => {
+        const cCohorts = c.enrolled_cohorts ? String(c.enrolled_cohorts).split(',') : [];
+        return cCohorts.includes(String(selectedCohort));
+      });
     }
     if (modalClassId !== 'all') {
       result = result.filter((c) => {
@@ -407,7 +522,7 @@ export default function ScheduleManagement() {
       });
     }
     return result;
-  }, [courses, modalFacultyId, modalClassId]);
+  }, [courses, selectedSemesterId, modalFacultyId, selectedCohort, modalClassId]);
 
   const handleToggleActive = async (sessionId) => {
     try {
@@ -597,7 +712,7 @@ export default function ScheduleManagement() {
         setIsCreateModalOpen(false);
         setCreateForm({
           lop_hoc_phan_id: '',
-          ngay_hoc: new Date().toISOString().split('T')[0],
+          ngay_hoc: getTodayLocalYmd(),
           ca_hoc: 'Ca 1 (07:00 - 09:15)',
           phong_hoc: '',
           ghi_chu: ''
@@ -605,7 +720,7 @@ export default function ScheduleManagement() {
         fetchSessions();
       }
     } catch (err) {
-      setNotice({ type: 'error', message: err.message });
+      setNotice({ type: 'error', message: err.response?.data?.message || err.message });
     }
   };
 
@@ -618,32 +733,33 @@ export default function ScheduleManagement() {
 
     try {
       setLoading(true);
-      const startDate = new Date(bulkForm.ngay_bat_dau);
+      const [sy, sm, sd] = bulkForm.ngay_bat_dau.split('-').map(Number);
+      const startDate = new Date(sy, sm - 1, sd);
       const createdCount = parseInt(bulkForm.so_buoi) || 15;
-      
-      let promises = [];
+
+      const batchSessions = [];
       for (let i = 0; i < createdCount; i++) {
         const sessionDate = new Date(startDate);
         sessionDate.setDate(startDate.getDate() + i * 7); // Cách nhau mỗi 7 ngày
-        const formattedDate = sessionDate.toISOString().split('T')[0];
+        const formattedDate = toLocalYmd(sessionDate);
 
-        promises.push(
-          adminService.createSession({
-            lop_hoc_phan_id: bulkForm.lop_hoc_phan_id,
-            ngay_hoc: formattedDate,
-            ca_hoc: bulkForm.ca_hoc,
-            phong_hoc: bulkForm.phong_hoc,
-            ghi_chu: `Buổi ${i + 1}/${createdCount}`
-          })
-        );
+        batchSessions.push({
+          lop_hoc_phan_id: bulkForm.lop_hoc_phan_id,
+          ngay_hoc: formattedDate,
+          ca_hoc: bulkForm.ca_hoc,
+          phong_hoc: bulkForm.phong_hoc,
+          ghi_chu: `Buổi ${i + 1}/${createdCount}`
+        });
       }
 
-      await Promise.all(promises);
-      setNotice({ type: 'success', message: `Đã tự động tạo thành công ${createdCount} buổi học hàng tuần!` });
-      setIsBulkModalOpen(false);
-      fetchSessions();
+      const res = await adminService.createSession({ sessions: batchSessions });
+      if (res.success) {
+        setNotice({ type: 'success', message: res.message || `Đã tự động tạo thành công ${createdCount} buổi học hàng tuần!` });
+        setIsBulkModalOpen(false);
+        fetchSessions();
+      }
     } catch (err) {
-      setNotice({ type: 'error', message: 'Lỗi tạo lịch tự động: ' + err.message });
+      setNotice({ type: 'error', message: err.response?.data?.message || ('Lỗi tạo lịch tự động: ' + err.message) });
     } finally {
       setLoading(false);
     }
@@ -1233,6 +1349,27 @@ export default function ScheduleManagement() {
                 </select>
               </div>
 
+              {/* Lọc theo Khóa học (K23, K24, ...) */}
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+                <Layers size={13} className="text-slate-400 shrink-0" />
+                <select
+                  value={selectedCohort}
+                  onChange={(e) => {
+                    setSelectedCohort(e.target.value);
+                    setSelectedClassId('all');
+                    setSelectedCourseId('all');
+                  }}
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                >
+                  <option value="all">-- Tất cả các Khóa --</option>
+                  {cohorts.map((co) => (
+                    <option key={co.khoa_hoc} value={co.khoa_hoc}>
+                      Khóa {co.label} ({co.total_classes} lớp)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Lọc theo Lớp sinh hoạt */}
               <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
                 <Users size={13} className="text-slate-400 shrink-0" />
@@ -1244,10 +1381,10 @@ export default function ScheduleManagement() {
                   }}
                   className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
                 >
-                  <option value="all">-- Tất cả các Lớp --</option>
+                  <option value="all">-- Tất cả các Lớp ({filteredClassesForFilter.length}) --</option>
                   {filteredClassesForFilter.map((c) => (
                     <option key={c.id} value={c.id}>
-                      Lớp: {c.ten_lop}
+                      {c.ten_lop} {c.ma_khoa_hoc ? `(${c.ma_khoa_hoc})` : ''}
                     </option>
                   ))}
                 </select>
@@ -1282,13 +1419,13 @@ export default function ScheduleManagement() {
                 <Calendar size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedSemesterId}
-                  onChange={(e) => setSelectedSemesterId(e.target.value)}
+                  onChange={(e) => handleSemesterChange(e.target.value)}
                   className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả Học kỳ --</option>
                   {semesters.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.ten_hoc_ky}
+                      {formatSemesterOptionLabel(s)}
                     </option>
                   ))}
                 </select>
@@ -1339,6 +1476,57 @@ export default function ScheduleManagement() {
                 </span>
               </div>
             </div>
+
+            {/* Banner khung thời gian học kỳ đang xem */}
+            {selectedSemesterObj && (
+              <div
+                className={`px-3.5 py-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                  isWeekOutsideSelectedSemester
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-blue-50/70 border-blue-200/80 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <AlertTriangle
+                    size={15}
+                    className={isWeekOutsideSelectedSemester ? 'text-amber-600 shrink-0' : 'text-[#1B4498] shrink-0'}
+                  />
+                  <span>
+                    <strong>
+                      {selectedSemesterObj.ten_hoc_ky} ({selectedSemesterObj.nam_hoc})
+                    </strong>{' '}
+                    • Khung thời gian: <strong>{formatYmdVi(selectedSemesterObj.ngay_bat_dau)}</strong> –{' '}
+                    <strong>{formatYmdVi(selectedSemesterObj.ngay_ket_thuc)}</strong> (
+                    {getSemesterTimeMeta(selectedSemesterObj).label}).
+                    {isWeekOutsideSelectedSemester
+                      ? ' Tuần đang xem nằm ngoài khung học kỳ này — không thể xếp lịch vào các ngày ngoài khung.'
+                      : sessions.length === 0
+                        ? ' Chưa có buổi học nào được xếp trong học kỳ này (bạn có thể bấm + vào ô trống để lập lịch cho kỳ này hoặc năm học tới).'
+                        : ''}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isWeekOutsideSelectedSemester && selectedSemesterObj.ngay_bat_dau && (
+                    <button
+                      type="button"
+                      onClick={() => setCalendarWeekDate(toLocalYmd(selectedSemesterObj.ngay_bat_dau))}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 font-bold hover:bg-amber-100 cursor-pointer"
+                    >
+                      Tới tuần đầu học kỳ
+                    </button>
+                  )}
+                  {activeSemesterObj && String(activeSemesterObj.id) !== String(selectedSemesterId) && (
+                    <button
+                      type="button"
+                      onClick={() => handleSemesterChange(String(activeSemesterObj.id))}
+                      className="px-2.5 py-1 rounded-lg bg-[#1B4498] text-white font-bold hover:bg-[#15367A] cursor-pointer"
+                    >
+                      Về học kỳ hiện tại
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* THANH TABS CHỌN KHOA NHANH & LỌC THEO LỚP */}
@@ -1448,8 +1636,14 @@ export default function ScheduleManagement() {
                   <div className="p-3 space-y-2.5">
                     {daySessions.length === 0 ? (
                       <div className="flex items-center justify-between text-xs text-slate-400 py-1">
-                        <span>{isSunday ? 'Chủ Nhật — Nghỉ cuối tuần' : 'Chưa có buổi học nào'}</span>
-                        {!isSunday && (
+                        <span>
+                          {isSunday
+                            ? 'Chủ Nhật — Nghỉ cuối tuần'
+                            : isDateOutsideSelectedSemester(d.dateStr)
+                              ? 'Ngày nằm ngoài khung học kỳ đang chọn'
+                              : 'Chưa có buổi học nào'}
+                        </span>
+                        {!isSunday && !isDateOutsideSelectedSemester(d.dateStr) && (
                           <button
                             type="button"
                             onClick={() => handleQuickAddSessionAt(d.dateStr, WEEKLY_GRID_SHIFTS[0], d)}
@@ -1758,6 +1952,13 @@ export default function ScheduleManagement() {
                                     <span className="text-[10px] font-bold text-slate-400">Chủ Nhật</span>
                                     <span className="text-[9px] text-slate-400">Nghỉ cuối tuần</span>
                                   </div>
+                                ) : isDateOutsideSelectedSemester(d.dateStr) ? (
+                                  <div
+                                    title="Ngày này nằm ngoài khung thời gian học kỳ đang chọn"
+                                    className="w-full h-full min-h-[90px] rounded-xl border border-dashed border-slate-200/70 bg-slate-50/70 flex flex-col items-center justify-center p-2 text-center text-slate-300 select-none"
+                                  >
+                                    <span className="text-[10px] font-semibold text-slate-400">Ngoài học kỳ</span>
+                                  </div>
                                 ) : (
                                   <button
                                     type="button"
@@ -1864,18 +2065,39 @@ export default function ScheduleManagement() {
               </select>
             </div>
 
+            {/* Lọc theo Khóa học */}
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+              <Layers size={13} className="text-slate-400" />
+              <select
+                value={selectedCohort}
+                onChange={(e) => {
+                  setSelectedCohort(e.target.value);
+                  setSelectedClassId('all');
+                  setSelectedCourseId('all');
+                }}
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer"
+              >
+                <option value="all">-- Tất cả Khóa --</option>
+                {cohorts.map((co) => (
+                  <option key={co.khoa_hoc} value={co.khoa_hoc}>
+                    {co.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Lọc theo Học kỳ */}
             <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
               <Calendar size={13} className="text-slate-400" />
               <select
                 value={selectedSemesterId}
-                onChange={(e) => setSelectedSemesterId(e.target.value)}
+                onChange={(e) => handleSemesterChange(e.target.value)}
                 className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer"
               >
                 <option value="all">-- Tất cả Học kỳ --</option>
                 {semesters.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.ten_hoc_ky}
+                    {formatSemesterOptionLabel(s)}
                   </option>
                 ))}
               </select>
@@ -2727,19 +2949,31 @@ export default function ScheduleManagement() {
             {/* Nếu không phải click từ ô lưới lịch thì hiện chọn ngày và ca như bình thường */}
             {!createForm.isFromGrid && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Ngày học *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={createForm.ngay_hoc}
-                      onChange={(e) => setCreateForm({ ...createForm, ngay_hoc: e.target.value })}
-                      className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    />
-                  </div>
+                {(() => {
+                  const chosenCourse = courses.find((c) => String(c.id) === String(createForm.lop_hoc_phan_id));
+                  const semMin = chosenCourse?.hoc_ky_ngay_bat_dau || undefined;
+                  const semMax = chosenCourse?.hoc_ky_ngay_ket_thuc || undefined;
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Ngày học *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          min={semMin}
+                          max={semMax}
+                          value={createForm.ngay_hoc}
+                          onChange={(e) => setCreateForm({ ...createForm, ngay_hoc: e.target.value })}
+                          className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        />
+                        {semMin && semMax && (
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Khung {chosenCourse.ten_hoc_ky}: {formatYmdVi(semMin)} – {formatYmdVi(semMax)}
+                          </p>
+                        )}
+                      </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -2772,6 +3006,8 @@ export default function ScheduleManagement() {
                     </select>
                   </div>
                 </div>
+                  );
+                })()}
 
                 {/* Ô điều chỉnh Giờ Bắt Đầu - Giờ Kết Thúc linh hoạt */}
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
@@ -2958,35 +3194,49 @@ export default function ScheduleManagement() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Ngày bắt đầu buổi đầu tiên *
-              </label>
-              <input
-                type="date"
-                required
-                value={bulkForm.ngay_bat_dau}
-                onChange={(e) => setBulkForm({ ...bulkForm, ngay_bat_dau: e.target.value })}
-                className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              />
-            </div>
+          {(() => {
+            const chosenBulkCourse = courses.find((c) => String(c.id) === String(bulkForm.lop_hoc_phan_id));
+            const semMin = chosenBulkCourse?.hoc_ky_ngay_bat_dau || undefined;
+            const semMax = chosenBulkCourse?.hoc_ky_ngay_ket_thuc || undefined;
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Ngày bắt đầu buổi đầu tiên *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={semMin}
+                    max={semMax}
+                    value={bulkForm.ngay_bat_dau}
+                    onChange={(e) => setBulkForm({ ...bulkForm, ngay_bat_dau: e.target.value })}
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  {semMin && semMax && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Khung {chosenBulkCourse.ten_hoc_ky}: {formatYmdVi(semMin)} – {formatYmdVi(semMax)}
+                    </p>
+                  )}
+                </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tổng số buổi cần tạo *
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="30"
-                required
-                value={bulkForm.so_buoi}
-                onChange={(e) => setBulkForm({ ...bulkForm, so_buoi: parseInt(e.target.value) || 15 })}
-                className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              />
-            </div>
-          </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Tổng số buổi cần tạo *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    required
+                    value={bulkForm.so_buoi}
+                    onChange={(e) => setBulkForm({ ...bulkForm, so_buoi: parseInt(e.target.value) || 15 })}
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { teacherService } from '../../services/teacherService';
+import Notification from '../../components/common/Notification';
+import toast from '../../utils/notify';
+import { roundScore1, formatScore } from '../../utils/formatScore';
 import * as XLSX from 'xlsx';
 import {
   Award,
@@ -107,9 +110,11 @@ export default function TeacherGradeManagement() {
             dang_ky_hoc_phan_id: sv.dang_ky_hoc_phan_id || sv.id,
             ma_sinh_vien: sv.ma_sinh_vien || sv.ma_sv,
             ten_lop_chuyen_nganh: sv.ten_lop_chuyen_nganh || sv.ten_lop || '',
-            diem_chuyen_can: sv.diem_chuyen_can !== null && sv.diem_chuyen_can !== undefined ? sv.diem_chuyen_can : '',
-            diem_giua_ky: sv.diem_giua_ky !== null && sv.diem_giua_ky !== undefined ? sv.diem_giua_ky : '',
-            diem_cuoi_ky: sv.diem_cuoi_ky !== null && sv.diem_cuoi_ky !== undefined ? sv.diem_cuoi_ky : '',
+            diem_chuyen_can: roundScore1(sv.diem_chuyen_can) ?? '',
+            diem_giua_ky: roundScore1(sv.diem_giua_ky) ?? '',
+            diem_cuoi_ky: roundScore1(sv.diem_cuoi_ky) ?? '',
+            diem_tong_ket_he10: roundScore1(sv.diem_tong_ket_he10),
+            diem_tong_ket_he4: roundScore1(sv.diem_tong_ket_he4),
             dieu_kien_du_thi: sv.dieu_kien_du_thi || 'DuDieuKien',
             ghi_chu_diem: sv.ghi_chu_diem || sv.ghi_chu || ''
           }))
@@ -304,12 +309,12 @@ export default function TeacherGradeManagement() {
   // Áp dụng gán cùng mức điểm (Batch Fill) và Lưu CSDL
   const handleApplyBatchScore = async () => {
     if (batchScoreValue === '') {
-      alert('Vui lòng nhập số điểm hợp lệ từ 0 đến 10.');
+      toast.warning('Vui lòng nhập số điểm hợp lệ từ 0 đến 10.');
       return;
     }
     const num = parseFloat(batchScoreValue);
     if (isNaN(num) || num < 0 || num > 10) {
-      alert('Điểm số phải nằm trong khoảng từ 0.0 đến 10.0');
+      toast.warning('Điểm số phải nằm trong khoảng từ 0.0 đến 10.0');
       return;
     }
 
@@ -351,7 +356,7 @@ export default function TeacherGradeManagement() {
   // Áp dụng dán điểm từ Excel / Clipboard và Lưu CSDL
   const handleApplyPasteScores = async () => {
     if (!pasteRawText.trim()) {
-      alert('Vui lòng dán dữ liệu điểm vào khung trước khi áp dụng.');
+      toast.warning('Vui lòng dán dữ liệu điểm vào khung trước khi áp dụng.');
       return;
     }
     const lines = pasteRawText
@@ -360,7 +365,7 @@ export default function TeacherGradeManagement() {
       .filter((l) => l !== '');
 
     if (lines.length === 0) {
-      alert('Không tìm thấy dữ liệu điểm hợp lệ.');
+      toast.warning('Không tìm thấy dữ liệu điểm hợp lệ.');
       return;
     }
 
@@ -761,23 +766,13 @@ export default function TeacherGradeManagement() {
         </div>
       </div>
 
-      {/* Thông báo Alert */}
+      {/* Thông báo White Pill góc trên phải */}
       {message && (
-        <div
-          className={`p-4 rounded-xl text-sm flex items-center justify-between gap-3 transition-all ${
-            message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {message.type === 'success' ? <CheckCircle2 size={18} className="shrink-0" /> : <AlertTriangle size={18} className="shrink-0" />}
-            <span>{message.text}</span>
-          </div>
-          <button onClick={() => setMessage(null)} className="p-1 hover:opacity-70 shrink-0">
-            <X size={16} />
-          </button>
-        </div>
+        <Notification
+          type={message.type}
+          message={message.text}
+          onClose={() => setMessage(null)}
+        />
       )}
 
       {/* Thông báo nếu Khoa trả về yêu cầu sửa */}
@@ -1302,13 +1297,13 @@ export default function TeacherGradeManagement() {
                       <div>
                         <span className="text-[10px] text-slate-400 block">Hệ 10</span>
                         <span className="font-black text-slate-900">
-                          {sv.diem_tong_ket_he10 !== null && sv.diem_tong_ket_he10 !== undefined ? sv.diem_tong_ket_he10 : '-'}
+                          {formatScore(sv.diem_tong_ket_he10)}
                         </span>
                       </div>
                       <div>
                         <span className="text-[10px] text-slate-400 block">Hệ 4</span>
                         <span className="font-bold text-[#1B4498]">
-                          {sv.diem_tong_ket_he4 !== null && sv.diem_tong_ket_he4 !== undefined ? sv.diem_tong_ket_he4 : '-'}
+                          {formatScore(sv.diem_tong_ket_he4)}
                         </span>
                       </div>
                       <div>
@@ -1534,12 +1529,12 @@ export default function TeacherGradeManagement() {
 
                         {/* Tổng Kết Hệ 10 */}
                         <td className="py-2.5 px-3 text-center font-bold text-slate-900">
-                          {sv.diem_tong_ket_he10 !== null && sv.diem_tong_ket_he10 !== undefined ? sv.diem_tong_ket_he10 : '-'}
+                          {formatScore(sv.diem_tong_ket_he10)}
                         </td>
 
                         {/* Tổng Kết Hệ 4 */}
                         <td className="py-2.5 px-3 text-center font-bold text-[#1B4498]">
-                          {sv.diem_tong_ket_he4 !== null && sv.diem_tong_ket_he4 !== undefined ? sv.diem_tong_ket_he4 : '-'}
+                          {formatScore(sv.diem_tong_ket_he4)}
                         </td>
 
                         {/* Điểm Chữ */}

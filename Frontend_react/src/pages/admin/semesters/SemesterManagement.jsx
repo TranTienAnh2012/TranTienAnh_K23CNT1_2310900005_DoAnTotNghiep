@@ -13,8 +13,11 @@ import {
   CalendarCheck,
   Eye,
   Edit2,
-  Trash2
+  Trash2,
+  AlertTriangle,
+  Star
 } from 'lucide-react';
+import { formatYmdVi, getSemesterTimeMeta } from '../../../utils/semesterUtils';
 
 export default function SemesterManagement() {
   const [semesters, setSemesters] = useState([]);
@@ -28,8 +31,16 @@ export default function SemesterManagement() {
     nam_hoc: '',
     ngay_bat_dau: '',
     ngay_ket_thuc: '',
-    is_active: true
+    is_active: false
   });
+
+  // Modal khởi tạo nhanh cả năm học tương lai (HK1 + HK2 + tùy chọn HK Hè)
+  const [isYearModalOpen, setIsYearModalOpen] = useState(false);
+  const [yearForm, setYearForm] = useState({
+    start_year: new Date().getFullYear() + 1,
+    include_summer: false
+  });
+  const [generatingYear, setGeneratingYear] = useState(false);
 
   // 3 Popups: Details, Edit, Delete
   const [detailSemester, setDetailSemester] = useState(null);
@@ -54,6 +65,10 @@ export default function SemesterManagement() {
 
   const handleCreateSemester = async (e) => {
     e.preventDefault();
+    if (form.ngay_bat_dau && form.ngay_ket_thuc && form.ngay_bat_dau >= form.ngay_ket_thuc) {
+      setNotice({ type: 'error', message: 'Ngày bắt đầu phải nhỏ hơn Ngày kết thúc.' });
+      return;
+    }
     try {
       const res = await adminService.createSemester(form);
       if (res.success) {
@@ -64,13 +79,108 @@ export default function SemesterManagement() {
           nam_hoc: '',
           ngay_bat_dau: '',
           ngay_ket_thuc: '',
-          is_active: true
+          is_active: false
         });
         loadSemesters();
       }
     } catch (err) {
-      setNotice({ type: 'error', message: err.message });
+      setNotice({ type: 'error', message: err.response?.data?.message || err.message });
     }
+  };
+
+  const handleSetActive = async (row) => {
+    try {
+      const res = await adminService.setActiveSemester(row.id);
+      if (res.success) {
+        setNotice({ type: 'success', message: res.message });
+        loadSemesters();
+      }
+    } catch (err) {
+      setNotice({ type: 'error', message: err.response?.data?.message || err.message });
+    }
+  };
+
+  const handleGenerateAcademicYear = async (e) => {
+    e.preventDefault();
+    try {
+      setGeneratingYear(true);
+      const res = await adminService.generateAcademicYearSemesters(yearForm);
+      if (res.success) {
+        setNotice({ type: 'success', message: res.message });
+        setIsYearModalOpen(false);
+        loadSemesters();
+      }
+    } catch (err) {
+      setNotice({ type: 'error', message: err.response?.data?.message || err.message });
+    } finally {
+      setGeneratingYear(false);
+    }
+  };
+
+  const renderStatusBadges = (row) => {
+    const timeMeta = getSemesterTimeMeta(row);
+    const timeBadgeStyle =
+      timeMeta.status === 'ongoing'
+        ? { background: '#eff6ff', color: '#1B4498' }
+        : timeMeta.status === 'upcoming'
+          ? { background: '#fffbeb', color: '#b45309' }
+          : { background: '#f1f5f9', color: '#64748b' };
+
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+        {row.is_active && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '0.73rem',
+              fontWeight: 700,
+              padding: '3px 8px',
+              borderRadius: '9999px',
+              background: '#ecfdf5',
+              color: '#059669'
+            }}
+          >
+            <CheckCircle2 size={12} />
+            Hiện hành
+          </span>
+        )}
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '0.73rem',
+            fontWeight: 600,
+            padding: '3px 8px',
+            borderRadius: '9999px',
+            ...timeBadgeStyle
+          }}
+        >
+          {timeMeta.label}
+        </span>
+        {Number(row.out_of_range_sessions || 0) > 0 && (
+          <span
+            title={`Có ${row.out_of_range_sessions} buổi học nằm ngoài khung thời gian học kỳ này`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              padding: '3px 8px',
+              borderRadius: '9999px',
+              background: '#fef2f2',
+              color: '#dc2626'
+            }}
+          >
+            <AlertTriangle size={11} />
+            {row.out_of_range_sessions} buổi lệch kỳ
+          </span>
+        )}
+      </div>
+    );
   };
 
   const columns = [
@@ -85,7 +195,7 @@ export default function SemesterManagement() {
               height: '30px',
               borderRadius: '6px',
               background: '#eff6ff',
-              color: '#2563eb',
+              color: '#1B4498',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
@@ -93,7 +203,12 @@ export default function SemesterManagement() {
           >
             <Calendar size={16} />
           </div>
-          <span style={{ fontWeight: 600, color: '#1e293b' }}>{row.ten_hoc_ky}</span>
+          <div>
+            <div style={{ fontWeight: 600, color: '#1e293b' }}>{row.ten_hoc_ky}</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+              {row.total_courses ?? 0} LHP • {row.total_sessions ?? 0} buổi học
+            </div>
+          </div>
         </div>
       )
     },
@@ -107,38 +222,41 @@ export default function SemesterManagement() {
     {
       header: 'Thời gian diễn ra',
       render: (row) => (
-        <span style={{ fontSize: '0.85rem', color: '#475569' }}>
-          {new Date(row.ngay_bat_dau).toLocaleDateString('vi-VN')} &rarr;{' '}
-          {new Date(row.ngay_ket_thuc).toLocaleDateString('vi-VN')}
+        <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>
+          {formatYmdVi(row.ngay_bat_dau)} &rarr; {formatYmdVi(row.ngay_ket_thuc)}
         </span>
       )
     },
     {
       header: 'Trạng thái',
       accessor: 'is_active',
-      render: (row) => (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            padding: '3px 8px',
-            borderRadius: '9999px',
-            background: row.is_active ? '#ecfdf5' : '#f1f5f9',
-            color: row.is_active ? '#059669' : '#64748b'
-          }}
-        >
-          {row.is_active && <CheckCircle2 size={12} />}
-          {row.is_active ? 'Học kỳ hiện hành' : 'Đã kết thúc'}
-        </span>
-      )
+      render: (row) => renderStatusBadges(row)
     },
     {
       header: 'Thao tác',
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {!row.is_active && (
+            <button
+              onClick={() => handleSetActive(row)}
+              title="Đặt làm Học kỳ hiện hành"
+              style={{
+                border: 'none',
+                background: '#ecfdf5',
+                color: '#059669',
+                padding: '6px 8px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '0.75rem',
+                fontWeight: 600
+              }}
+            >
+              <Star size={13} /> Chọn hiện hành
+            </button>
+          )}
           <button
             onClick={() => setDetailSemester(row)}
             title="Xem chi tiết"
@@ -205,24 +323,20 @@ export default function SemesterManagement() {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
         <div style={{ fontSize: '0.85rem', color: '#475569' }}>
-          {new Date(item.ngay_bat_dau).toLocaleDateString('vi-VN')} &rarr;{' '}
-          {new Date(item.ngay_ket_thuc).toLocaleDateString('vi-VN')}
+          {formatYmdVi(item.ngay_bat_dau)} &rarr; {formatYmdVi(item.ngay_ket_thuc)}
         </div>
 
-        <span
-          style={{
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            background: item.is_active ? '#ecfdf5' : '#f1f5f9',
-            color: item.is_active ? '#059669' : '#64748b'
-          }}
-        >
-          {item.is_active ? 'Học kỳ hiện hành' : 'Đã kết thúc'}
-        </span>
+        {renderStatusBadges(item)}
 
         <div style={{ display: 'flex', gap: '6px' }}>
+          {!item.is_active && (
+            <button
+              onClick={() => handleSetActive(item)}
+              style={{ border: 'none', background: '#ecfdf5', color: '#059669', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 600 }}
+            >
+              <Star size={13} /> Hiện hành
+            </button>
+          )}
           <button
             onClick={() => setDetailSemester(item)}
             style={{ border: 'none', background: '#f1f5f9', color: '#334155', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem' }}
@@ -276,18 +390,7 @@ export default function SemesterManagement() {
             <CalendarCheck size={22} />
           </div>
 
-          <span
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: '9999px',
-              background: item.is_active ? '#ecfdf5' : '#f1f5f9',
-              color: item.is_active ? '#059669' : '#64748b'
-            }}
-          >
-            {item.is_active ? 'Hiện hành' : 'Đã kết thúc'}
-          </span>
+          {renderStatusBadges(item)}
         </div>
 
         <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
@@ -298,8 +401,10 @@ export default function SemesterManagement() {
         </div>
 
         <div style={{ fontSize: '0.82rem', color: '#475569' }}>
-          {new Date(item.ngay_bat_dau).toLocaleDateString('vi-VN')} &rarr;{' '}
-          {new Date(item.ngay_ket_thuc).toLocaleDateString('vi-VN')}
+          {formatYmdVi(item.ngay_bat_dau)} &rarr; {formatYmdVi(item.ngay_ket_thuc)}
+        </div>
+        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '6px' }}>
+          {item.total_courses ?? 0} LHP • {item.total_sessions ?? 0} buổi học
         </div>
       </div>
 
@@ -356,12 +461,20 @@ export default function SemesterManagement() {
         searchKeys={['ten_hoc_ky', 'nam_hoc']}
         searchPlaceholder="Tìm kiếm học kỳ theo tên, năm học..."
         actions={
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
-          >
-            <Plus size={16} /> <span>Thêm Học kỳ mới</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setIsYearModalOpen(true)}
+              className="inline-flex items-center gap-1.5 py-2 px-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1B4498] text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer"
+            >
+              <CalendarCheck size={15} /> <span>Khởi tạo Năm học mới</span>
+            </button>
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
+            >
+              <Plus size={16} /> <span>Thêm Học kỳ mới</span>
+            </button>
+          </div>
         }
       />
 
@@ -428,6 +541,21 @@ export default function SemesterManagement() {
             </div>
           </div>
 
+          <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+            <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498] cursor-pointer"
+              />
+              <span>Đặt làm Học kỳ hiện hành duy nhất của hệ thống</span>
+            </label>
+            <p className="text-[11px] text-slate-500 mt-1 ml-6">
+              Nếu bỏ chọn, học kỳ sẽ được lưu ở trạng thái kế hoạch/lưu trữ và không làm thay đổi học kỳ hiện hành đang áp dụng.
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
@@ -441,6 +569,72 @@ export default function SemesterManagement() {
               className="px-5 py-2 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-lg shadow-sm transition-all cursor-pointer"
             >
               Tạo Học kỳ
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Khởi tạo nhanh Năm học mới cho các năm sau */}
+      <Modal
+        isOpen={isYearModalOpen}
+        onClose={() => setIsYearModalOpen(false)}
+        title="Khởi tạo nhanh Năm học mới (HK1 + HK2)"
+      >
+        <form onSubmit={handleGenerateAcademicYear} className="space-y-4">
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Tạo nhanh khung học kỳ chuẩn cho các năm học tiếp theo (phục vụ xếp lịch đa khóa K23, K24, K25, K26...) mà không làm ảnh hưởng đến học kỳ hiện hành.
+          </p>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Chọn Năm học cần khởi tạo <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={yearForm.start_year}
+              onChange={(e) => setYearForm({ ...yearForm, start_year: Number(e.target.value) })}
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] font-semibold text-slate-800"
+            >
+              {[2026, 2027, 2028, 2029, 2030, 2031].map((yr) => (
+                <option key={yr} value={yr}>
+                  Năm học {yr}-{yr + 1}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+            <div className="font-bold text-slate-800">Khung thời gian sẽ được tạo tự động:</div>
+            <div>• <strong>Học kỳ 1 ({yearForm.start_year}-{yearForm.start_year + 1})</strong>: 01/09/{yearForm.start_year} → 15/01/{yearForm.start_year + 1}</div>
+            <div>• <strong>Học kỳ 2 ({yearForm.start_year}-{yearForm.start_year + 1})</strong>: 01/02/{yearForm.start_year + 1} → 30/06/{yearForm.start_year + 1}</div>
+            {yearForm.include_summer && (
+              <div>• <strong>Học kỳ Hè ({yearForm.start_year}-{yearForm.start_year + 1})</strong>: 05/07/{yearForm.start_year + 1} → 20/08/{yearForm.start_year + 1}</div>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={yearForm.include_summer}
+              onChange={(e) => setYearForm({ ...yearForm, include_summer: e.target.checked })}
+              className="w-4 h-4 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498] cursor-pointer"
+            />
+            <span>Tạo kèm Học kỳ Hè (05/07 – 20/08)</span>
+          </label>
+
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsYearModalOpen(false)}
+              className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={generatingYear}
+              className="px-5 py-2 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              {generatingYear ? 'Đang tạo...' : `Khởi tạo năm học ${yearForm.start_year}-${yearForm.start_year + 1}`}
             </button>
           </div>
         </form>

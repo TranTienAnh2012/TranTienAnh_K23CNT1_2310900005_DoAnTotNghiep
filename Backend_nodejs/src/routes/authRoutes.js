@@ -16,6 +16,8 @@ router.post('/forgot-password/reset-password', authController.forgotPasswordRese
 
 // Protected endpoints (Yêu cầu đăng nhập)
 router.get('/me', authMiddleware, authController.getProfile);
+router.put('/profile', authMiddleware, authController.updateMyProfile);
+router.post('/test-face-verify', authMiddleware, upload.single('frame'), authController.testFaceVerify);
 router.post('/change-password', authMiddleware, authController.changePassword);
 
 // Đổi mật khẩu có xác thực OTP qua email cá nhân (Protected)

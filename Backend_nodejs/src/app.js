@@ -3,6 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const config = require('./config/env');
 const { testConnection } = require('./config/db');
+const { connectMongo, getMongoStatus } = require('./config/mongo');
 const { ensureMarketingTables } = require('./services/marketingSetupService');
 const { ensureRagTables } = require('./services/ragSetupService');
 const { startScheduleLifecycleDaemon } = require('./services/scheduleLifecycleService');
@@ -31,6 +32,10 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
     system: 'SmartEdu Academic & Face AI Management System',
+    databases: {
+      mysql: { db_name: config.DB_NAME, port: config.DB_PORT },
+      mongodb: getMongoStatus()
+    },
     timestamp: new Date().toISOString()
   });
 });
@@ -39,6 +44,10 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'healthy',
     system: 'SmartEdu Academic & Face AI Management System',
+    databases: {
+      mysql: { db_name: config.DB_NAME, port: config.DB_PORT },
+      mongodb: getMongoStatus()
+    },
     timestamp: new Date().toISOString()
   });
 });
@@ -59,6 +68,7 @@ if (process.env.NODE_ENV !== 'test') {
     console.log(`🖼️ Uploads URL: http://localhost:${PORT}/uploads`);
     console.log(`====================================================`);
     await testConnection();
+    await connectMongo().catch((err) => console.warn('[MongoDB Init Warning]:', err.message));
     await ensureMarketingTables().catch((err) => console.warn('[Marketing Init Warning]:', err.message));
     await ensureRagTables().catch((err) => console.warn('[RAG Init Warning]:', err.message));
     startScheduleLifecycleDaemon(5 * 60 * 1000);

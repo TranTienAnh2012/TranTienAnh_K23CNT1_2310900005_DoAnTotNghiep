@@ -16,11 +16,24 @@ export const facultyService = {
   updateCourseInCurriculum: (curriculumId, courseId, data) => api.put(`/faculty/curriculums/${curriculumId}/courses/${courseId}`, data),
   bulkAddCoursesToCurriculum: (curriculumId, data) => api.post(`/faculty/curriculums/${curriculumId}/courses/bulk`, data),
   removeCourseFromCurriculum: (curriculumId, courseId) => api.delete(`/faculty/curriculums/${curriculumId}/courses/${courseId}`),
+  downloadCurriculumTemplate: () =>
+    api.get('/faculty/curriculums/import-template', { responseType: 'blob' }),
+  parseCurriculumFile: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/faculty/curriculums/parse-file', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000
+    });
+  },
+  commitCurriculumImport: (payload) => api.post('/faculty/curriculums/import-commit', payload, { timeout: 60000 }),
   getAllSubjects: () => api.get('/admin/subjects'),
 
   // 4. Cảnh báo học vụ
   getAcademicWarnings: () => api.get('/faculty/academic-warnings'),
   createAcademicWarning: (data) => api.post('/faculty/academic-warnings', data),
+  updateAcademicWarning: (id, data) => api.put(`/faculty/academic-warnings/${id}`, data),
+  deleteAcademicWarning: (id) => api.delete(`/faculty/academic-warnings/${id}`),
 
   // 5. Điểm rèn luyện
   getConductScores: (params) => api.get('/faculty/conduct-scores', { params }),
@@ -37,5 +50,9 @@ export const facultyService = {
   getFacultyGradeCourses: (params) => api.get('/faculty/grades/courses', { params }),
   getCourseGradeDetails: (courseId) => api.get(`/faculty/grades/courses/${courseId}`),
   approveCourseGrades: (courseId, data) => api.post(`/faculty/grades/courses/${courseId}/approve`, data),
-  rejectCourseGrades: (courseId, data) => api.post(`/faculty/grades/courses/${courseId}/reject`, data)
+  rejectCourseGrades: (courseId, data) => api.post(`/faculty/grades/courses/${courseId}/reject`, data),
+
+  // 9. Tư vấn tuyển sinh (Leads) thuộc Khoa
+  getLeads: (params) => api.get('/faculty/leads', { params }),
+  updateLead: (id, data) => api.put(`/faculty/leads/${id}`, data)
 };

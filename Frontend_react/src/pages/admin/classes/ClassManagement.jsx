@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../../services/adminService';
+import { COHORT_PRESETS, parseCohortMeta } from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
@@ -7,6 +8,7 @@ import ClassDetailModal from './ClassDetailModal';
 import ClassEditModal from './ClassEditModal';
 import ClassDeleteModal from './ClassDeleteModal';
 import ClassStudentsModal from './ClassStudentsModal';
+import ClassCurriculumPlanModal from './ClassCurriculumPlanModal';
 import {
   Users,
   Plus,
@@ -17,15 +19,18 @@ import {
   Edit2,
   Trash2,
   UserCheck,
-  GraduationCap
+  GraduationCap,
+  BookOpenCheck
 } from 'lucide-react';
 
 export default function ClassManagement() {
   const [classes, setClasses] = useState([]);
   const [faculties, setFaculties] = useState([]);
+  const [cohorts, setCohorts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
   const [selectedFaculty, setSelectedFaculty] = useState('all');
+  const [selectedCohort, setSelectedCohort] = useState('all');
 
   // Modal thêm lớp
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -33,27 +38,41 @@ export default function ClassManagement() {
     ma_lop: '',
     ten_lop: '',
     khoa_hoc: '',
+    khoa_hoc_id: '',
     khoa_id: ''
   });
 
-  // 4 Popups: Details, Edit, Delete, Students List
+  // 5 Popups: Details, Edit, Delete, Students List, Curriculum Plan
   const [detailClass, setDetailClass] = useState(null);
   const [editClass, setEditClass] = useState(null);
   const [deleteClass, setDeleteClass] = useState(null);
   const [studentsClass, setStudentsClass] = useState(null);
+  const [planClass, setPlanClass] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [cRes, fRes] = await Promise.all([
+      const [cRes, fRes, khRes] = await Promise.all([
         adminService.getClasses(),
-        adminService.getFaculties()
+        adminService.getFaculties(),
+        adminService.getCohorts().catch(() => ({ success: false, data: [] }))
       ]);
       if (cRes.success) setClasses(cRes.data);
       if (fRes.success) {
         setFaculties(fRes.data);
         if (fRes.data.length > 0 && !form.khoa_id) {
           setForm((prev) => ({ ...prev, khoa_id: fRes.data[0].id }));
+        }
+      }
+      if (khRes?.success) {
+        setCohorts(khRes.data || []);
+        if (khRes.data?.length > 0 && !form.khoa_hoc_id) {
+          const defaultCohort = khRes.data.find((co) => co.trang_thai === 'DangDaoTao') || khRes.data[0];
+          setForm((prev) => ({
+            ...prev,
+            khoa_hoc_id: defaultCohort.id,
+            khoa_hoc: defaultCohort.nien_khoa
+          }));
         }
       }
     } catch (err) {
@@ -74,22 +93,47 @@ export default function ClassManagement() {
       if (res.success) {
         setNotice({ type: 'success', message: res.message });
         setIsCreateModalOpen(false);
+        const defaultCohort = cohorts.find((co) => co.trang_thai === 'DangDaoTao') || cohorts[0];
         setForm({
           ma_lop: '',
           ten_lop: '',
-          khoa_hoc: '',
+          khoa_hoc: defaultCohort?.nien_khoa || '',
+          khoa_hoc_id: defaultCohort?.id || '',
           khoa_id: faculties[0]?.id || ''
         });
         loadData();
       }
     } catch (err) {
-      setNotice({ type: 'error', message: err.message });
+      setNotice({ type: 'error', message: err.response?.data?.message || err.message });
     }
   };
 
-  const displayClasses = selectedFaculty === 'all'
-    ? classes
-    : classes.filter((c) => String(c.khoa_id) === String(selectedFaculty));
+  const availableCohorts = React.useMemo(() => {
+    const map = new Map();
+    cohorts.forEach((co) => {
+      map.set(co.nien_khoa, {
+        value: co.nien_khoa,
+        label: co.label,
+        count: classes.filter((c) => String(c.khoa_hoc || '') === String(co.nien_khoa)).length
+      });
+    });
+    classes.forEach((c) => {
+      if (!c.khoa_hoc || map.has(c.khoa_hoc)) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      map.set(c.khoa_hoc, {
+        value: c.khoa_hoc,
+        label: meta.label,
+        count: classes.filter((cl) => String(cl.khoa_hoc || '') === String(c.khoa_hoc)).length
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [cohorts, classes]);
+
+  const displayClasses = classes.filter((c) => {
+    if (selectedFaculty !== 'all' && String(c.khoa_id) !== String(selectedFaculty)) return false;
+    if (selectedCohort !== 'all' && String(c.khoa_hoc || '') !== String(selectedCohort)) return false;
+    return true;
+  });
 
   const columns = [
     {
@@ -125,9 +169,14 @@ export default function ClassManagement() {
     {
       header: 'Khóa học',
       accessor: 'khoa_hoc',
-      render: (row) => (
-        <span className="text-slate-500 text-xs font-medium">{row.khoa_hoc}</span>
-      )
+      render: (row) => {
+        const meta = parseCohortMeta(row.khoa_hoc);
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-[#1B4498] border border-blue-200 text-xs font-bold">
+            {meta.label}
+          </span>
+        );
+      }
     },
     {
       header: 'Sĩ số',
@@ -148,9 +197,48 @@ export default function ClassManagement() {
       )
     },
     {
+      header: 'Khung CTĐT & Tiến độ',
+      accessor: 'ma_ctdt',
+      render: (row) => {
+        if (!row.ma_ctdt) {
+          return <span className="text-[11px] text-slate-400 italic">Chưa khớp CTĐT</span>;
+        }
+        return (
+          <button
+            type="button"
+            onClick={() => setPlanClass(row)}
+            title="Xem kế hoạch đào tạo theo kỳ & mở LHP cho lớp này"
+            className="text-left group cursor-pointer"
+          >
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[11px] font-bold text-[#1B4498] group-hover:underline">
+                {row.ma_ctdt}
+              </span>
+              <span className="text-[10px] font-bold text-slate-500">
+                ({row.opened_ctdt_courses || 0}/{row.total_ctdt_courses || 0} môn)
+              </span>
+            </div>
+            <div className="w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+              <div
+                className="h-full bg-[#1B4498] rounded-full transition-all"
+                style={{ width: `${row.plan_progress_percent || 0}%` }}
+              />
+            </div>
+          </button>
+        );
+      }
+    },
+    {
       header: 'Thao tác',
       render: (row) => (
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setPlanClass(row)}
+            title="Kế hoạch Khung CTĐT & Mở LHP theo kỳ"
+            className="p-1.5 rounded-lg bg-indigo-50 text-[#1B4498] hover:bg-indigo-100 transition-colors cursor-pointer"
+          >
+            <BookOpenCheck size={14} />
+          </button>
           <button
             onClick={() => setStudentsClass(row)}
             title="Danh sách sinh viên"
@@ -362,21 +450,36 @@ export default function ClassManagement() {
           </button>
         }
         filters={
-          <select
-            value={selectedFaculty}
-            onChange={(e) => setSelectedFaculty(e.target.value)}
-            className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[200px]"
-          >
-            <option value="all">Tất cả các khoa ({classes.length} lớp)</option>
-            {faculties.map((f) => {
-              const count = classes.filter((c) => String(c.khoa_id) === String(f.id)).length;
-              return (
-                <option key={f.id} value={f.id}>
-                  {f.ten_khoa} ({count} lớp)
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select
+              value={selectedFaculty}
+              onChange={(e) => setSelectedFaculty(e.target.value)}
+              className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[200px]"
+            >
+              <option value="all">Tất cả các khoa ({classes.length} lớp)</option>
+              {faculties.map((f) => {
+                const count = classes.filter((c) => String(c.khoa_id) === String(f.id)).length;
+                return (
+                  <option key={f.id} value={f.id}>
+                    {f.ten_khoa} ({count} lớp)
+                  </option>
+                );
+              })}
+            </select>
+
+            <select
+              value={selectedCohort}
+              onChange={(e) => setSelectedCohort(e.target.value)}
+              className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[180px]"
+            >
+              <option value="all">Tất cả các khóa ({availableCohorts.length})</option>
+              {availableCohorts.map((co) => (
+                <option key={co.value} value={co.value}>
+                  {co.label} ({co.count} lớp)
                 </option>
-              );
-            })}
-          </select>
+              ))}
+            </select>
+          </div>
         }
       />
 
@@ -418,16 +521,39 @@ export default function ClassManagement() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                Khóa Học <span className="text-rose-500">*</span>
+                Khóa Đào Tạo <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                required
-                placeholder="VD: 2023-2027 hoặc K23"
-                value={form.khoa_hoc}
-                onChange={(e) => setForm({ ...form, khoa_hoc: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
-              />
+              {cohorts.length > 0 ? (
+                <select
+                  required
+                  value={form.khoa_hoc_id}
+                  onChange={(e) => {
+                    const chosen = cohorts.find((co) => String(co.id) === String(e.target.value));
+                    setForm({
+                      ...form,
+                      khoa_hoc_id: e.target.value,
+                      khoa_hoc: chosen?.nien_khoa || ''
+                    });
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium cursor-pointer"
+                >
+                  <option value="">-- Chọn Khóa đào tạo --</option>
+                  {cohorts.map((co) => (
+                    <option key={co.id} value={co.id}>
+                      {co.label} — {co.ten_khoa_hoc}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  required
+                  placeholder="VD: 2024-2028 hoặc K24"
+                  value={form.khoa_hoc}
+                  onChange={(e) => setForm({ ...form, khoa_hoc: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                />
+              )}
             </div>
 
             <div>
@@ -480,6 +606,7 @@ export default function ClassManagement() {
         onClose={() => setEditClass(null)}
         targetClass={editClass}
         faculties={faculties}
+        cohorts={cohorts}
         onSuccess={loadData}
       />
 
@@ -494,6 +621,15 @@ export default function ClassManagement() {
         isOpen={Boolean(studentsClass)}
         onClose={() => setStudentsClass(null)}
         targetClass={studentsClass}
+      />
+
+      <ClassCurriculumPlanModal
+        isOpen={Boolean(planClass)}
+        onClose={() => setPlanClass(null)}
+        classData={planClass}
+        allClasses={classes}
+        faculties={faculties}
+        onPlanUpdated={loadData}
       />
     </div>
   );

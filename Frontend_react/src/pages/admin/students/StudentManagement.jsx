@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../../services/adminService';
+import { parseCohortMeta } from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
@@ -23,9 +24,11 @@ export default function StudentManagement() {
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
   const [faculties, setFaculties] = useState([]);
+  const [cohorts, setCohorts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
   const [selectedFaculty, setSelectedFaculty] = useState('all');
+  const [selectedCohort, setSelectedCohort] = useState('all');
   const [selectedClass, setSelectedClass] = useState('all');
 
   // Modal thêm sinh viên (chỉ thông tin, không tạo tài khoản)
@@ -48,10 +51,11 @@ export default function StudentManagement() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [sRes, cRes, fRes] = await Promise.all([
+      const [sRes, cRes, fRes, khRes] = await Promise.all([
         adminService.getStudents(),
         adminService.getClasses(),
-        adminService.getFaculties()
+        adminService.getFaculties(),
+        adminService.getCohorts().catch(() => ({ success: false, data: [] }))
       ]);
       if (sRes.success) setStudents(sRes.data || []);
       if (cRes.success) {
@@ -65,6 +69,9 @@ export default function StudentManagement() {
         if (fRes.data?.length > 0 && !modalFacultyId) {
           setModalFacultyId(fRes.data[0].id);
         }
+      }
+      if (khRes?.success) {
+        setCohorts(khRes.data || []);
       }
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
@@ -107,30 +114,58 @@ export default function StudentManagement() {
     }
   };
 
-  // Lớp thuộc khoa đang chọn ở Bộ lọc trang chính
-  const availableClasses = selectedFaculty === 'all'
-    ? classes
-    : classes.filter((c) => String(c.khoa_id) === String(selectedFaculty));
+  // Danh sách Khóa học từ bảng danh mục khoa_hoc (+ lớp hiện có)
+  const availableCohorts = React.useMemo(() => {
+    const map = new Map();
+    cohorts.forEach((co) => {
+      const count = students.filter((s) => {
+        if (selectedFaculty !== 'all' && String(s.khoa_id) !== String(selectedFaculty)) return false;
+        return String(s.khoa_hoc || '') === String(co.nien_khoa);
+      }).length;
+      map.set(co.nien_khoa, { value: co.nien_khoa, label: co.label, code: co.ma_khoa_hoc, count });
+    });
+    classes.forEach((c) => {
+      if (!c.khoa_hoc || map.has(c.khoa_hoc)) return;
+      if (selectedFaculty !== 'all' && String(c.khoa_id) !== String(selectedFaculty)) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      const count = students.filter((s) => {
+        if (selectedFaculty !== 'all' && String(s.khoa_id) !== String(selectedFaculty)) return false;
+        return String(s.khoa_hoc || '') === String(c.khoa_hoc);
+      }).length;
+      map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label, code: meta.code, count });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [cohorts, classes, students, selectedFaculty]);
+
+  // Lớp thuộc khoa & khóa đang chọn ở Bộ lọc trang chính
+  const availableClasses = classes.filter((c) => {
+    if (selectedFaculty !== 'all' && String(c.khoa_id) !== String(selectedFaculty)) return false;
+    if (selectedCohort !== 'all' && String(c.khoa_hoc || '') !== String(selectedCohort)) return false;
+    return true;
+  });
 
   // Lớp thuộc khoa đang chọn ở Modal Thêm sinh viên
   const modalAvailableClasses = modalFacultyId
     ? classes.filter((c) => String(c.khoa_id) === String(modalFacultyId))
     : classes;
 
-  // Lọc danh sách sinh viên theo Khoa & Lớp
+  // Lọc danh sách sinh viên theo Khoa, Khóa học & Lớp
   const displayStudents = students.filter((s) => {
     const matchFaculty =
       selectedFaculty === 'all' ||
       String(s.khoa_id) === String(selectedFaculty);
+    const matchCohort =
+      selectedCohort === 'all' ||
+      String(s.khoa_hoc || '') === String(selectedCohort);
     const matchClass =
       selectedClass === 'all' ||
       String(s.lop_id) === String(selectedClass);
-    return matchFaculty && matchClass;
+    return matchFaculty && matchCohort && matchClass;
   });
 
-  const totalCount = students.length;
-  const faceRegisteredCount = students.filter((s) => s.has_face_registered || s.face_embedding).length;
-  const activeCount = students.filter((s) => s.is_active !== false).length;
+  const totalCount = displayStudents.length;
+  const faceRegisteredCount = displayStudents.filter((s) => s.has_face_registered || s.face_embedding).length;
+  const activeCount = displayStudents.filter((s) => s.is_active !== false).length;
 
   // Cấu hình cột chế độ Bảng (Table View)
   const columns = [
@@ -173,14 +208,24 @@ export default function StudentManagement() {
       )
     },
     {
-      header: 'Lớp',
+      header: 'Lớp & Khóa',
       accessor: 'ten_lop',
-      width: '80px',
-      render: (row) => (
-        <span className="text-slate-800 text-xs font-semibold">
-          {row.ten_lop || 'Chưa phân lớp'}
-        </span>
-      )
+      width: '105px',
+      render: (row) => {
+        const cohortMeta = row.khoa_hoc ? parseCohortMeta(row.khoa_hoc) : null;
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-slate-800 text-xs font-semibold">
+              {row.ten_lop || 'Chưa phân lớp'}
+            </span>
+            {cohortMeta?.code && (
+              <span className="inline-flex w-fit items-center px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-200/80 text-[10px] font-bold">
+                {cohortMeta.label}
+              </span>
+            )}
+          </div>
+        );
+      }
     },
     {
       header: 'Email & Tài khoản',
@@ -468,8 +513,8 @@ export default function StudentManagement() {
         loading={loading}
         pageSize={10}
         pageSizeOptions={[10, 20, 50, 100]}
-        searchKeys={['ho_ten', 'ma_sv', 'email', 'ten_lop', 'ten_khoa']}
-        searchPlaceholder="Tìm kiếm sinh viên theo tên, mã SV, email, lớp, khoa..."
+        searchKeys={['ho_ten', 'ma_sv', 'email', 'ten_lop', 'khoa_hoc', 'ten_khoa']}
+        searchPlaceholder="Tìm kiếm sinh viên theo tên, mã SV, email, lớp, khóa, khoa..."
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}
@@ -484,6 +529,7 @@ export default function StudentManagement() {
               value={selectedFaculty}
               onChange={(e) => {
                 setSelectedFaculty(e.target.value);
+                setSelectedCohort('all');
                 setSelectedClass('all');
               }}
               className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[160px]"
@@ -497,20 +543,39 @@ export default function StudentManagement() {
             </select>
 
             <select
+              value={selectedCohort}
+              onChange={(e) => {
+                setSelectedCohort(e.target.value);
+                setSelectedClass('all');
+              }}
+              className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[165px]"
+            >
+              <option value="all">Tất cả Khóa ({availableCohorts.length})</option>
+              {availableCohorts.map((co) => (
+                <option key={co.value} value={co.value}>
+                  {co.label} ({co.count} SV)
+                </option>
+              ))}
+            </select>
+
+            <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
               className="w-full sm:w-auto py-2 px-3 rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer sm:min-w-[160px]"
             >
               <option value="all">
-                {selectedFaculty === 'all'
+                {selectedFaculty === 'all' && selectedCohort === 'all'
                   ? `Tất cả các lớp (${classes.length})`
-                  : `Tất cả lớp thuộc khoa (${availableClasses.length})`}
+                  : `Tất cả lớp phù hợp (${availableClasses.length})`}
               </option>
-              {availableClasses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.ten_lop}
-                </option>
-              ))}
+              {availableClasses.map((c) => {
+                const cMeta = c.khoa_hoc ? parseCohortMeta(c.khoa_hoc) : null;
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.ten_lop}{cMeta?.code ? ` (${cMeta.code})` : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
         }

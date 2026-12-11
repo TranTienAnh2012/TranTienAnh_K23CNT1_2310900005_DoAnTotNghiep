@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
+import toast from '../../utils/notify';
 import { adminService } from '../../services/adminService';
+import CurriculumFileImportModal from '../../components/curriculum/CurriculumFileImportModal';
 import {
   BookOpenCheck,
   Plus,
+  Upload,
   Layers,
   Calendar,
   Award,
@@ -66,8 +69,10 @@ export default function FacultyCurriculumManager() {
   const [courseSearchStep2, setCourseSearchStep2] = useState('');
 
   // -----------------------
-  // 2. MODAL THÊM / SỬA MÔN TRONG KHUNG
+  // 2. MODAL THÊM / SỬA MÔN TRONG KHUNG & MODAL IMPORT TỪ FILE
   // -----------------------
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importModalConfig, setImportModalConfig] = useState({ mode: 'create_new', target: null });
   const [showCourseModal, setShowCourseModal] = useState(false);
   const [editingCourseId, setEditingCourseId] = useState(null); // null = add, ID = edit
   const [courseForm, setCourseForm] = useState({
@@ -247,7 +252,7 @@ export default function FacultyCurriculumManager() {
         setShowCreateModal(false);
         setCreateStep(1);
         await fetchCurriculums();
-        alert('Ban hành khung chương trình đào tạo thành công!');
+        toast.success('Ban hành khung chương trình đào tạo thành công!');
         // Tự động mở chi tiết khung vừa tạo
         const createdId = res?.data?.id || res?.data?.data?.id || res?.id;
         if (createdId) {
@@ -255,7 +260,7 @@ export default function FacultyCurriculumManager() {
         }
       }
     } catch (err) {
-      alert('Lỗi tạo khung CTĐT: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi tạo khung CTĐT: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -306,7 +311,7 @@ export default function FacultyCurriculumManager() {
   const handleSaveCourse = async (e) => {
     e.preventDefault();
     if (!courseForm.mon_hoc_id) {
-      alert('Vui lòng chọn môn học');
+      toast.warning('Vui lòng chọn môn học');
       return;
     }
 
@@ -321,7 +326,7 @@ export default function FacultyCurriculumManager() {
       setShowCourseModal(false);
       handleOpenDetail(selectedCurriculum);
     } catch (err) {
-      alert('Lỗi lưu môn học: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi lưu môn học: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -332,7 +337,7 @@ export default function FacultyCurriculumManager() {
       await facultyService.removeCourseFromCurriculum(selectedCurriculum.id, courseId);
       handleOpenDetail(selectedCurriculum);
     } catch (err) {
-      alert('Lỗi xóa môn: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi xóa môn: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -401,26 +406,39 @@ export default function FacultyCurriculumManager() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            const firstMajor = majors[0];
-            const firstFac = faculties[0];
-            setCreateForm((prev) => ({
-              ...prev,
-              khoa_id: prev.khoa_id || (firstMajor?.khoa_id || (firstFac?.id || '')),
-              nganh_hoc_id: prev.nganh_hoc_id || (firstMajor?.id || ''),
-              ma_ctdt: prev.ma_ctdt || (firstMajor ? `CTDT_${firstMajor.ma_nganh}_${prev.khoa_tuyen_sinh || '2024'}` : 'CTDT_CNTT_2024'),
-              ten_ctdt: prev.ten_ctdt || (firstMajor ? `Chương trình Đào tạo Đại học Chính quy ngành ${firstMajor.ten_nganh} Khóa ${prev.khoa_tuyen_sinh || '2024'}` : 'Chương trình Đào tạo Đại học Chính quy ngành Công nghệ thông tin Khóa 2024'),
-              selectedCourses: []
-            }));
-            setCreateStep(1);
-            setShowCreateModal(true);
-          }}
-          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white font-medium text-sm transition-all shadow-md shadow-[#1B4498]/20 active:scale-95 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Ban hành Khung CTĐT mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+          <button
+            onClick={() => {
+              setImportModalConfig({ mode: 'create_new', target: null });
+              setShowImportModal(true);
+            }}
+            className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-[#1B4498] border border-[#1B4498]/30 font-semibold text-sm transition-all shadow-sm active:scale-95 cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Nhập từ File (Excel/PDF/Word/Ảnh)</span>
+          </button>
+
+          <button
+            onClick={() => {
+              const firstMajor = majors[0];
+              const firstFac = faculties[0];
+              setCreateForm((prev) => ({
+                ...prev,
+                khoa_id: prev.khoa_id || (firstMajor?.khoa_id || (firstFac?.id || '')),
+                nganh_hoc_id: prev.nganh_hoc_id || (firstMajor?.id || ''),
+                ma_ctdt: prev.ma_ctdt || (firstMajor ? `CTDT_${firstMajor.ma_nganh}_${prev.khoa_tuyen_sinh || '2024'}` : 'CTDT_CNTT_2024'),
+                ten_ctdt: prev.ten_ctdt || (firstMajor ? `Chương trình Đào tạo Đại học Chính quy ngành ${firstMajor.ten_nganh} Khóa ${prev.khoa_tuyen_sinh || '2024'}` : 'Chương trình Đào tạo Đại học Chính quy ngành Công nghệ thông tin Khóa 2024'),
+                selectedCourses: []
+              }));
+              setCreateStep(1);
+              setShowCreateModal(true);
+            }}
+            className="flex-1 sm:flex-none min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white font-medium text-sm transition-all shadow-md shadow-[#1B4498]/20 active:scale-95 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Ban hành Khung CTĐT mới</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. Thanh lọc danh sách Khung CTĐT */}
@@ -540,6 +558,16 @@ export default function FacultyCurriculumManager() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  onClick={() => {
+                    setImportModalConfig({ mode: 'append_existing', target: selectedCurriculum });
+                    setShowImportModal(true);
+                  }}
+                  className="min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-[#1B4498] border border-[#1B4498]/30 font-semibold text-xs shadow-sm transition-all cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Nhập môn từ File</span>
+                </button>
                 <button
                   onClick={handleOpenAddCourse}
                   className="min-h-[40px] flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B4498] hover:bg-[#153578] text-white font-medium text-xs shadow-sm transition-all cursor-pointer"
@@ -1337,7 +1365,7 @@ export default function FacultyCurriculumManager() {
                       type="button"
                       onClick={() => {
                         if (!createForm.nganh_hoc_id || !createForm.ma_ctdt || !createForm.ten_ctdt || !createForm.khoa_tuyen_sinh) {
-                          alert('Vui lòng chọn Ngành đào tạo, nhập Mã CTĐT, Khóa tuyển sinh và Tên CTĐT!');
+                          toast.warning('Vui lòng chọn Ngành đào tạo, nhập Mã CTĐT, Khóa tuyển sinh và Tên CTĐT!');
                           return;
                         }
                         setCreateStep(2);
@@ -1556,6 +1584,22 @@ export default function FacultyCurriculumManager() {
           </div>
         </div>
       )}
+      {/* MODAL NHẬP KHUNG CTĐT ĐA ĐỊNH DẠNG (Excel, CSV, PDF, Word, HTML, JSON, Ảnh) */}
+      <CurriculumFileImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        defaultMode={importModalConfig.mode}
+        targetCurriculum={importModalConfig.target}
+        curriculums={curriculums}
+        majors={majors}
+        faculties={faculties}
+        onImported={async (resData) => {
+          await fetchCurriculums();
+          if (selectedCurriculum && (!resData?.curriculumId || Number(resData.curriculumId) === Number(selectedCurriculum.id))) {
+            await handleOpenDetail(selectedCurriculum);
+          }
+        }}
+      />
     </div>
   );
 }

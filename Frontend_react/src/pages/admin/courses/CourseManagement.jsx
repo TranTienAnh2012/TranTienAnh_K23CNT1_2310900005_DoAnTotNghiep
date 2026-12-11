@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../../services/adminService';
+import {
+  getTodayLocalYmd,
+  formatSemesterOptionLabel,
+  findActiveSemester,
+  parseCohortMeta
+} from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
 import CourseDetailModal from './CourseDetailModal';
 import CourseEditModal from './CourseEditModal';
 import CourseDeleteModal from './CourseDeleteModal';
+import OpenCoursesFromPlanModal from '../../../components/curriculum/OpenCoursesFromPlanModal';
 import {
   Plus,
+  Sparkles,
   Calendar,
   Clock,
   MapPin,
@@ -34,6 +42,7 @@ export default function CourseManagement() {
   const [semesters, setSemesters] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [faculties, setFaculties] = useState([]);
+  const [cohorts, setCohorts] = useState([]);
   const [notice, setNotice] = useState(null);
 
   // Selected course for sessions / students view
@@ -45,6 +54,7 @@ export default function CourseManagement() {
 
   // Modals
   const [isCourseModalOpen, setIsCourseModalOpen] = useState(false);
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
   const [classes, setClasses] = useState([]);
@@ -55,7 +65,10 @@ export default function CourseManagement() {
 
   // Filters for DataView
   const [filterFaculty, setFilterFaculty] = useState('all');
+  const [filterCohort, setFilterCohort] = useState('all');
   const [filterClass, setFilterClass] = useState('all');
+  const [filterSemester, setFilterSemester] = useState('all');
+  const [filterPlanSemester, setFilterPlanSemester] = useState('all');
 
   // Filter môn học theo Khoa trong Modal mở LHP mới
   const [subjectFilterKhoaId, setSubjectFilterKhoaId] = useState('');
@@ -71,6 +84,8 @@ export default function CourseManagement() {
     ten_lhp: '',
     mon_hoc_id: '',
     hoc_ky_id: '',
+    ngay_bat_dau: '',
+    ngay_ket_thuc: '',
     teacher_khoa_id: '', // Khoa để lọc giảng viên phụ trách
     giang_vien_id: '',
     phong_hoc_mac_dinh: '',
@@ -80,7 +95,7 @@ export default function CourseManagement() {
   });
 
   const [sessionForm, setSessionForm] = useState({
-    ngay_hoc: new Date().toISOString().split('T')[0],
+    ngay_hoc: getTodayLocalYmd(),
     ca_hoc: '',
     phong_hoc: '',
     ghi_chu: ''
@@ -88,17 +103,19 @@ export default function CourseManagement() {
 
   const loadData = async () => {
     try {
-      const [cRes, sRes, semRes, tRes, stRes, clRes, fRes] = await Promise.all([
+      const [cRes, sRes, semRes, tRes, stRes, clRes, fRes, khRes] = await Promise.all([
         adminService.getCourses(),
         adminService.getSubjects(),
         adminService.getSemesters(),
         adminService.getTeachers(),
         adminService.getStudents(),
         adminService.getClasses(),
-        adminService.getFaculties()
+        adminService.getFaculties(),
+        adminService.getCohorts().catch(() => ({ success: false, data: [] }))
       ]);
       if (cRes.success) setCourses(cRes.data);
       if (fRes && fRes.success) setFaculties(fRes.data);
+      if (khRes && khRes.success) setCohorts(khRes.data || []);
       if (sRes.success) {
         setSubjects(sRes.data);
         if (sRes.data.length > 0 && !courseForm.mon_hoc_id) {
@@ -108,7 +125,15 @@ export default function CourseManagement() {
       if (semRes.success) {
         setSemesters(semRes.data);
         if (semRes.data.length > 0 && !courseForm.hoc_ky_id) {
-          setCourseForm((p) => ({ ...p, hoc_ky_id: semRes.data[0].id }));
+          const activeSem = findActiveSemester(semRes.data) || semRes.data[0];
+          const semStart = activeSem?.ngay_bat_dau ? String(activeSem.ngay_bat_dau).slice(0, 10) : '';
+          const semEnd = activeSem?.ngay_ket_thuc ? String(activeSem.ngay_ket_thuc).slice(0, 10) : '';
+          setCourseForm((p) => ({
+            ...p,
+            hoc_ky_id: activeSem?.id || semRes.data[0].id,
+            ngay_bat_dau: p.ngay_bat_dau || semStart,
+            ngay_ket_thuc: p.ngay_ket_thuc || semEnd
+          }));
         }
       }
       if (tRes.success) {
@@ -138,26 +163,54 @@ export default function CourseManagement() {
     loadData();
   }, []);
 
-  // Lọc danh sách Lớp sinh hoạt hiển thị trong dropdown lọc theo Khoa đang chọn
-  const filteredClassesForFilter = React.useMemo(() => {
-    if (filterFaculty === 'all') return classes;
-    return classes.filter((c) => String(c.khoa_id) === String(filterFaculty));
-  }, [classes, filterFaculty]);
+  const availableCohorts = React.useMemo(() => {
+    const map = new Map();
+    cohorts.forEach((co) => {
+      map.set(co.nien_khoa, { value: co.nien_khoa, label: co.label });
+    });
+    classes.forEach((c) => {
+      if (!c.khoa_hoc || map.has(c.khoa_hoc)) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [cohorts, classes]);
 
-  // Lọc danh sách Lớp học phần theo Khoa và Lớp sinh hoạt
+  // Lọc danh sách Lớp sinh hoạt hiển thị trong dropdown lọc theo Khoa & Khóa đang chọn
+  const filteredClassesForFilter = React.useMemo(() => {
+    let result = classes;
+    if (filterFaculty !== 'all') {
+      result = result.filter((c) => String(c.khoa_id) === String(filterFaculty));
+    }
+    if (filterCohort !== 'all') {
+      result = result.filter((c) => String(c.khoa_hoc || '') === String(filterCohort));
+    }
+    return result;
+  }, [classes, filterFaculty, filterCohort]);
+
+  // Lọc danh sách Lớp học phần theo Học kỳ, Khoa, Khóa học và Lớp sinh hoạt
   const filteredCourses = React.useMemo(() => {
     return courses.filter((c) => {
-      if (filterFaculty !== 'all') {
-        if (String(c.khoa_id) !== String(filterFaculty)) return false;
+      if (filterSemester !== 'all' && String(c.hoc_ky_id) !== String(filterSemester)) return false;
+      if (filterFaculty !== 'all' && String(c.khoa_id) !== String(filterFaculty)) return false;
+      if (filterCohort !== 'all') {
+        const cCohorts = c.enrolled_cohorts ? String(c.enrolled_cohorts).split(',') : [];
+        if (!cCohorts.includes(String(filterCohort))) return false;
       }
       if (filterClass !== 'all') {
         const classIdStr = String(filterClass);
         const enrolledIds = c.enrolled_class_ids ? String(c.enrolled_class_ids).split(',') : [];
         if (!enrolledIds.includes(classIdStr) && String(c.lop_id) !== classIdStr) return false;
       }
+      if (filterPlanSemester !== 'all') {
+        const plans = Array.isArray(c.ctdt_plans) ? c.ctdt_plans : [];
+        const matchPlanSem = plans.some((p) => String(p.hoc_ky_goi_y) === String(filterPlanSemester)) ||
+          String(c.ctdt_hoc_ky_goi_y || '') === String(filterPlanSemester);
+        if (!matchPlanSem) return false;
+      }
       return true;
     });
-  }, [courses, filterFaculty, filterClass]);
+  }, [courses, filterSemester, filterFaculty, filterCohort, filterClass, filterPlanSemester]);
 
   // Lọc danh sách Môn học trong Modal Mở Lớp học phần mới theo Khoa
   const availableSubjectsInModal = React.useMemo(() => {
@@ -248,6 +301,8 @@ export default function CourseManagement() {
         ten_lhp: courseForm.ten_lhp,
         mon_hoc_id: courseForm.mon_hoc_id,
         hoc_ky_id: courseForm.hoc_ky_id,
+        ngay_bat_dau: courseForm.ngay_bat_dau || null,
+        ngay_ket_thuc: courseForm.ngay_ket_thuc || null,
         giang_vien_id: courseForm.giang_vien_id,
         phong_hoc_mac_dinh: courseForm.phong_hoc_mac_dinh,
         lop_id: courseForm.enable_auto_enroll && courseForm.lop_id ? courseForm.lop_id : null
@@ -323,18 +378,51 @@ export default function CourseManagement() {
       )
     },
     {
-      header: 'Môn học',
+      header: 'Môn học & Kế hoạch CTĐT',
       accessor: 'ten_mon',
       render: (row) => (
-        <span style={{ color: '#475569' }}>{row.ten_mon}</span>
+        <div className="space-y-1">
+          <div className="font-medium text-slate-700">{row.ten_mon}</div>
+          {row.ctdt_ma && (
+            <div className="flex items-center gap-1 flex-wrap">
+              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-200 font-mono text-[10px] font-bold">
+                {row.ctdt_ma}
+              </span>
+              {row.ctdt_hoc_ky_goi_y && (
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
+                  Kỳ {row.ctdt_hoc_ky_goi_y} CTĐT
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       )
     },
     {
-      header: 'Học kỳ',
+      header: 'Học kỳ & Thời gian học',
       accessor: 'ten_hoc_ky',
-      render: (row) => (
-        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{row.ten_hoc_ky}</span>
-      )
+      render: (row) => {
+        const statusStyles = {
+          completed_graded: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          ended_pending_grade: 'bg-amber-50 text-amber-700 border-amber-200',
+          upcoming: 'bg-slate-100 text-slate-600 border-slate-200',
+          ongoing: 'bg-blue-50 text-[#1B4498] border-blue-200'
+        };
+        const badgeCls = statusStyles[row.course_completion_status] || statusStyles.ongoing;
+        return (
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-slate-700">
+              {row.ten_hoc_ky} {row.nam_hoc ? `(${row.nam_hoc})` : ''}
+            </div>
+            <div className="text-[11px] font-mono text-slate-500">
+              {row.thoi_gian_label || 'Chưa đặt ngày'}
+            </div>
+            <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+              {row.course_completion_label || 'Đang học'}
+            </span>
+          </div>
+        );
+      }
     },
     {
       header: 'Giảng viên',
@@ -726,8 +814,8 @@ export default function CourseManagement() {
         searchKeys={['ten_lhp', 'ma_lhp', 'ten_mon', 'ten_giang_vien', 'ten_khoa', 'enrolled_class_names']}
         searchPlaceholder="Tìm kiếm lớp học phần theo tên, mã, môn học, khoa..."
         filters={
-          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-full sm:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 w-full">
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 h-9 rounded-lg border border-slate-200 text-xs min-w-0 hover:border-slate-300 transition-colors">
               <Building2 size={13} className="text-slate-400 shrink-0" />
               <select
                 value={filterFaculty}
@@ -735,28 +823,79 @@ export default function CourseManagement() {
                   setFilterFaculty(e.target.value);
                   setFilterClass('all');
                 }}
-                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full min-w-0 truncate text-base sm:text-xs"
               >
-                <option value="all">-- Tất cả các Khoa --</option>
+                <option value="all">Tất cả các Khoa</option>
                 {faculties.map((f) => (
                   <option key={f.id} value={f.id}>
-                    Khoa: {f.ten_khoa}
+                    {f.ten_khoa}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 h-9 rounded-lg border border-slate-200 text-xs min-w-0 hover:border-slate-300 transition-colors">
+              <Filter size={13} className="text-slate-400 shrink-0" />
+              <select
+                value={filterCohort}
+                onChange={(e) => {
+                  setFilterCohort(e.target.value);
+                  setFilterClass('all');
+                }}
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full min-w-0 truncate text-base sm:text-xs"
+              >
+                <option value="all">Tất cả các Khóa</option>
+                {availableCohorts.map((co) => (
+                  <option key={co.value} value={co.value}>
+                    Khóa {co.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 h-9 rounded-lg border border-slate-200 text-xs min-w-0 hover:border-slate-300 transition-colors">
               <Users size={13} className="text-slate-400 shrink-0" />
               <select
                 value={filterClass}
                 onChange={(e) => setFilterClass(e.target.value)}
-                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full min-w-0 truncate text-base sm:text-xs"
               >
-                <option value="all">-- Tất cả các Lớp --</option>
+                <option value="all">Tất cả các Lớp</option>
                 {filteredClassesForFilter.map((c) => (
                   <option key={c.id} value={c.id}>
-                    Lớp: {c.ten_lop}
+                    Lớp {c.ten_lop}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 h-9 rounded-lg border border-slate-200 text-xs min-w-0 hover:border-slate-300 transition-colors">
+              <Calendar size={13} className="text-slate-400 shrink-0" />
+              <select
+                value={filterSemester}
+                onChange={(e) => setFilterSemester(e.target.value)}
+                className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full min-w-0 truncate text-base sm:text-xs"
+              >
+                <option value="all">Tất cả Học kỳ</option>
+                {semesters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {formatSemesterOptionLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-blue-50/70 px-2.5 h-9 rounded-lg border border-blue-200 text-xs min-w-0 hover:border-blue-300 transition-colors">
+              <BookOpen size={13} className="text-[#1B4498] shrink-0" />
+              <select
+                value={filterPlanSemester}
+                onChange={(e) => setFilterPlanSemester(e.target.value)}
+                className="bg-transparent font-semibold text-[#1B4498] focus:outline-none cursor-pointer w-full min-w-0 truncate text-base sm:text-xs"
+              >
+                <option value="all">Mọi Kỳ CTĐT</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+                  <option key={k} value={k}>
+                    Kỳ {k} CTĐT (Năm {Math.ceil(k / 2)})
                   </option>
                 ))}
               </select>
@@ -770,6 +909,12 @@ export default function CourseManagement() {
               className="inline-flex items-center gap-2 py-2 px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
             >
               <Calendar size={16} className="text-[#1B4498]" /> <span>Bảng Lịch học & Buổi học →</span>
+            </button>
+            <button
+              onClick={() => setIsPlanModalOpen(true)}
+              className="inline-flex items-center gap-2 py-2 px-3.5 bg-white hover:bg-blue-50 border border-[#1B4498]/35 text-[#1B4498] text-xs sm:text-sm font-bold rounded-lg shadow-sm transition-all cursor-pointer"
+            >
+              <Sparkles size={16} /> <span>Mở theo Kế hoạch CTĐT</span>
             </button>
             <button
               onClick={() => setIsCourseModalOpen(true)}
@@ -1081,15 +1226,61 @@ export default function CourseManagement() {
             </label>
             <select
               value={courseForm.hoc_ky_id}
-              onChange={(e) => setCourseForm({ ...courseForm, hoc_ky_id: e.target.value })}
+              onChange={(e) => {
+                const nextHkId = e.target.value;
+                const semObj = semesters.find((s) => String(s.id) === String(nextHkId));
+                setCourseForm((prev) => ({
+                  ...prev,
+                  hoc_ky_id: nextHkId,
+                  ngay_bat_dau: semObj?.ngay_bat_dau ? String(semObj.ngay_bat_dau).slice(0, 10) : prev.ngay_bat_dau,
+                  ngay_ket_thuc: semObj?.ngay_ket_thuc ? String(semObj.ngay_ket_thuc).slice(0, 10) : prev.ngay_ket_thuc
+                }));
+              }}
               className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
             >
               {semesters.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.ten_hoc_ky}
+                  {formatSemesterOptionLabel(s)}
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Thời gian bắt đầu & kết thúc của Lớp học phần (căn cứ xác định hoàn thành tín chỉ) */}
+          <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#1B4498] uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar size={14} />
+                Thời gian học của Lớp học phần
+              </span>
+              <span className="text-[11px] text-slate-500">Căn cứ xét hoàn thành tín chỉ</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Ngày bắt đầu <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={courseForm.ngay_bat_dau}
+                  onChange={(e) => setCourseForm({ ...courseForm, ngay_bat_dau: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Ngày kết thúc <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={courseForm.ngay_ket_thuc}
+                  onChange={(e) => setCourseForm({ ...courseForm, ngay_ket_thuc: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-slate-800"
+                />
+              </div>
+            </div>
           </div>
 
           {/* PHÂN CÔNG GIẢNG VIÊN PHỤ TRÁCH (LỌC THEO KHOA) */}
@@ -1567,6 +1758,21 @@ export default function CourseManagement() {
           if (selectedCourse?.id === deleteCourse?.id) {
             setSelectedCourse(null);
           }
+        }}
+      />
+
+      {/* Modal Mở hàng loạt Lớp học phần theo Kế hoạch Khung CTĐT */}
+      <OpenCoursesFromPlanModal
+        isOpen={isPlanModalOpen}
+        onClose={() => setIsPlanModalOpen(false)}
+        classes={classes}
+        faculties={faculties}
+        semesters={semesters}
+        teachers={teachers}
+        defaultClassId={filterClass !== 'all' ? filterClass : ''}
+        onSuccess={(msg) => {
+          setNotice({ type: 'success', message: msg });
+          loadData();
         }}
       />
     </div>

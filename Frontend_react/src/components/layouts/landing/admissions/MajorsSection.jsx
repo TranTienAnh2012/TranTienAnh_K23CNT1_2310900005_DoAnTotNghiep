@@ -50,7 +50,7 @@ export default function MajorsSection() {
   ];
 
   return (
-    <section className="py-12 md:py-20 bg-slate-50 border-t border-slate-200/60" data-purpose="study-fields" id="nganh-hoc">
+    <section className="py-12 md:py-20 bg-slate-50 border-t border-slate-200/60 overflow-x-clip" data-purpose="study-fields" id="nganh-hoc">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal animation="fade-up" delay={50}>
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-3">
@@ -99,43 +99,58 @@ export default function MajorsSection() {
             </div>
           </ScrollReveal>
 
-          {/* 6 Faculty Cards Grid with Staggered Entrance */}
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {majorList.map((m, idx) => (
-              <ScrollReveal key={idx} animation="fade-up" staggerIndex={(idx % 4) + 1}>
-                <div
-                  className="human-card group bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 hover:border-[#1B4498]/50 transition-all flex flex-col justify-between h-full shadow-sm"
+          {/* 6 Faculty Cards: Mobile kéo trượt ngang snap-x, sm+/Desktop lưới 2 cột */}
+          <div className="lg:col-span-8">
+            <div className="flex sm:hidden items-center justify-between mb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                6 Khối ngành đào tạo
+              </span>
+              <span className="text-[11px] font-semibold text-[#1B4498]">
+                Lướt ngang →
+              </span>
+            </div>
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4">
+              {majorList.map((m, idx) => (
+                <ScrollReveal
+                  key={idx}
+                  animation="fade-up"
+                  staggerIndex={(idx % 4) + 1}
+                  className="w-[82vw] max-w-[310px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`w-10 h-10 rounded-xl ${m.bg} flex items-center justify-center font-mono font-bold text-lg shadow-sm`}>
-                        {m.icon}
-                      </span>
-                      <Link
-                        to="/tuyensinh/nganh-hoc"
-                        aria-label={`Xem chi tiết ${m.title}`}
-                        className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 group-hover:text-[#1B4498] hover:bg-blue-50 transition-all"
-                      >
-                        ↗
-                      </Link>
+                  <div
+                    className="human-card group bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 hover:border-[#1B4498]/50 transition-all flex flex-col justify-between h-full shadow-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <span className={`w-10 h-10 rounded-xl ${m.bg} flex items-center justify-center font-mono font-bold text-lg shadow-sm`}>
+                          {m.icon}
+                        </span>
+                        <Link
+                          to="/tuyensinh/nganh-hoc"
+                          aria-label={`Xem chi tiết ${m.title}`}
+                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 group-hover:text-[#1B4498] hover:bg-blue-50 transition-all"
+                        >
+                          ↗
+                        </Link>
+                      </div>
+                      <h4 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors mb-2">
+                        {m.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                        {m.desc}
+                      </p>
                     </div>
-                    <h4 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-[#1B4498] transition-colors mb-2">
-                      {m.title}
-                    </h4>
-                    <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                      {m.desc}
-                    </p>
+                    <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
+                      {m.majors.map((tag, tIdx) => (
+                        <span key={tIdx} className="text-[10px] bg-slate-50 text-slate-600 px-2.5 py-1 rounded-md font-medium border border-slate-100">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
-                    {m.majors.map((tag, tIdx) => (
-                      <span key={tIdx} className="text-[10px] bg-slate-50 text-slate-600 px-2.5 py-1 rounded-md font-medium border border-slate-100">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
         </div>
       </div>

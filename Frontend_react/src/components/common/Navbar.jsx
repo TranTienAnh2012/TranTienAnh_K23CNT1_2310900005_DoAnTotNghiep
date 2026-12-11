@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { LogOut, Shield, GraduationCap, BookOpen, Building2, KeyRound, Menu } from 'lucide-react';
-import ChangePasswordModal from '../auth/ChangePasswordModal';
+import { LogOut, Shield, GraduationCap, BookOpen, Building2, Settings, Menu } from 'lucide-react';
 import NotificationBell from '../notifications/NotificationBell';
 import HeaderThemeSwitch from '../library/HeaderThemeSwitch';
 
 export default function Navbar({ onToggleMobileMenu }) {
   const { user, logout } = useAuth();
-  const [showChangePassModal, setShowChangePassModal] = useState(false);
+  const location = useLocation();
+
+  const rolePrefix = user?.role === 'faculty_manager' ? 'faculty' : user?.role || 'student';
+  const profilePath = `/${rolePrefix}/profile`;
+  const settingsPath = `/${rolePrefix}/settings`;
+  const isProfileActive = location.pathname === profilePath;
+  const isSettingsActive = location.pathname === settingsPath;
 
   const getRoleBadge = (role) => {
     switch (role) {
@@ -68,8 +74,8 @@ export default function Navbar({ onToggleMobileMenu }) {
         {getRoleBadge(user?.role)}
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        {/* Nút Đổi giao diện Sáng / Tối trực tiếp trên Header (dành riêng cho Giáo viên) */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Nút Đổi giao diện Sáng / Tối trực tiếp trên Header (dành riêng cho Giảng viên) */}
         {user?.role === 'teacher' && <HeaderThemeSwitch />}
 
         {/* Chuông Thông Báo Toàn Hệ Thống FCM */}
@@ -77,13 +83,22 @@ export default function Navbar({ onToggleMobileMenu }) {
 
         <div className="hidden sm:block h-5 w-px bg-slate-200" />
 
-        <div className="hidden sm:flex items-center gap-2.5">
+        {/* Tên tài khoản & Avatar → Trang cá nhân */}
+        <Link
+          to={profilePath}
+          title="Trang cá nhân"
+          className={`flex items-center gap-2.5 px-2 py-1 rounded-xl border transition-all ${
+            isProfileActive
+              ? 'bg-blue-50 border-blue-200 text-[#1B4498]'
+              : 'border-transparent hover:bg-slate-100'
+          }`}
+        >
           <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center border border-slate-200 overflow-hidden shadow-inner text-sm shrink-0">
             {user?.profile?.avatar_url ? (
               <img
                 src={`http://localhost:5000${user.profile.avatar_url}`}
                 alt="Avatar"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-top"
               />
             ) : (
               displayName.charAt(0).toUpperCase()
@@ -93,18 +108,22 @@ export default function Navbar({ onToggleMobileMenu }) {
             <div className="text-xs font-bold text-slate-800 max-w-[140px] truncate">{displayName}</div>
             <div className="text-[11px] font-mono text-slate-400">@{user?.username}</div>
           </div>
-        </div>
+        </Link>
 
-        <button
-          type="button"
-          onClick={() => setShowChangePassModal(true)}
-          className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#1B4498] hover:bg-blue-50 hover:border-blue-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
-          title="Đổi mật khẩu tài khoản qua OTP"
-          aria-label="Đổi mật khẩu"
+        {/* Nút Cài đặt (gom Đổi mật khẩu, Test Nhận Diện Face AI, Thiết bị & Thông báo) */}
+        <Link
+          to={settingsPath}
+          className={`inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-sm ${
+            isSettingsActive
+              ? 'border-[#1B4498] bg-[#1B4498] text-white'
+              : 'border-slate-200 bg-white text-slate-700 hover:text-[#1B4498] hover:bg-blue-50 hover:border-blue-200'
+          }`}
+          title="Cài đặt tài khoản, Đổi mật khẩu & Test Nhận Diện Face AI"
+          aria-label="Cài đặt"
         >
-          <KeyRound size={15} className="text-[#1B4498] shrink-0" />
-          <span className="hidden md:inline">Đổi mật khẩu</span>
-        </button>
+          <Settings size={15} className={isSettingsActive ? 'text-white shrink-0' : 'text-[#1B4498] shrink-0'} />
+          <span className="hidden md:inline">Cài đặt</span>
+        </Link>
 
         <button
           type="button"
@@ -117,12 +136,6 @@ export default function Navbar({ onToggleMobileMenu }) {
           <span className="hidden md:inline">Thoát</span>
         </button>
       </div>
-
-      {/* Modal Đổi mật khẩu xác thực OTP qua Email */}
-      <ChangePasswordModal
-        isOpen={showChangePassModal}
-        onClose={() => setShowChangePassModal(false)}
-      />
     </header>
   );
 }

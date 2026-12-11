@@ -61,13 +61,27 @@ export default function ExperienceSection() {
               </p>
             </ScrollReveal>
 
-            <div className="space-y-4 sm:space-y-6">
+            <div className="flex md:hidden items-center justify-between mb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                3 Điểm nhấn trải nghiệm
+              </span>
+              <span className="text-[11px] font-semibold text-sky-300">
+                Lướt ngang →
+              </span>
+            </div>
+
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:block md:space-y-5">
               {experiences.map((item, idx) => (
-                <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1}>
-                  <div className="flex items-start gap-4 p-3 rounded-xl hover:bg-white/[0.04] transition-colors">
-                    <span className="text-sky-300 font-mono font-bold text-lg pt-0.5 shrink-0">{item.num}</span>
+                <ScrollReveal
+                  key={idx}
+                  animation="fade-up"
+                  staggerIndex={idx + 1}
+                  className="w-[80vw] max-w-[305px] shrink-0 snap-start md:w-auto md:max-w-none"
+                >
+                  <div className="flex flex-col md:flex-row items-start gap-2.5 md:gap-4 p-4 md:p-3 rounded-2xl md:rounded-xl bg-white/[0.06] md:bg-transparent border border-white/10 md:border-0 hover:bg-white/[0.08] md:hover:bg-white/[0.04] transition-colors h-full">
+                    <span className="text-sky-300 font-mono font-bold text-base md:text-lg md:pt-0.5 shrink-0">{item.num}</span>
                     <div>
-                      <h4 className="text-base font-bold text-white mb-1">{item.title}</h4>
+                      <h4 className="text-sm sm:text-base font-bold text-white mb-1">{item.title}</h4>
                       <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { studentService } from '../../services/studentService';
+import { formatScore } from '../../utils/formatScore';
 import { BookOpen, CheckCircle2, AlertCircle, Clock, Award, Layers, FileText, Search } from 'lucide-react';
 
 export default function StudentCurriculum() {
@@ -40,7 +41,13 @@ export default function StudentCurriculum() {
     );
   }
 
-  const { curriculum, facultyName, courses = [] } = data || {};
+  const { curriculum, facultyName, courses = [], accumulatedCredits } = data || {};
+  const computedAccumulatedCredits =
+    accumulatedCredits !== undefined
+      ? accumulatedCredits
+      : courses
+          .filter((c) => c.trang_thai_hoc === 'Dat' && !c.khong_tinh_tbc)
+          .reduce((s, c) => s + (Number(c.so_tin_chi) || 0), 0);
 
   // Nhóm môn theo học kỳ
   const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -85,9 +92,9 @@ export default function StudentCurriculum() {
           </div>
           <div className="h-7 w-px bg-slate-200"></div>
           <div>
-            <span className="text-slate-400 block text-[11px]">Đã tích lũy:</span>
+            <span className="text-slate-400 block text-[11px]">Đã tích lũy (tính TBC):</span>
             <strong className="text-emerald-600 text-base font-black">
-              {courses.filter((c) => c.trang_thai_hoc === 'Dat').reduce((s, c) => s + (c.so_tin_chi || 0), 0)} TC
+              {computedAccumulatedCredits} TC
             </strong>
           </div>
         </div>
@@ -154,7 +161,7 @@ export default function StudentCurriculum() {
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
-            Học kỳ {s} ({courses.filter((c) => c.hoc_ky_goi_y === s).length})
+            Kỳ {s} CTĐT ({courses.filter((c) => c.hoc_ky_goi_y === s).length})
           </button>
         ))}
       </div>
@@ -199,7 +206,12 @@ export default function StudentCurriculum() {
                   {c.trang_thai_hoc === 'Dat' ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 shrink-0">
                       <CheckCircle2 className="w-3 h-3" />
-                      Đạt
+                      Đạt{c.linked_lhp?.diem_tong_ket_he10 !== null && c.linked_lhp?.diem_tong_ket_he10 !== undefined ? ` • ${formatScore(c.linked_lhp.diem_tong_ket_he10)} (${c.linked_lhp.diem_chu})` : ''}
+                    </span>
+                  ) : c.trang_thai_hoc === 'DangHoc' ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200 shrink-0">
+                      <Clock className="w-3 h-3" />
+                      Đang học
                     </span>
                   ) : c.trang_thai_hoc === 'KhongDat' ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 shrink-0">
@@ -303,7 +315,12 @@ export default function StudentCurriculum() {
 
                       {/* 2. Tên học phần */}
                       <td className="py-2.5 px-2.5 font-medium text-slate-900 sticky left-[90px] z-10 bg-white group-hover:bg-slate-50 shadow-[4px_0_6px_-2px_rgba(0,0,0,0.06)]">
-                        {c.ten_mon}
+                        <div>{c.ten_mon}</div>
+                        {c.khong_tinh_tbc && (
+                          <span className="inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200">
+                            Không tính TBC
+                          </span>
+                        )}
                       </td>
 
                       {/* 3. Khối kiến thức */}
@@ -368,13 +385,32 @@ export default function StudentCurriculum() {
                         )}
                       </td>
 
-                      {/* Kết quả học tập của SV */}
+                      {/* Kết quả học tập của SV (liên kết trực tiếp từ LHP & Bảng điểm) */}
                       <td className="py-2.5 px-2 text-center sticky right-0 bg-white group-hover:bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10 whitespace-nowrap">
                         {c.trang_thai_hoc === 'Dat' ? (
-                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Đạt
-                          </span>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Đạt{c.linked_lhp?.diem_tong_ket_he10 !== null && c.linked_lhp?.diem_tong_ket_he10 !== undefined ? ` • ${formatScore(c.linked_lhp.diem_tong_ket_he10)} (${c.linked_lhp.diem_chu})` : ''}
+                            </span>
+                            {c.linked_lhp?.ma_lhp && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {c.linked_lhp.ma_lhp} • {c.linked_lhp.ten_hoc_ky}
+                              </span>
+                            )}
+                          </div>
+                        ) : c.trang_thai_hoc === 'DangHoc' ? (
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200">
+                              <Clock className="w-3 h-3" />
+                              Đang học
+                            </span>
+                            {c.linked_lhp?.ma_lhp && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {c.linked_lhp.ma_lhp}
+                              </span>
+                            )}
+                          </div>
                         ) : c.trang_thai_hoc === 'KhongDat' ? (
                           <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700">
                             <AlertCircle className="w-3 h-3" />

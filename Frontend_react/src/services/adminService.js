@@ -48,25 +48,34 @@ export const adminService = {
   updateMajor: (id, data) => api.put(`/admin/majors/${id}`, data),
   deleteMajor: (id) => api.delete(`/admin/majors/${id}`),
 
-  getClasses: () => api.get('/admin/classes'),
+  getCohorts: () => api.get('/admin/cohorts'),
+  createCohort: (data) => api.post('/admin/cohorts', data),
+  updateCohort: (id, data) => api.put(`/admin/cohorts/${id}`, data),
+  deleteCohort: (id) => api.delete(`/admin/cohorts/${id}`),
+  getCohortClasses: (id) => api.get(`/admin/cohorts/${id}/classes`),
+  getClasses: (params) => api.get('/admin/classes', { params }),
   createClass: (data) => api.post('/admin/classes', data),
   updateClass: (id, data) => api.put(`/admin/classes/${id}`, data),
   deleteClass: (id) => api.delete(`/admin/classes/${id}`),
   getClassStudents: (classId) => api.get(`/admin/classes/${classId}/students`),
+  getClassCurriculumPlan: (classId, params) => api.get(`/admin/classes/${classId}/curriculum-plan`, { params }),
 
-  getSubjects: () => api.get('/admin/subjects'),
+  getSubjects: (params) => api.get('/admin/subjects', { params }),
   createSubject: (data) => api.post('/admin/subjects', data),
   updateSubject: (id, data) => api.put(`/admin/subjects/${id}`, data),
   deleteSubject: (id) => api.delete(`/admin/subjects/${id}`),
 
   getSemesters: () => api.get('/admin/semesters'),
   createSemester: (data) => api.post('/admin/semesters', data),
+  generateAcademicYearSemesters: (data) => api.post('/admin/semesters/generate-year', data),
   updateSemester: (id, data) => api.put(`/admin/semesters/${id}`, data),
+  setActiveSemester: (id) => api.patch(`/admin/semesters/${id}/set-active`),
   deleteSemester: (id) => api.delete(`/admin/semesters/${id}`),
 
   // Courses & Sessions
-  getCourses: () => api.get('/admin/courses'),
+  getCourses: (params) => api.get('/admin/courses', { params }),
   createCourse: (data) => api.post('/admin/courses', data),
+  openCoursesFromPlan: (data) => api.post('/admin/courses/open-from-plan', data),
   updateCourse: (id, data) => api.put(`/admin/courses/${id}`, data),
   deleteCourse: (id) => api.delete(`/admin/courses/${id}`),
   getSessions: (courseId) => api.get(`/admin/courses/${courseId}/sessions`),
@@ -105,9 +114,14 @@ export const adminService = {
   confirmTuition: (id, data) => api.put(`/admin/tuition/${id}/confirm`, data),
   deleteTuition: (id) => api.delete(`/admin/tuition/${id}`),
 
-  // Cấu hình Vị trí GPS & Điểm danh
+  // Cấu hình Vị trí GPS & Quản lý nhiều Địa điểm
   getLocationSettings: () => api.get('/admin/location-settings'),
   updateLocationSettings: (data) => api.put('/admin/location-settings', data),
+  getSavedLocations: () => api.get('/admin/locations'),
+  createSavedLocation: (data) => api.post('/admin/locations', data),
+  updateSavedLocation: (id, data) => api.put(`/admin/locations/${id}`, data),
+  activateSavedLocation: (id) => api.patch(`/admin/locations/${id}/activate`),
+  deleteSavedLocation: (id) => api.delete(`/admin/locations/${id}`),
 
   // Quản lý Truyền thông & Marketing
   getMarketingStats: () => api.get('/admin/marketing/stats'),
@@ -133,6 +147,7 @@ export const adminService = {
 
   // Public Marketing APIs (Trang chủ & Form tuyển sinh)
   getPublicTestimonials: () => api.get('/public/testimonials'),
+  getPublicFaculties: () => api.get('/public/faculties'),
   submitConsultation: (data) => api.post('/public/consultations', data),
 
   // Quản lý Bảng điểm & Khóa sổ (Phòng Đào Tạo)

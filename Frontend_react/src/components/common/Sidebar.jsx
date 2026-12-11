@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard,
@@ -99,6 +99,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       items: [
         { to: '/admin/faculties', label: 'Khoa đào tạo', icon: Building2 },
         { to: '/admin/majors', label: 'Ngành đào tạo', icon: GraduationCap },
+        { to: '/admin/cohorts', label: 'Khóa đào tạo', icon: Layers },
         { to: '/admin/classes', label: 'Lớp sinh hoạt', icon: Users },
         { to: '/admin/curriculums', label: 'Chương trình đào tạo (CTĐT)', icon: BookOpenCheck },
         { to: '/admin/academic-warnings', label: 'Cảnh báo học vụ toàn trường', icon: AlertTriangle },
@@ -166,6 +167,13 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       items: [
         { to: '/faculty/tuition', label: 'Học phí & Công nợ Khoa', icon: CreditCard }
       ]
+    },
+    {
+      title: 'Truyền Thông & Thông Báo Khoa',
+      items: [
+        { to: '/faculty/fcm-center', label: 'Điều hành Thông báo FCM', icon: Bell },
+        { to: '/faculty/leads', label: 'Tư vấn tuyển sinh Khoa', icon: UserCheck }
+      ]
     }
   ];
 
@@ -180,6 +188,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       title: 'Giảng Dạy & Lớp Học',
       items: [
         { to: '/teacher/schedule', label: 'Lịch giảng dạy & Timeline', icon: CalendarCheck },
+        { to: '/teacher/online-learning', label: 'Học & Bài tập Online (AI)', icon: BookOpenCheck },
         { to: '/teacher/students', label: 'Quản lý Sinh viên Khoa', icon: Users }
       ]
     },
@@ -188,8 +197,13 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       items: [
         { to: '/teacher/grades', label: 'Nhập & Quản lý điểm', icon: Award },
         { to: '/teacher/attendance', label: 'Duyệt điểm danh', icon: CheckCircle2 },
-        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 },
-        { to: '/teacher/face-registration', label: 'Đăng ký khuôn mặt AI', icon: Camera }
+        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 }
+      ]
+    },
+    {
+      title: 'Tương Tác & Thông Báo',
+      items: [
+        { to: '/teacher/fcm-center', label: 'Gửi Thông báo Lớp (FCM)', icon: Bell }
       ]
     }
   ];
@@ -206,6 +220,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       title: 'Học Tập & Tiến Độ',
       items: [
         { to: '/student/schedule', label: 'Thời khóa biểu & Lịch học', icon: CalendarDays },
+        { to: '/student/online-learning', label: 'Học & Làm bài Online (AI)', icon: BookOpenCheck },
         { to: '/student/curriculum', label: 'Chương trình đào tạo', icon: BookOpen },
         { to: '/student/grades', label: 'Xem điểm học tập', icon: Award },
         { to: '/student/warnings', label: 'Cảnh báo học vụ', icon: AlertTriangle }
@@ -225,6 +240,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       ]
     }
   ];
+
+  const rolePrefix = role === 'faculty_manager' ? 'faculty' : role || 'student';
 
   const currentSections =
     role === 'admin'
@@ -322,6 +339,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
 
               {sec.items.map((item) => {
                 const Icon = item.icon;
+                const [itemPath, itemQuery] = item.to.split('?');
                 return (
                   <NavLink
                     key={item.to}
@@ -330,15 +348,21 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                       if (mobileOpen && onCloseMobile) onCloseMobile();
                     }}
                     end={item.to === '/admin' || item.to === '/faculty' || item.to === '/teacher' || item.to === '/student'}
-                    className={({ isActive }) =>
-                      `group relative flex items-center gap-2.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-0 ${
+                    className={({ isActive }) => {
+                      let effectiveActive = isActive;
+                      if (itemQuery) {
+                        effectiveActive = location.pathname === itemPath && location.search === `?${itemQuery}`;
+                      } else if (itemPath.endsWith('/profile') && location.pathname === itemPath && location.search.includes('tab=face-test')) {
+                        effectiveActive = false;
+                      }
+                      return `group relative flex items-center gap-2.5 px-3 py-2.5 lg:py-2 min-h-[42px] lg:min-h-0 ${
                         isCollapsed ? 'lg:justify-center lg:py-2.5 lg:px-2' : ''
                       } rounded-xl text-xs font-semibold transition-all duration-200 ${
-                        isActive
+                        effectiveActive
                           ? 'bg-blue-50/90 text-[#1B4498] font-bold shadow-sm'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                      }`
-                    }
+                      }`;
+                    }}
                   >
                     <Icon
                       size={17}
@@ -365,12 +389,13 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
         <div className="p-3 border-t border-slate-100 bg-slate-50/60 flex flex-col items-center gap-2 shrink-0">
           {isCollapsed && (
             <div className="hidden lg:flex flex-col items-center gap-2">
-              <div
-                title={user?.profile?.ho_ten || user?.username}
+              <Link
+                to={`/${rolePrefix}/profile`}
+                title={`${user?.profile?.ho_ten || user?.username} — Trang cá nhân`}
                 className="w-9 h-9 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shadow-sm cursor-pointer hover:scale-105 transition-transform"
               >
                 {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={logout}
@@ -383,7 +408,11 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           )}
 
           <div className={`w-full flex items-center justify-between gap-2 px-1 ${isCollapsed ? 'lg:hidden' : ''}`}>
-            <div className="flex items-center gap-2.5 min-w-0">
+            <Link
+              to={`/${rolePrefix}/profile`}
+              title="Mở Trang cá nhân"
+              className="flex items-center gap-2.5 min-w-0 flex-1 rounded-xl p-1 -m-1 hover:bg-slate-200/60 transition-colors"
+            >
               <div className="w-8 h-8 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">
                 {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
               </div>
@@ -401,7 +430,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
                         : 'Sinh viên'}
                 </div>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={logout}

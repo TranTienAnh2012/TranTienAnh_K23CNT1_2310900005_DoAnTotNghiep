@@ -1,6 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { studentService } from '../../services/studentService';
 import { useNavigate, Link } from 'react-router-dom';
+import {
+  toLocalYmd,
+  getTodayLocalYmd,
+  formatYmdVi,
+  formatSemesterOptionLabel,
+  findActiveSemester,
+  computeWeekOffsetForDate,
+  getSemesterTimeMeta
+} from '../../utils/semesterUtils';
 import {
   Calendar,
   Clock,
@@ -46,6 +55,7 @@ export default function StudentSchedule() {
   const [selectedFacultyId, setSelectedFacultyId] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSemesterId, setSelectedSemesterId] = useState('all');
+  const initializedSemesterRef = useRef(false);
 
   // Chế độ hiển thị: 'grid' (Lưới thời khóa biểu theo tuần) | 'cards' (Danh sách thẻ buổi học)
   const [viewMode, setViewMode] = useState('grid');
@@ -82,9 +92,7 @@ export default function StudentSchedule() {
     const days = [];
     const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
 
-    const toLocalYmd = (dt) =>
-      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    const todayStr = toLocalYmd(new Date());
+    const todayStr = getTodayLocalYmd();
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
@@ -97,6 +105,7 @@ export default function StudentSchedule() {
         dateStr,
         dayNumber: d.getDate(),
         month: d.getMonth() + 1,
+        year: d.getFullYear(),
         isToday
       });
     }
@@ -130,7 +139,16 @@ export default function StudentSchedule() {
         setSessions(res.data || []);
         if (res.faculties) setFaculties(res.faculties);
         if (res.classes) setClasses(res.classes);
-        if (res.semesters) setSemesters(res.semesters);
+        if (res.semesters) {
+          setSemesters(res.semesters);
+          if (!initializedSemesterRef.current && res.semesters.length > 0) {
+            initializedSemesterRef.current = true;
+            const activeSem = findActiveSemester(res.semesters);
+            if (activeSem && String(activeSem.id) !== String(selectedSemesterId)) {
+              setSelectedSemesterId(String(activeSem.id));
+            }
+          }
+        }
         if (res.myInfo) {
           setMyInfo(res.myInfo);
           // Khởi tạo giá trị mặc định cho khoa và lớp nếu chưa chọn
@@ -228,16 +246,43 @@ export default function StudentSchedule() {
     return String(caHoc);
   };
 
-  // Helper chuẩn hóa ngày YYYY-MM-DD
-  const formatLocalDateStr = (dateInput) => {
-    if (!dateInput) return '';
-    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateInput)) {
-      return dateInput.substring(0, 10);
+  // Học kỳ đang chọn & kiểm tra tuần hiển thị có nằm trong học kỳ không
+  const selectedSemesterObj = useMemo(() => {
+    if (!selectedSemesterId || selectedSemesterId === 'all') return null;
+    return semesters.find((s) => String(s.id) === String(selectedSemesterId)) || null;
+  }, [semesters, selectedSemesterId]);
+
+  const activeSemesterObj = useMemo(() => findActiveSemester(semesters), [semesters]);
+
+  const isWeekOutsideSelectedSemester = useMemo(() => {
+    if (!selectedSemesterObj || !weekDays.length) return false;
+    const semStart = toLocalYmd(selectedSemesterObj.ngay_bat_dau);
+    const semEnd = toLocalYmd(selectedSemesterObj.ngay_ket_thuc);
+    if (!semStart || !semEnd) return false;
+    const weekStart = weekDays[0].dateStr;
+    const weekEnd = weekDays[6].dateStr;
+    return weekEnd < semStart || weekStart > semEnd;
+  }, [selectedSemesterObj, weekDays]);
+
+  const handleSemesterChange = (newSemesterId) => {
+    setSelectedSemesterId(newSemesterId);
+    setSubjectFilter('all');
+    if (newSemesterId === 'all') {
+      setWeekOffset(0);
+      return;
     }
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return '';
-    return d.toISOString().split('T')[0];
+    const targetSem = semesters.find((s) => String(s.id) === String(newSemesterId));
+    if (!targetSem) return;
+    const meta = getSemesterTimeMeta(targetSem);
+    if (meta.isCurrentByDate) {
+      setWeekOffset(0);
+    } else if (meta.start) {
+      setWeekOffset(computeWeekOffsetForDate(meta.start));
+    }
   };
+
+  // Helper chuẩn hóa ngày YYYY-MM-DD an toàn múi giờ địa phương
+  const formatLocalDateStr = (dateInput) => toLocalYmd(dateInput);
 
   // Tìm các buổi học cho 1 ngày và 1 ca
   const getSessionsForCell = (dateStr, shiftIdx) => {
@@ -263,8 +308,8 @@ export default function StudentSchedule() {
       .sort((a, b) => getShiftIndex(a.ca_hoc) - getShiftIndex(b.ca_hoc));
   };
 
-  // Ngày hiện tại
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Ngày hiện tại (theo giờ địa phương)
+  const todayStr = getTodayLocalYmd();
 
   return (
     <div className="max-w-[1400px] mx-auto pb-14 space-y-5">
@@ -396,13 +441,13 @@ export default function StudentSchedule() {
             <span className="text-xs font-bold text-slate-700 shrink-0">Học kỳ:</span>
             <select
               value={selectedSemesterId}
-              onChange={(e) => setSelectedSemesterId(e.target.value)}
+              onChange={(e) => handleSemesterChange(e.target.value)}
               className="flex-1 sm:flex-initial px-3 py-2 min-h-[42px] rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 outline-none bg-slate-50 focus:border-[#1B4498]"
             >
               <option value="all">Tất cả học kỳ</option>
               {semesters.map((hk) => (
                 <option key={hk.id} value={hk.id}>
-                  {hk.ten_hoc_ky} ({hk.nam_hoc}) {hk.is_active ? '• Hiện tại' : ''}
+                  {formatSemesterOptionLabel(hk)}
                 </option>
               ))}
             </select>
@@ -471,10 +516,49 @@ export default function StudentSchedule() {
             </div>
 
             <div className="text-xs sm:text-sm font-bold text-slate-900">
-              Từ {weekDays[0].dayNumber}/{weekDays[0].month} đến {weekDays[6].dayNumber}/
-              {weekDays[6].month}/{new Date().getFullYear()}
+              Từ {weekDays[0].dayNumber}/{weekDays[0].month}/{weekDays[0].year} đến {weekDays[6].dayNumber}/
+              {weekDays[6].month}/{weekDays[6].year}
             </div>
           </div>
+
+          {selectedSemesterObj && (isWeekOutsideSelectedSemester || sessions.length === 0) && (
+            <div className="px-4 sm:px-6 py-3 bg-blue-50/70 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+              <div className="flex items-center gap-2">
+                <AlertCircle size={15} className="text-[#1B4498] shrink-0" />
+                <span>
+                  <strong>
+                    {selectedSemesterObj.ten_hoc_ky} ({selectedSemesterObj.nam_hoc})
+                  </strong>{' '}
+                  diễn ra từ <strong>{formatYmdVi(selectedSemesterObj.ngay_bat_dau)}</strong> đến{' '}
+                  <strong>{formatYmdVi(selectedSemesterObj.ngay_ket_thuc)}</strong> (
+                  {getSemesterTimeMeta(selectedSemesterObj).label}).
+                  {isWeekOutsideSelectedSemester
+                    ? ' Tuần đang xem nằm ngoài khung thời gian của học kỳ này.'
+                    : sessions.length === 0
+                      ? ' Học kỳ này chưa có lịch học được phân công cho bạn.'
+                      : ''}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {isWeekOutsideSelectedSemester && selectedSemesterObj.ngay_bat_dau && (
+                  <button
+                    onClick={() => setWeekOffset(computeWeekOffsetForDate(selectedSemesterObj.ngay_bat_dau))}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-[#1B4498] font-semibold hover:bg-blue-50 cursor-pointer"
+                  >
+                    Tới tuần đầu học kỳ
+                  </button>
+                )}
+                {activeSemesterObj && String(activeSemesterObj.id) !== String(selectedSemesterId) && (
+                  <button
+                    onClick={() => handleSemesterChange(String(activeSemesterObj.id))}
+                    className="px-2.5 py-1 rounded-lg bg-[#1B4498] text-white font-semibold hover:bg-blue-800 cursor-pointer"
+                  >
+                    Về học kỳ hiện tại
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Mobile Day Agenda (< md) */}
           <div className="md:hidden divide-y divide-slate-100">

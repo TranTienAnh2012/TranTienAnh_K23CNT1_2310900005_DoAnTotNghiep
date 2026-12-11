@@ -5,6 +5,7 @@ const {
   enrichExamLifecycle
 } = require('../../services/scheduleLifecycleService');
 const { evaluateExamWindow } = require('../../utils/scheduleTimeHelper');
+const { normalizeYmd, assertDateInSemester } = require('../../utils/semesterHelper');
 
 /**
  * Controller Quản lý Thi cử (Admin)
@@ -20,6 +21,8 @@ const examController = {
           ct.*,
           mh.ten_mon, mh.ma_mon,
           hk.ten_hoc_ky, hk.nam_hoc,
+          DATE_FORMAT(hk.ngay_bat_dau, '%Y-%m-%d') AS hoc_ky_ngay_bat_dau,
+          DATE_FORMAT(hk.ngay_ket_thuc, '%Y-%m-%d') AS hoc_ky_ngay_ket_thuc,
           gv.ho_ten AS ten_giam_thi, gv.ma_gv AS ma_giam_thi,
           (SELECT COUNT(*) FROM dang_ky_hoc_phan dk WHERE dk.ca_thi_id = ct.id) AS total_candidates,
           (SELECT COUNT(*) FROM dang_ky_hoc_phan dk WHERE dk.ca_thi_id = ct.id AND dk.trang_thai_thi = 'checkin') AS checked_in_count
@@ -49,9 +52,15 @@ const examController = {
         return res.status(400).json({ success: false, message: 'Vui lòng điền đủ các trường bắt buộc của ca thi.' });
       }
 
+      const formattedExamDate = normalizeYmd(ngay_thi);
+      const dateCheck = await assertDateInSemester(pool, hoc_ky_id, formattedExamDate, 'Ngày thi');
+      if (!dateCheck.ok) {
+        return res.status(400).json({ success: false, message: dateCheck.message });
+      }
+
       const [result] = await pool.execute(
         'INSERT INTO ca_thi (mon_hoc_id, hoc_ky_id, giang_vien_id, ngay_thi, gio_bat_dau, gio_ket_thuc, phong_thi) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [mon_hoc_id, hoc_ky_id, giang_vien_id || null, ngay_thi, gio_bat_dau, gio_ket_thuc, phong_thi]
+        [mon_hoc_id, hoc_ky_id, giang_vien_id || null, formattedExamDate, gio_bat_dau, gio_ket_thuc, phong_thi]
       );
 
       // Tự động bắn thông báo FCM
@@ -195,7 +204,11 @@ const examController = {
         return res.status(400).json({ success: false, message: 'Vui lòng điền đủ các trường bắt buộc của ca thi.' });
       }
 
-      const formattedDate = new Date(ngay_thi).toISOString().split('T')[0];
+      const formattedDate = normalizeYmd(ngay_thi);
+      const dateCheck = await assertDateInSemester(pool, hoc_ky_id, formattedDate, 'Ngày thi');
+      if (!dateCheck.ok) {
+        return res.status(400).json({ success: false, message: dateCheck.message });
+      }
 
       await pool.execute(
         'UPDATE ca_thi SET mon_hoc_id = ?, hoc_ky_id = ?, giang_vien_id = ?, ngay_thi = ?, gio_bat_dau = ?, gio_ket_thuc = ?, phong_thi = ?, is_active = ? WHERE id = ?',

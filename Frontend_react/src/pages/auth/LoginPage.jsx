@@ -114,7 +114,7 @@ export default function LoginPage({ portalRole = null }) {
   const [ssoNotice, setSsoNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { user, login, clearSession } = useAuth();
+  const { user, loading: authLoading, isAuthenticated, login, clearSession } = useAuth();
   const navigate = useNavigate();
 
   // Reset form khi chuyển cổng đăng nhập để người dùng tự nhập
@@ -124,12 +124,14 @@ export default function LoginPage({ portalRole = null }) {
     setError('');
   }, [activeRole]);
 
-  // Tự động chuyển hướng nếu người dùng đã có phiên đăng nhập
+  // Chỉ tự động chuyển hướng khi phiên đã được xác thực hợp lệ (có JWT token) và khớp cổng đang mở
   useEffect(() => {
-    if (user?.role) {
-      navigateByRole(user.role);
+    if (!authLoading && isAuthenticated && user?.role) {
+      if (!activeRole || user.role === activeRole) {
+        navigateByRole(user.role);
+      }
     }
-  }, [user]);
+  }, [authLoading, isAuthenticated, user, activeRole]);
 
   const navigateByRole = (role) => {
     if (role === 'admin') navigate('/admin');

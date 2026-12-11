@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { studentService } from '../../services/studentService';
+import Notification from '../../components/common/Notification';
+import toast from '../../utils/notify';
 import {
   User,
   GraduationCap,
@@ -144,7 +146,7 @@ export default function StudentResume() {
     e.preventDefault();
     try {
       if (!familyForm.ho_ten || !familyForm.moi_quan_he) {
-        alert('Vui lòng nhập họ tên và mối quan hệ');
+        toast.warning('Vui lòng nhập họ tên và mối quan hệ');
         return;
       }
       if (editingFamilyId) {
@@ -208,30 +210,13 @@ export default function StudentResume() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Alert Notification */}
+      {/* Thông báo White Pill góc trên phải */}
       {alert && (
-        <div
-          className={`p-4 rounded-xl border flex items-center justify-between shadow-sm animate-fade-in ${
-            alert.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            {alert.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-            )}
-            <p className="text-sm font-medium">{alert.message}</p>
-          </div>
-          <button
-            onClick={() => setAlert(null)}
-            className="text-xs font-semibold opacity-70 hover:opacity-100"
-          >
-            Đóng
-          </button>
-        </div>
+        <Notification
+          type={alert.type}
+          message={alert.message}
+          onClose={() => setAlert(null)}
+        />
       )}
 
       {/* Header Profile Summary Card */}

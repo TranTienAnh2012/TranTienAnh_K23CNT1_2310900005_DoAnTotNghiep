@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../../services/adminService';
+import toast from '../../../utils/notify';
 import {
   Users,
   Plus,
@@ -102,15 +103,15 @@ export default function FacultyManagerManagement() {
     try {
       if (editingId) {
         await adminService.updateFacultyManager(editingId, formData);
-        alert('Cập nhật thông tin cán bộ khoa thành công!');
+        toast.success('Cập nhật thông tin cán bộ khoa thành công!');
       } else {
         await adminService.createFacultyManager(formData);
-        alert('Tạo tài khoản và bổ nhiệm cán bộ quản lý khoa thành công!');
+        toast.success('Tạo tài khoản và bổ nhiệm cán bộ quản lý khoa thành công!');
       }
       setShowModal(false);
       fetchManagers();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -119,9 +120,9 @@ export default function FacultyManagerManagement() {
     try {
       await adminService.deleteFacultyManager(id);
       fetchManagers();
-      alert('Đã xóa cán bộ khoa thành công!');
+      toast.success('Đã xóa cán bộ khoa thành công!');
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      toast.error('Lỗi: ' + err.message);
     }
   };
 

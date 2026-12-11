@@ -48,12 +48,18 @@ router.post('/majors', academicController.createMajor);
 router.put('/majors/:id', academicController.updateMajor);
 router.delete('/majors/:id', academicController.deleteMajor);
 
-// 6. Quản lý Lớp
+// 6. Quản lý Khóa đào tạo & Lớp sinh hoạt
+router.get('/cohorts', academicController.getCohorts);
+router.post('/cohorts', academicController.createCohort);
+router.put('/cohorts/:id', academicController.updateCohort);
+router.delete('/cohorts/:id', academicController.deleteCohort);
+router.get('/cohorts/:id/classes', academicController.getCohortClasses);
 router.get('/classes', academicController.getClasses);
 router.post('/classes', academicController.createClass);
 router.put('/classes/:id', academicController.updateClass);
 router.delete('/classes/:id', academicController.deleteClass);
 router.get('/classes/:classId/students', academicController.getClassStudents);
+router.get('/classes/:classId/curriculum-plan', academicController.getClassCurriculumPlan);
 
 // 7. Quản lý Môn học
 router.get('/subjects', academicController.getSubjects);
@@ -64,12 +70,15 @@ router.delete('/subjects/:id', academicController.deleteSubject);
 // 8. Quản lý Học kỳ
 router.get('/semesters', academicController.getSemesters);
 router.post('/semesters', academicController.createSemester);
+router.post('/semesters/generate-year', academicController.generateAcademicYearSemesters);
 router.put('/semesters/:id', academicController.updateSemester);
+router.patch('/semesters/:id/set-active', academicController.setActiveSemester);
 router.delete('/semesters/:id', academicController.deleteSemester);
 
 // 9. Quản lý Lớp học phần & Buổi học
 router.get('/courses', courseController.getAllCourses);
 router.post('/courses', courseController.createCourse);
+router.post('/courses/open-from-plan', courseController.openCoursesFromPlan);
 router.put('/courses/:id', courseController.updateCourse);
 router.delete('/courses/:id', courseController.deleteCourse);
 router.get('/courses/:courseId/sessions', courseController.getSessionsByCourse);
@@ -108,10 +117,15 @@ router.put('/tuition/:id', facultyOperationsController.updateTuition);
 router.put('/tuition/:id/confirm', facultyOperationsController.confirmTuition);
 router.delete('/tuition/:id', facultyOperationsController.deleteTuition);
 
-// 13. Cấu hình Vị trí GPS Giảng đường & Điểm danh
+// 13. Cấu hình Vị trí GPS Giảng đường & Quản lý Nhiều Địa Điểm (Multi-Location)
 const settingController = require('../../controllers/admin/settingController');
 router.get('/location-settings', settingController.getLocationSettings);
 router.put('/location-settings', settingController.updateLocationSettings);
+router.get('/locations', settingController.listLocations);
+router.post('/locations', settingController.createLocation);
+router.put('/locations/:id', settingController.updateLocation);
+router.patch('/locations/:id/activate', settingController.activateLocation);
+router.delete('/locations/:id', settingController.deleteLocation);
 
 // 14. Quản lý Truyền thông & Marketing (Dashboard, Testimonials, Tuyển sinh Leads)
 const marketingController = require('../../controllers/admin/marketingController');

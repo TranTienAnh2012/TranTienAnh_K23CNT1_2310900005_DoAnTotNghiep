@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
+import { parseCohortMeta } from '../../utils/semesterUtils';
 import {
   CreditCard,
   Search,
@@ -58,6 +59,7 @@ export default function FacultyTuitionManager() {
   });
 
   // Filters for flat view
+  const [selectedCohort, setSelectedCohort] = useState('all');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedSemester, setSelectedSemester] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -67,6 +69,7 @@ export default function FacultyTuitionManager() {
     try {
       setLoading(true);
       const res = await facultyService.getFacultyTuition({
+        cohort: selectedCohort !== 'all' ? selectedCohort : undefined,
         lop_id: selectedClass !== 'all' ? selectedClass : undefined,
         hoc_ky_id: selectedSemester !== 'all' ? selectedSemester : undefined,
         trang_thai: selectedStatus !== 'all' ? selectedStatus : undefined,
@@ -87,7 +90,7 @@ export default function FacultyTuitionManager() {
 
   useEffect(() => {
     fetchFacultyTuition();
-  }, [selectedClass, selectedSemester, selectedStatus]);
+  }, [selectedCohort, selectedClass, selectedSemester, selectedStatus]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -1004,22 +1007,57 @@ export default function FacultyTuitionManager() {
       {viewMode === 'flat' && (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
-            <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Lớp sinh hoạt</label>
-                <select
-                  value={selectedClass}
-                  onChange={(e) => setSelectedClass(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498] focus:outline-none bg-slate-50 font-medium"
-                >
-                  <option value="all">Tất cả các lớp trong khoa</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.ten_lop} ({c.ma_lop})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {(() => {
+                const cohortMap = new Map();
+                classes.forEach((c) => {
+                  if (!c.khoa_hoc) return;
+                  const meta = parseCohortMeta(c.khoa_hoc);
+                  if (!cohortMap.has(c.khoa_hoc)) cohortMap.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+                });
+                const cohortList = Array.from(cohortMap.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+                const visibleClasses = selectedCohort === 'all'
+                  ? classes
+                  : classes.filter((c) => String(c.khoa_hoc || '') === String(selectedCohort));
+                return (
+                  <>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Khóa học</label>
+                      <select
+                        value={selectedCohort}
+                        onChange={(e) => {
+                          setSelectedCohort(e.target.value);
+                          setSelectedClass('all');
+                        }}
+                        className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498] focus:outline-none bg-slate-50 font-medium"
+                      >
+                        <option value="all">Tất cả các khóa</option>
+                        {cohortList.map((co) => (
+                          <option key={co.value} value={co.value}>
+                            Khóa {co.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Lớp sinh hoạt</label>
+                      <select
+                        value={selectedClass}
+                        onChange={(e) => setSelectedClass(e.target.value)}
+                        className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498] focus:outline-none bg-slate-50 font-medium"
+                      >
+                        <option value="all">Tất cả các lớp ({visibleClasses.length})</option>
+                        {visibleClasses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.ten_lop} ({c.ma_lop})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                );
+              })()}
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Học kỳ</label>
@@ -1031,7 +1069,7 @@ export default function FacultyTuitionManager() {
                   <option value="all">Tất cả các học kỳ</option>
                   {semesters.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.ten_hoc_ky} - {s.nam_hoc}
+                      {s.ten_hoc_ky} ({s.nam_hoc}){s.is_active ? ' • Hiện tại' : ''}
                     </option>
                   ))}
                 </select>

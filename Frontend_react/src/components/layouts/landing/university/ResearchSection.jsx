@@ -73,27 +73,42 @@ export default function ResearchSection() {
             </div>
           </ScrollReveal>
 
-          {/* 3 Research Pillars */}
-          <div className="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
-            {pillars.map((item, idx) => (
-              <ScrollReveal key={idx} animation="fade-up" staggerIndex={idx + 1} className={idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}>
-                <Link
-                  className="human-interactive group block p-5 sm:p-6 rounded-xl bg-[#142744]/80 border border-slate-700/70 hover:border-sky-400 hover:bg-[#162d4f] transition-all duration-200 backdrop-blur-sm h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-                  to={item.link}
+          {/* 3 Research Pillars: Mobile kéo trượt ngang snap-x, Tablet/Desktop lưới chuẩn */}
+          <div className="lg:col-span-6">
+            <div className="flex md:hidden items-center justify-between mb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                3 Trụ cột nghiên cứu
+              </span>
+              <span className="text-[11px] font-semibold text-sky-300">
+                Lướt ngang →
+              </span>
+            </div>
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 scroll-px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-1 md:gap-4">
+              {pillars.map((item, idx) => (
+                <ScrollReveal
+                  key={idx}
+                  animation="fade-up"
+                  staggerIndex={idx + 1}
+                  className={`w-[80vw] max-w-[310px] shrink-0 snap-start md:w-auto md:max-w-none ${idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-sky-300">{item.num}</span>
-                      <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-sky-200 transition-colors mt-1">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-slate-300/90 mt-1 leading-relaxed">{item.desc}</p>
+                  <Link
+                    className="human-interactive group block p-5 sm:p-6 rounded-2xl md:rounded-xl bg-[#142744]/85 border border-slate-700/70 hover:border-sky-400 hover:bg-[#162d4f] transition-all duration-200 backdrop-blur-sm h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                    to={item.link}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-sky-300">{item.num}</span>
+                        <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-sky-200 transition-colors mt-1 leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">{item.desc}</p>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
                     </div>
-                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 ml-4" />
-                  </div>
-                </Link>
-              </ScrollReveal>
-            ))}
+                  </Link>
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
         </div>
       </div>

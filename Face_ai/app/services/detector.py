@@ -181,6 +181,8 @@ class FaceDetector:
             self.detector.setInputSize((w, h))
             _, faces = self.detector.detect(img_bgr)
             if faces is not None and len(faces) > 0:
+                valid_faces = [f for f in faces if float(f[-1]) >= 0.65]
+                face_count = len(valid_faces) if len(valid_faces) > 0 else len(faces)
                 best = max(faces, key=lambda f: f[-1])
                 x, y, fw, fh = map(int, best[:4])
                 
@@ -250,8 +252,11 @@ class FaceDetector:
                     "brightness": round(brightness, 2)
                 }
 
+                liveness = self.check_anti_spoofing(crop) if crop.size > 0 else {"is_live": True, "score": 1.0, "reason": "skip"}
+
                 return {
                     "face_detected": True,
+                    "face_count": int(face_count),
                     "bbox": {"x": x, "y": y, "width": fw, "height": fh, "confidence": float(best[-1])},
                     "pose": {
                         "pose": pose_label,
@@ -266,10 +271,11 @@ class FaceDetector:
                         "mouth_right": mr,
                         "mouth_left": ml
                     },
-                    "quality": quality
+                    "quality": quality,
+                    "liveness": liveness
                 }
 
         # Fallback khi không có mặt
-        return {"face_detected": False}
+        return {"face_detected": False, "face_count": 0}
 
 detector_instance = FaceDetector()

@@ -5,9 +5,9 @@ export default function AdmissionsFooter() {
   return (
     <footer className="bg-[#071223] text-slate-300 pt-12 md:pt-16 pb-8 border-t border-slate-800" data-purpose="site-footer" id="footer">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 mb-10 md:mb-12">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 lg:gap-10 mb-10 md:mb-12">
           {/* Col 1: Brand Info */}
-          <div className="lg:col-span-4">
+          <div className="col-span-2 lg:col-span-4">
             <Link to="/tuyensinh" className="flex items-center gap-3 bg-white/10 hover:bg-white/15 p-3 rounded-xl w-fit mb-3 transition-colors">
               <img
                 src="/logo-smartedu2.png"
@@ -62,7 +62,7 @@ export default function AdmissionsFooter() {
           </div>
 
           {/* Col 4: Kết nối chính thức */}
-          <div className="lg:col-span-3">
+          <div className="col-span-2 sm:col-span-1 lg:col-span-3">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3.5">Kết nối chính thức</h4>
             <ul className="space-y-1 sm:space-y-2 text-xs">
               <li><a className="inline-flex items-center py-1.5 sm:py-0.5 hover:text-white transition-colors" href="https://ntu-uni.edu.vn" target="_blank" rel="noreferrer">ntu-uni.edu.vn</a></li>

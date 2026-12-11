@@ -7,23 +7,28 @@ import {
   Menu,
   X,
   LogIn,
+  LogOut,
+  User,
+  LayoutDashboard,
   GraduationCap
 } from 'lucide-react';
 
 export default function AdmissionsHeader() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [schoolsDropdownOpen, setSchoolsDropdownOpen] = useState(false);
   const [moreNavDropdownOpen, setMoreNavDropdownOpen] = useState(false);
+  const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const studentDropdownRef = useRef(null);
   const schoolsDropdownRef = useRef(null);
   const moreNavDropdownRef = useRef(null);
+  const accountDropdownRef = useRef(null);
 
   // Theo dõi vị trí cuộn trang với cơ chế Hysteresis (vùng đệm trễ 60px - 130px) + requestAnimationFrame chống nháy 100%
   useEffect(() => {
@@ -65,12 +70,16 @@ export default function AdmissionsHeader() {
       if (moreNavDropdownRef.current && !moreNavDropdownRef.current.contains(event.target)) {
         setMoreNavDropdownOpen(false);
       }
+      if (accountDropdownRef.current && !accountDropdownRef.current.contains(event.target)) {
+        setAccountDropdownOpen(false);
+      }
     }
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setStudentDropdownOpen(false);
         setSchoolsDropdownOpen(false);
         setMoreNavDropdownOpen(false);
+        setAccountDropdownOpen(false);
         setMobileMenuOpen(false);
       }
     }
@@ -87,25 +96,27 @@ export default function AdmissionsHeader() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const dashboardLink = user
-    ? user.role === 'admin'
-      ? '/admin'
-      : user.role === 'faculty_manager'
-        ? '/faculty'
-        : user.role === 'teacher'
-          ? '/teacher'
-          : '/student'
-    : '/login';
+  const dashboardLink =
+    isAuthenticated && user
+      ? user.role === 'admin'
+        ? '/admin'
+        : user.role === 'faculty_manager'
+          ? '/faculty'
+          : user.role === 'teacher'
+            ? '/teacher'
+            : '/student'
+      : '/login';
 
-  const dashboardLabel = user
-    ? user.role === 'admin'
-      ? 'Quản trị'
-      : user.role === 'faculty_manager'
-        ? 'Cổng Khoa'
-        : user.role === 'teacher'
-          ? 'Bàn Giảng viên'
-          : 'Bàn Sinh viên'
-    : 'Đăng nhập';
+  const roleLabel =
+    user?.role === 'admin'
+      ? 'Quản trị viên'
+      : user?.role === 'faculty_manager'
+        ? 'Quản lý Khoa'
+        : user?.role === 'teacher'
+          ? 'Giảng viên'
+          : 'Sinh viên';
+
+  const displayName = user?.profile?.ho_ten || user?.username || 'Tài khoản';
 
   const navLinkClass = ({ isActive }) =>
     `transition-colors py-1.5 font-semibold rounded focus-visible:outline-none focus-visible:ring-2 ${
@@ -224,40 +235,84 @@ export default function AdmissionsHeader() {
             </Link>
             <span className="text-white/30" aria-hidden="true">|</span>
 
-            {/* Login Shortcut */}
-            <Link
-              to={dashboardLink}
-              className="hover:text-sky-200 transition-colors inline-flex items-center gap-1 min-h-[44px] font-bold text-sky-100"
-              title="Đăng nhập tài khoản"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{dashboardLabel}</span>
-            </Link>
+            {/* Login / Active Session Dropdown */}
+            {isAuthenticated && user ? (
+              <div className="relative inline-flex items-center text-left" ref={accountDropdownRef}>
+                <button
+                  type="button"
+                  aria-expanded={accountDropdownOpen}
+                  aria-haspopup="true"
+                  onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
+                  className="hover:text-sky-200 transition-colors inline-flex items-center gap-1.5 min-h-[44px] px-1.5 font-bold text-sky-100 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  title={`Đang đăng nhập: ${displayName} (${roleLabel})`}
+                >
+                  <User className="w-3.5 h-3.5 text-sky-200" />
+                  <span className="max-w-[110px] truncate">{user.username || displayName}</span>
+                  <ChevronDown className={`w-3 h-3 opacity-80 transition-transform ${accountDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {accountDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-2xl border border-slate-200 py-2 px-2.5 z-50 text-slate-800 text-xs font-normal normal-case animate-dropdown-in">
+                    <div className="px-2.5 py-2 border-b border-slate-100 mb-1">
+                      <div className="text-[10px] uppercase font-bold text-slate-400">Đang đăng nhập ({roleLabel})</div>
+                      <div className="text-xs font-bold text-slate-900 truncate mt-0.5">{displayName}</div>
+                    </div>
+                    <Link
+                      to={dashboardLink}
+                      onClick={() => setAccountDropdownOpen(false)}
+                      className="flex items-center gap-2 py-2 px-2.5 text-slate-800 hover:text-[#1B4498] hover:bg-blue-50 rounded-lg font-semibold transition-colors"
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-[#1B4498]" />
+                      <span>Vào Cổng làm việc</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountDropdownOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 py-2 px-2.5 text-rose-600 hover:bg-rose-50 rounded-lg font-semibold transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="hover:text-sky-200 transition-colors inline-flex items-center gap-1 min-h-[44px] font-bold text-sky-100"
+                title="Đăng nhập tài khoản SmartEdu"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Đăng nhập</span>
+              </Link>
+            )}
           </div>
 
         </div>
       </div>
 
-      {/* Tier 2: Main Navigation Bar (Có placeholder giữ chỗ h-20 chống nháy 100%) */}
-      <div className="h-20 w-full">
+      {/* Tier 2: Main Navigation Bar (Có placeholder giữ chỗ h-16 sm:h-20 chống nháy 100%) */}
+      <div className="h-16 sm:h-20 w-full">
         <div className={`w-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isScrolled
             ? 'fixed top-0 left-0 right-0 z-50 bg-[#1B4498] shadow-lg shadow-blue-950/25 border-b border-blue-900/60 animate-header-slide-down'
             : 'relative bg-white border-b border-slate-200/80'
         }`}>
-        <nav aria-label="Điều hướng tuyển sinh" className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-5 relative z-40 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isScrolled ? 'h-14 py-1' : 'h-20'
+        <nav aria-label="Điều hướng tuyển sinh" className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-5 relative z-40 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isScrolled ? 'h-14 py-1' : 'h-16 sm:h-20'
         }`}>
           {/* Logo Branding */}
-          <Link to="/tuyensinh" className="shrink-0 flex items-center gap-2 sm:gap-3 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-purpose="site-logo">
+          <Link to="/tuyensinh" className="min-w-0 shrink flex items-center gap-1.5 sm:gap-3 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-purpose="site-logo">
             <img
               src="/logo-smartedu2.png"
               alt="SmartEdu Platform"
               className={`object-contain shrink-0 rounded-lg bg-white p-0.5 group-hover:scale-105 transition-all duration-300 ${
-                isScrolled ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9 sm:h-11 sm:w-11'
+                isScrolled ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-8 w-8 sm:h-11 sm:w-11'
               }`}
             />
-            <div className={`flex flex-col border-l pl-2.5 sm:pl-3 leading-tight transition-colors duration-300 ${
+            <div className={`flex flex-col border-l pl-2 sm:pl-3 leading-tight transition-colors duration-300 ${
               isScrolled ? 'border-white/30' : 'border-slate-200'
             }`}>
               <span className={`text-sm sm:text-base font-extrabold tracking-tight transition-colors ${
@@ -265,7 +320,7 @@ export default function AdmissionsHeader() {
               }`}>
                 Smart<span className="text-[#E85A2A]">Edu</span>
               </span>
-              <span className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-[0.16em] ${
+              <span className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-[0.12em] sm:tracking-[0.16em] ${
                 isScrolled ? 'text-sky-200' : 'text-[#1B4498]'
               }`}>
                 TUYỂN SINH 2026
@@ -325,27 +380,27 @@ export default function AdmissionsHeader() {
           </ul>
 
           {/* CTA Action Button & Mobile Trigger */}
-          <div className="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
+          <div className="shrink-0 flex items-center gap-1 sm:gap-2.5">
             <Link
               to="/tuyensinh/dang-ky"
-              className="human-interactive inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-5 bg-[#C84316] hover:bg-[#B03912] text-white text-xs sm:text-sm font-semibold rounded-full shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="human-interactive inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-[38px] sm:min-h-[44px] px-3 sm:px-5 bg-[#C84316] hover:bg-[#B03912] text-white text-[11px] sm:text-sm font-semibold rounded-full shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
               <span className="sm:hidden">Tư vấn</span>
               <span className="hidden sm:inline">Đăng ký tư vấn</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             </Link>
 
-            {/* Mobile Drawer Trigger (>= 44px) */}
+            {/* Mobile Drawer Trigger */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-expanded={mobileMenuOpen}
-              className={`lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+              className={`lg:hidden w-10 h-10 sm:w-11 sm:h-11 inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                 isScrolled ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:text-[#1B4498] hover:bg-blue-50'
               }`}
               aria-label="Mở Menu"
             >
-              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+              {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
         </nav>
@@ -407,13 +462,39 @@ export default function AdmissionsHeader() {
                 >
                   ← Về Trang chủ Đại học Nguyễn Trãi
                 </Link>
-                <Link
-                  to={dashboardLink}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center min-h-[44px] px-3 py-2 text-xs font-semibold text-[#1B4498] bg-blue-50/70 hover:bg-blue-100 rounded-lg"
-                >
-                  Đăng nhập cổng đào tạo SmartEdu →
-                </Link>
+                {isAuthenticated && user ? (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="px-3 text-[11px] text-slate-500">
+                      Đang đăng nhập: <strong className="text-slate-800">{displayName}</strong> ({roleLabel})
+                    </div>
+                    <Link
+                      to={dashboardLink}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 py-2 text-xs font-semibold text-[#1B4498] bg-blue-50/70 hover:bg-blue-100 rounded-lg"
+                    >
+                      Vào Cổng làm việc ({roleLabel}) →
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 min-h-[44px] px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Đăng xuất tài khoản</span>
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center min-h-[44px] px-3 py-2 text-xs font-semibold text-[#1B4498] bg-blue-50/70 hover:bg-blue-100 rounded-lg"
+                  >
+                    Đăng nhập cổng đào tạo SmartEdu →
+                  </Link>
+                )}
               </div>
             </div>
 

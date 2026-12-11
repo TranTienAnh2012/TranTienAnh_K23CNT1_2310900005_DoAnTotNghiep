@@ -1,98 +1,48 @@
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('../config/db');
+const { connectMongo } = require('../config/mongo');
+const { RagDocument, RagDocumentChunk, ChatbotConfig } = require('../models/ragModels');
 
 let initPromise = null;
 
 /**
- * Đảm bảo 4 bảng MySQL của hệ thống Hybrid RAG Chat AI tồn tại:
+ * Đảm bảo kết nối MongoDB & khởi tạo 4 collection của hệ thống Hybrid RAG Chat AI:
  * 1. rag_documents       - Hồ sơ tài liệu gốc (PDF/DOCX/MD/TXT/MySQL Sync)
  * 2. rag_document_chunks - Từng đoạn văn bản đã cắt, khớp 1-1 với vector_id trong ChromaDB
  * 3. rag_chat_sessions   - Phiên hội thoại của khách / người dùng nội bộ
- * 4. rag_chat_messages   - Lịch sử tin nhắn, trích dẫn nguồn & phản hồi 👍/👎
+ * 4. rag_chat_messages   - Lịch sử tin nhắn, mảng trích dẫn nguồn BSON & phản hồi 👍/👎
  */
-async function ensureRagTables() {
+async function ensureRagCollections() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS rag_documents (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        doc_key VARCHAR(120) NOT NULL UNIQUE,
-        title VARCHAR(255) NOT NULL,
-        file_name VARCHAR(255) DEFAULT NULL,
-        file_path VARCHAR(500) DEFAULT NULL,
-        file_type VARCHAR(30) NOT NULL DEFAULT 'md',
-        file_size BIGINT DEFAULT 0,
-        category VARCHAR(60) NOT NULL DEFAULT 'general',
-        access_scope VARCHAR(30) NOT NULL DEFAULT 'public',
-        source_type VARCHAR(30) NOT NULL DEFAULT 'upload',
-        chunk_count INT NOT NULL DEFAULT 0,
-        char_count INT NOT NULL DEFAULT 0,
-        is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        status ENUM('processing', 'indexed', 'failed') NOT NULL DEFAULT 'indexed',
-        error_message TEXT DEFAULT NULL,
-        uploaded_by INT DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_rag_docs_scope (access_scope),
-        INDEX idx_rag_docs_active (is_active),
-        INDEX idx_rag_docs_category (category)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
+    await connectMongo();
+    await Promise.all([
+      RagDocument.createIndexes().catch(() => {}),
+      RagDocumentChunk.createIndexes().catch(() => {})
+    ]);
 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS rag_document_chunks (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        document_id INT NOT NULL,
-        chunk_index INT NOT NULL DEFAULT 0,
-        section_heading VARCHAR(255) DEFAULT '',
-        content LONGTEXT NOT NULL,
-        char_count INT NOT NULL DEFAULT 0,
-        vector_id VARCHAR(180) NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_rag_chunks_doc (document_id),
-        INDEX idx_rag_chunks_vec (vector_id),
-        CONSTRAINT fk_rag_chunks_doc FOREIGN KEY (document_id)
-          REFERENCES rag_documents(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
+    // Đảm bảo bản ghi cấu hình mặc định trong MongoDB (chatbot_configs)
+    await ChatbotConfig.findOneAndUpdate(
+      { key: 'default' },
+      {
+        $setOnInsert: {
+          key: 'default',
+          default_provider: (process.env.RAG_LLM_PROVIDER || 'auto').toLowerCase(),
+          groq_model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+          gemini_model: process.env.GEMINI_MODEL || 'gemini-flash-latest',
+          gemini_fallback_model: process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest',
+          openai_model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+          max_output_tokens: parseInt(process.env.RAG_MAX_OUTPUT_TOKENS, 10) || 650,
+          cache_ttl_seconds: parseInt(process.env.RAG_CACHE_TTL_SECONDS, 10) || 300,
+          cohere_max_per_min: parseInt(process.env.RAG_COHERE_MAX_PER_MIN, 10) || 8,
+          cohere_max_per_day: parseInt(process.env.RAG_COHERE_MAX_PER_DAY, 10) || 30
+        }
+      },
+      { upsert: true }
+    );
 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS rag_chat_sessions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        session_uuid VARCHAR(64) NOT NULL UNIQUE,
-        user_id INT DEFAULT NULL,
-        user_role VARCHAR(30) NOT NULL DEFAULT 'guest',
-        title VARCHAR(255) DEFAULT 'Cuộc trò chuyện mới',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_rag_sessions_user (user_id),
-        INDEX idx_rag_sessions_role (user_role)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS rag_chat_messages (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        session_id INT NOT NULL,
-        sender ENUM('user', 'assistant') NOT NULL,
-        content LONGTEXT NOT NULL,
-        citations_json JSON DEFAULT NULL,
-        used_live_context BOOLEAN NOT NULL DEFAULT FALSE,
-        provider_used VARCHAR(50) DEFAULT NULL,
-        model_used VARCHAR(120) DEFAULT NULL,
-        latency_ms INT DEFAULT 0,
-        feedback TINYINT DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_rag_msgs_session (session_id),
-        INDEX idx_rag_msgs_feedback (feedback),
-        CONSTRAINT fk_rag_msgs_session FOREIGN KEY (session_id)
-          REFERENCES rag_chat_sessions(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-
-    // Đảm bảo 4 tài liệu tri thức gốc của ĐH Nguyễn Trãi có hồ sơ trong rag_documents
+    // Đảm bảo 4 tài liệu tri thức gốc của ĐH Nguyễn Trãi có hồ sơ trong MongoDB (rag_documents)
     await ensureSeedDocumentsCatalog();
   })().catch((err) => {
     initPromise = null;
@@ -141,34 +91,59 @@ async function ensureSeedDocumentsCatalog() {
     const fullPath = path.join(seedDir, def.file);
     if (!fs.existsSync(fullPath)) continue;
 
-    const [existing] = await pool.execute('SELECT id FROM rag_documents WHERE doc_key = ?', [def.doc_key]);
-    if (existing.length > 0) continue;
-
+    const existing = await RagDocument.findOne({ doc_key: def.doc_key }).select('_id content').lean();
     const content = fs.readFileSync(fullPath, 'utf8');
+    if (existing) {
+      if (!existing.content) {
+        await RagDocument.updateOne({ _id: existing._id }, { $set: { content } });
+      }
+      continue;
+    }
+
     const stat = fs.statSync(fullPath);
+    const sections = content
+      .split(/\n(?=##\s+)/g)
+      .map((s) => s.trim())
+      .filter(Boolean);
 
-    const [ins] = await pool.execute(
-      `INSERT INTO rag_documents
-        (doc_key, title, file_name, file_path, file_type, file_size, category, access_scope, source_type, chunk_count, char_count, is_active, status)
-       VALUES (?, ?, ?, ?, 'md', ?, ?, ?, 'seed', 1, ?, TRUE, 'indexed')`,
-      [def.doc_key, def.title, def.file, fullPath, stat.size, def.category, def.access_scope, content.length]
-    );
+    const doc = await RagDocument.create({
+      doc_key: def.doc_key,
+      title: def.title,
+      content,
+      file_name: def.file,
+      file_path: fullPath,
+      file_type: 'md',
+      file_size: stat.size,
+      category: def.category,
+      access_scope: def.access_scope,
+      source_type: 'seed',
+      chunk_count: sections.length,
+      char_count: content.length,
+      is_active: true,
+      status: 'indexed'
+    });
 
-    // Tách sơ bộ theo mục ## để Admin có thể xem trước chunks ngay cả khi chưa gọi re-index
-    const sections = content.split(/\n(?=##\s+)/g).map((s) => s.trim()).filter(Boolean);
-    const docId = ins.insertId;
-    for (let i = 0; i < sections.length; i++) {
-      const firstLine = sections[i].split('\n')[0].replace(/^#+\s*/, '').trim();
-      await pool.execute(
-        `INSERT INTO rag_document_chunks (document_id, chunk_index, section_heading, content, char_count, vector_id)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [docId, i, firstLine.slice(0, 250) || def.title, sections[i], sections[i].length, `${def.doc_key}_chunk_${i}`]
+    if (sections.length > 0) {
+      await RagDocumentChunk.insertMany(
+        sections.map((sectionText, i) => {
+          const firstLine = sectionText.split('\n')[0].replace(/^#+\s*/, '').trim();
+          return {
+            document_id: doc._id,
+            doc_key: def.doc_key,
+            chunk_index: i,
+            section_heading: firstLine.slice(0, 250) || def.title,
+            content: sectionText,
+            char_count: sectionText.length,
+            vector_id: `${def.doc_key}_chunk_${i}`
+          };
+        })
       );
     }
-    await pool.execute('UPDATE rag_documents SET chunk_count = ? WHERE id = ?', [sections.length, docId]);
   }
 }
 
 module.exports = {
-  ensureRagTables
+  ensureRagCollections,
+  // Giữ alias tương thích ngược với các điểm gọi hiện có
+  ensureRagTables: ensureRagCollections
 };

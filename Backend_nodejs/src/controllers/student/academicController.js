@@ -1,8 +1,11 @@
 const { pool } = require('../../config/db');
+const { computeSemesterMeta } = require('../../utils/semesterHelper');
+const academicGradingService = require('../../services/academicGradingService');
 
 /**
  * Controller Nghiệp vụ Đào tạo Sinh viên (Cổng Sinh viên)
  * Bao gồm: Chương trình đào tạo, Điểm số, Cảnh báo học vụ, Học phí, Điểm rèn luyện, Ý kiến
+ * (Tầng HTTP mỏng cho CTĐT & Bảng điểm — ủy quyền toàn bộ nghiệp vụ cho academicGradingService)
  */
 const academicController = {
   /**
@@ -16,78 +19,12 @@ const academicController = {
         return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
       }
 
-      // Lấy thông tin lớp, khoa, khóa học của SV
-      const [svInfo] = await pool.execute(
-        `SELECT sv.id, sv.lop_id, l.khoa_hoc, l.khoa_id, l.ma_nganh, k.ten_khoa 
-         FROM sinh_vien sv
-         LEFT JOIN lop l ON sv.lop_id = l.id
-         LEFT JOIN khoa k ON l.khoa_id = k.id
-         WHERE sv.id = ?`,
-        [studentId]
-      );
-
-      if (svInfo.length === 0) {
+      const data = await academicGradingService.getStudentCurriculumProgress(studentId);
+      if (!data) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy sinh viên.' });
       }
 
-      const { khoa_id, khoa_hoc, ten_khoa, ma_nganh } = svInfo[0];
-      const yearMatch = khoa_hoc ? (khoa_hoc.match(/\d{4}/)?.[0] || khoa_hoc) : '2023';
-
-      // Tìm khung CTĐT phù hợp với Khoa và Ngành/Khóa
-      const [ctdtList] = await pool.execute(
-        `SELECT ctdt.id, ctdt.ma_ctdt, ctdt.ten_ctdt, ctdt.khoa_tuyen_sinh, ctdt.tong_tin_chi_yeu_cau,
-                ctdt.chuyen_nganh, ctdt.he_dao_tao,
-                n.ma_nganh, n.ten_nganh
-         FROM chuong_trinh_dao_tao ctdt
-         JOIN nganh_hoc n ON ctdt.nganh_hoc_id = n.id
-         WHERE ctdt.is_deleted = FALSE 
-           AND (ctdt.khoa_id = ? OR ? IS NULL)
-         ORDER BY 
-           CASE WHEN n.ma_nganh = ? THEN 1 ELSE 2 END,
-           CASE WHEN ctdt.khoa_tuyen_sinh = ? OR ctdt.khoa_tuyen_sinh LIKE CONCAT('%', ?, '%') THEN 1 ELSE 2 END,
-           ctdt.id DESC
-         LIMIT 1`,
-        [khoa_id || null, khoa_id || null, ma_nganh || '', yearMatch, yearMatch]
-      );
-
-      let curriculum = ctdtList[0] || null;
-      let courses = [];
-
-      if (curriculum) {
-        // Lấy danh sách các học phần trong khung CTĐT
-        const [courseRows] = await pool.execute(
-          `SELECT 
-            chp.id, chp.hoc_ky_goi_y, chp.khoi_kien_thuc, chp.loai_hoc_phan,
-            COALESCE(chp.so_tiet, mh.so_tin_chi * 15) AS so_tiet,
-            chp.dieu_kien_tien_quyet, chp.nhom_tu_chon, chp.ghi_chu, chp.de_cuong_url,
-            mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi, mh.so_buoi_hoc,
-            tq.ma_mon AS ma_mon_tien_quyet, tq.ten_mon AS ten_mon_tien_quyet,
-            sh.ma_mon AS ma_mon_song_hanh, sh.ten_mon AS ten_mon_song_hanh,
-            -- Kiểm tra xem sinh viên đã học môn này chưa và kết quả
-            (SELECT dkhp.ket_qua 
-             FROM dang_ky_hoc_phan dkhp
-             JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
-             WHERE dkhp.sinh_vien_id = ? AND lhp.mon_hoc_id = mh.id
-             ORDER BY dkhp.id DESC LIMIT 1) AS trang_thai_hoc
-           FROM ctdt_hoc_phan chp
-           JOIN mon_hoc mh ON chp.mon_hoc_id = mh.id
-           LEFT JOIN mon_hoc tq ON chp.mon_tien_quyet_id = tq.id
-           LEFT JOIN mon_hoc sh ON chp.mon_song_hanh_id = sh.id
-           WHERE chp.chuong_trinh_dao_tao_id = ?
-           ORDER BY chp.hoc_ky_goi_y ASC, chp.loai_hoc_phan ASC, mh.ma_mon ASC`,
-          [studentId, curriculum.id]
-        );
-        courses = courseRows;
-      }
-
-      return res.status(200).json({
-        success: true,
-        data: {
-          curriculum,
-          facultyName: ten_khoa,
-          courses
-        }
-      });
+      return res.status(200).json({ success: true, data });
     } catch (error) {
       console.error('[academicController.getCurriculum]', error);
       return res.status(500).json({ success: false, message: error.message });
@@ -106,222 +43,9 @@ const academicController = {
       }
 
       const { hoc_ky_id } = req.query;
+      const data = await academicGradingService.getStudentTranscript(studentId, hoc_ky_id);
 
-      // 1. Lấy danh mục các học kỳ sinh viên đã/đang học
-      const [semesters] = await pool.execute(
-        `SELECT DISTINCT hk.id, hk.ten_hoc_ky, hk.nam_hoc
-         FROM dang_ky_hoc_phan dkhp
-         JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
-         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id
-         WHERE dkhp.sinh_vien_id = ?
-         ORDER BY hk.nam_hoc DESC, hk.id DESC`,
-        [studentId]
-      );
-
-      // 2. Lấy danh sách điểm tất cả các môn theo học kỳ trực tiếp từ dang_ky_hoc_phan
-      const [grades] = await pool.execute(
-        `SELECT 
-          dkhp.id AS dang_ky_hoc_phan_id,
-          hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
-          lhp.id AS lop_hoc_phan_id,
-          lhp.ma_lhp, lhp.ten_lhp, lhp.phong_hoc_mac_dinh,
-          lhp.trang_thai_nhap_diem,
-          COALESCE(lhp.ty_le_chuyen_can, mh.ty_le_chuyen_can, 0.1) AS ty_le_chuyen_can,
-          COALESCE(lhp.ty_le_giua_ky, mh.ty_le_giua_ky, 0.3) AS ty_le_giua_ky,
-          COALESCE(lhp.ty_le_cuoi_ky, mh.ty_le_cuoi_ky, 0.6) AS ty_le_cuoi_ky,
-          mh.ma_mon, mh.ten_mon, mh.so_tin_chi,
-          gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien,
-          -- Điểm thành phần trực tiếp từ dang_ky_hoc_phan
-          dkhp.diem_chuyen_can,
-          dkhp.diem_giua_ky,
-          dkhp.diem_cuoi_ky,
-          dkhp.diem_tong_ket_he10,
-          dkhp.diem_tong_ket_he4,
-          dkhp.diem_chu,
-          dkhp.ket_qua,
-          dkhp.dieu_kien_du_thi,
-          dkhp.ghi_chu AS ghi_chu_diem,
-          -- Thông tin thi cử
-          dkhp.so_bao_danh,
-          dkhp.vi_tri_ngoi,
-          dkhp.thoi_gian_checkin_thi,
-          dkhp.trang_thai_thi,
-          ct.ngay_thi, ct.gio_bat_dau AS gio_thi, ct.gio_ket_thuc, ct.phong_thi,
-          -- Tỷ lệ điểm danh thực tế từ Face AI
-          (SELECT COUNT(*) FROM lich_su_diem_danh dd 
-           JOIN buoi_hoc bh ON dd.buoi_hoc_id = bh.id 
-           WHERE bh.lop_hoc_phan_id = lhp.id AND dd.sinh_vien_id = ? AND dd.trang_thai = 'Present') AS so_buoi_co_mat,
-          (SELECT COUNT(*) FROM buoi_hoc bh 
-           WHERE bh.lop_hoc_phan_id = lhp.id AND bh.is_deleted = FALSE) AS tong_so_buoi_da_hoc
-         FROM dang_ky_hoc_phan dkhp
-         JOIN lop_hoc_phan lhp ON dkhp.lop_hoc_phan_id = lhp.id
-         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
-         JOIN hoc_ky hk ON lhp.hoc_ky_id = hk.id
-         LEFT JOIN \`tk_khoa_&_giang_vien\` gv ON lhp.giang_vien_id = gv.id
-         LEFT JOIN ca_thi ct ON dkhp.ca_thi_id = ct.id
-         WHERE dkhp.sinh_vien_id = ?
-         ORDER BY hk.id DESC, mh.ma_mon ASC`,
-        [studentId, studentId]
-      );
-
-      // TỰ ĐỘNG TÍNH TOÁN BẢNG TỔNG HỢP HỌC KỲ (GPA / CPA / XẾP LOẠI) TRỰC TIẾP TỪ GRADES
-      const semesterMap = {};
-      grades.forEach(g => {
-        const hkId = g.hoc_ky_id || 1;
-        if (!semesterMap[hkId]) {
-          semesterMap[hkId] = {
-            hoc_ky_id: hkId,
-            ten_hoc_ky: g.ten_hoc_ky || 'Học kỳ 1',
-            nam_hoc: g.nam_hoc || '2024-2025',
-            courses: []
-          };
-        }
-        semesterMap[hkId].courses.push(g);
-      });
-
-      const semesterList = Object.values(semesterMap);
-      let cummulativePassedCredits = 0;
-      let cummulativeWeightedPoints = 0;
-      let cummulativeTotalCreditsForGpa = 0;
-
-      const summaries = semesterList.map(sem => {
-        let semCredits = 0;
-        let semPassedCredits = 0;
-        let semWeightedPoints10 = 0;
-        let semWeightedPoints4 = 0;
-        let semCreditsWithGrades = 0;
-        let soMonThiLai = 0;
-        let soMonHocLai = 0;
-        let soMonChoDiem = 0;
-
-        sem.courses.forEach(c => {
-          const tc = Number(c.so_tin_chi) || 0;
-          semCredits += tc;
-          if (c.ket_qua === 'Dat') {
-            semPassedCredits += tc;
-          }
-          if (c.diem_tong_ket_he4 !== null && c.diem_tong_ket_he4 !== undefined) {
-            const h4 = Number(c.diem_tong_ket_he4);
-            const h10 = Number(c.diem_tong_ket_he10) || 0;
-            semWeightedPoints4 += h4 * tc;
-            semWeightedPoints10 += h10 * tc;
-            semCreditsWithGrades += tc;
-
-            cummulativeWeightedPoints += h4 * tc;
-            cummulativeTotalCreditsForGpa += tc;
-
-            if (h4 === 0 || c.diem_chu === 'F') {
-              soMonHocLai += 1;
-            }
-          } else {
-            soMonChoDiem += 1;
-          }
-
-          if (c.ket_qua === 'KhongDat' || (c.diem_cuoi_ky !== null && Number(c.diem_cuoi_ky) < 4.0)) {
-            soMonThiLai += 1;
-          }
-        });
-
-        cummulativePassedCredits += semPassedCredits;
-
-        const gpa_he4 = semCreditsWithGrades > 0 ? Number((semWeightedPoints4 / semCreditsWithGrades).toFixed(2)) : null;
-        const gpa_he10 = semCreditsWithGrades > 0 ? Number((semWeightedPoints10 / semCreditsWithGrades).toFixed(2)) : null;
-        const cpa_tich_luy_he4 = cummulativeTotalCreditsForGpa > 0 
-          ? Number((cummulativeWeightedPoints / cummulativeTotalCreditsForGpa).toFixed(2)) 
-          : gpa_he4;
-
-        let xep_loai_hoc_luc = 'Đang học';
-        const scoreToCheck = cpa_tich_luy_he4 !== null ? cpa_tich_luy_he4 : gpa_he4;
-        if (scoreToCheck !== null) {
-          if (scoreToCheck >= 3.6) xep_loai_hoc_luc = 'Xuất sắc';
-          else if (scoreToCheck >= 3.2) xep_loai_hoc_luc = 'Giỏi';
-          else if (scoreToCheck >= 2.5) xep_loai_hoc_luc = 'Khá';
-          else if (scoreToCheck >= 2.0) xep_loai_hoc_luc = 'Trung bình';
-          else xep_loai_hoc_luc = 'Yếu';
-        }
-
-        let xep_loai_he10 = 'Đang học';
-        if (gpa_he10 !== null) {
-          if (gpa_he10 >= 9.0) xep_loai_he10 = 'Xuất sắc';
-          else if (gpa_he10 >= 8.0) xep_loai_he10 = 'Giỏi';
-          else if (gpa_he10 >= 6.5) xep_loai_he10 = 'Khá';
-          else if (gpa_he10 >= 5.0) xep_loai_he10 = 'Trung bình';
-          else xep_loai_he10 = 'Yếu';
-        }
-
-        return {
-          id: sem.hoc_ky_id,
-          sinh_vien_id: studentId,
-          hoc_ky_id: sem.hoc_ky_id,
-          ten_hoc_ky: sem.ten_hoc_ky,
-          nam_hoc: sem.nam_hoc,
-          so_tin_chi_hoc_ky: semCredits,
-          so_tin_chi_dat: semPassedCredits,
-          gpa_he10: gpa_he10 !== null ? gpa_he10 : 0,
-          gpa_he4: gpa_he4 !== null ? gpa_he4 : 0,
-          so_tin_chi_tich_luy: cummulativePassedCredits,
-          cpa_tich_luy_he4: cpa_tich_luy_he4 !== null ? cpa_tich_luy_he4 : 0,
-          xep_loai_hoc_luc,
-          xep_hang_hoc_luc: xep_loai_hoc_luc,
-          xep_loai_he4: xep_loai_hoc_luc,
-          xep_loai_he10,
-          so_mon_thi_lai: soMonThiLai,
-          so_mon_hoc_lai: soMonHocLai,
-          so_mon_cho_diem: soMonChoDiem
-        };
-      });
-
-      // Nếu sinh viên chưa có môn nào, trả về 1 bản ghi mặc định an toàn
-      if (summaries.length === 0) {
-        summaries.push({
-          sinh_vien_id: studentId,
-          so_tin_chi_hoc_ky: 0,
-          so_tin_chi_dat: 0,
-          gpa_he10: 0,
-          gpa_he4: 0,
-          so_tin_chi_tich_luy: 0,
-          cpa_tich_luy_he4: 0,
-          xep_loai_hoc_luc: 'Đang học',
-          xep_hang_hoc_luc: 'Đang học',
-          xep_loai_he4: 'Đang học',
-          xep_loai_he10: 'Đang học',
-          so_mon_thi_lai: 0,
-          so_mon_hoc_lai: 0,
-          so_mon_cho_diem: 0
-        });
-      }
-
-      // Format gọn điểm số nếu có sai số dấu phẩy động FLOAT từ MySQL
-      const formattedGrades = grades.map(g => {
-        const isPublished = ['DaCongBo', 'DaKhoa'].includes(g.trang_thai_nhap_diem);
-        return {
-          ...g,
-          da_cong_bo: isPublished,
-          trang_thai_nhap_diem: g.trang_thai_nhap_diem || 'ChuaNhap',
-          diem_chuyen_can: g.diem_chuyen_can !== null ? Number(Number(g.diem_chuyen_can).toFixed(1)) : null,
-          diem_giua_ky: g.diem_giua_ky !== null ? Number(Number(g.diem_giua_ky).toFixed(1)) : null,
-          diem_cuoi_ky: isPublished && g.diem_cuoi_ky !== null ? Number(Number(g.diem_cuoi_ky).toFixed(1)) : null,
-          diem_tong_ket_he10: isPublished && g.diem_tong_ket_he10 !== null ? Number(Number(g.diem_tong_ket_he10).toFixed(1)) : null,
-          diem_tong_ket_he4: isPublished && g.diem_tong_ket_he4 !== null ? Number(Number(g.diem_tong_ket_he4).toFixed(2)) : null,
-          diem_chu: isPublished ? g.diem_chu : null,
-          ket_qua: isPublished ? g.ket_qua : (g.dieu_kien_du_thi === 'CamThi' ? 'CamThi' : 'DangHoc'),
-        };
-      });
-
-      // Nếu có query param hoc_ky_id, lọc danh sách môn hiển thị theo học kỳ đó
-      const filteredGrades = hoc_ky_id && hoc_ky_id !== 'all'
-        ? formattedGrades.filter(g => String(g.hoc_ky_id) === String(hoc_ky_id))
-        : formattedGrades;
-
-      return res.status(200).json({
-        success: true,
-        data: {
-          grades: filteredGrades,
-          allGrades: formattedGrades,
-          semesters,
-          summaries
-        }
-      });
+      return res.status(200).json({ success: true, data });
     } catch (error) {
       console.error('[academicController.getGrades]', error);
       return res.status(500).json({ success: false, message: error.message });
@@ -339,10 +63,24 @@ const academicController = {
         return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
       }
 
-      // Trả về danh sách cảnh báo học vụ (Học lực tốt, không có cảnh báo)
+      const { ensureAcademicWarningsTable } = require('../../utils/academicWarningHelper');
+      await ensureAcademicWarningsTable();
+
+      const [rows] = await pool.execute(
+        `SELECT
+          cb.*,
+          DATE_FORMAT(cb.ngay_ra_quyet_dinh, '%Y-%m-%d') AS ngay_ra_quyet_dinh,
+          hk.ten_hoc_ky, hk.nam_hoc
+         FROM canh_bao_hoc_vu cb
+         JOIN hoc_ky hk ON cb.hoc_ky_id = hk.id
+         WHERE cb.sinh_vien_id = ?
+         ORDER BY cb.ngay_ra_quyet_dinh DESC, cb.id DESC`,
+        [studentId]
+      );
+
       return res.status(200).json({
         success: true,
-        data: []
+        data: rows
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

@@ -135,7 +135,7 @@ export default function ExamCheckin() {
     simulationMode,
     switchMode,
     refreshLocation
-  } = useGeolocation('campus', gpsConfig);
+  } = useGeolocation('real', gpsConfig);
 
   const gpsStatus = useMemo(() => checkGpsInRange(coords, gpsConfig), [coords, gpsConfig]);
   const gpsStatusRef = useRef(gpsStatus);
@@ -875,13 +875,10 @@ export default function ExamCheckin() {
                 Hồ sơ Face AI sẵn sàng dự thi
               </span>
             ) : (
-              <Link
-                to="/student/face-registration"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-bold transition-colors"
-              >
-                <AlertTriangle className="w-4 h-4" />
-                <span>Chưa đăng ký khuôn mặt — Đăng ký ngay</span>
-              </Link>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Chưa đăng ký khuôn mặt — Liên hệ Admin để cấp</span>
+              </span>
             )}
           </div>
         </div>

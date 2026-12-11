@@ -343,7 +343,7 @@ const studentAttendanceController = {
         return res.status(400).json({
           success: false,
           isGpsPassed: true,
-          message: 'Bạn chưa đăng ký mẫu khuôn mặt trên hệ thống. Vui lòng vào mục "Đăng ký khuôn mặt" trước.'
+          message: 'Bạn chưa có dữ liệu khuôn mặt trên hệ thống. Vui lòng liên hệ Quản trị viên (Admin / Phòng Đào tạo) để đăng ký khuôn mặt mẫu Face AI.'
         });
       }
 
@@ -437,7 +437,7 @@ const studentAttendanceController = {
   // Lấy cấu hình GPS giảng đường phục vụ đối soát
   async getGpsConfig(req, res) {
     try {
-      const location = await gpsService.getCampusLocation();
+      const location = await gpsService.getCampusLocation(true);
       return res.status(200).json({
         success: true,
         data: location

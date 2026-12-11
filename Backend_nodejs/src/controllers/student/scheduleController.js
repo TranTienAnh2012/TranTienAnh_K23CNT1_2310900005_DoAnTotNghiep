@@ -3,6 +3,7 @@ const {
   syncExpiredSchedulesAndExams,
   enrichSessionLifecycle
 } = require('../../services/scheduleLifecycleService');
+const { computeSemesterMeta } = require('../../utils/semesterHelper');
 
 /**
  * Controller Lịch học & Thời khóa biểu Sinh viên
@@ -51,6 +52,9 @@ const studentScheduleController = {
             mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi, mh.so_buoi_hoc,
             k.id AS khoa_id, k.ma_khoa, k.ten_khoa,
             hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
+            DATE_FORMAT(hk.ngay_bat_dau, '%Y-%m-%d') AS hoc_ky_ngay_bat_dau,
+            DATE_FORMAT(hk.ngay_ket_thuc, '%Y-%m-%d') AS hoc_ky_ngay_ket_thuc,
+            hk.is_active AS hoc_ky_is_active,
             gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien, gv.so_dien_thoai AS sdt_giang_vien,
             (SELECT COUNT(*) FROM dang_ky_hoc_phan dkm WHERE dkm.lop_hoc_phan_id = lhp.id) AS total_enrolled,
             target_l.id AS lop_id, target_l.ten_lop, target_l.ma_lop,
@@ -89,6 +93,9 @@ const studentScheduleController = {
             mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi, mh.so_buoi_hoc,
             k.id AS khoa_id, k.ma_khoa, k.ten_khoa,
             hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
+            DATE_FORMAT(hk.ngay_bat_dau, '%Y-%m-%d') AS hoc_ky_ngay_bat_dau,
+            DATE_FORMAT(hk.ngay_ket_thuc, '%Y-%m-%d') AS hoc_ky_ngay_ket_thuc,
+            hk.is_active AS hoc_ky_is_active,
             gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien, gv.so_dien_thoai AS sdt_giang_vien,
             (SELECT COUNT(*) FROM dang_ky_hoc_phan dkm WHERE dkm.lop_hoc_phan_id = lhp.id) AS total_enrolled,
             my_dd.id AS diem_danh_id, my_dd.trang_thai AS trang_thai_diem_danh, 
@@ -123,6 +130,9 @@ const studentScheduleController = {
             mh.id AS mon_hoc_id, mh.ma_mon, mh.ten_mon, mh.so_tin_chi, mh.so_buoi_hoc,
             k.id AS khoa_id, k.ma_khoa, k.ten_khoa,
             hk.id AS hoc_ky_id, hk.ten_hoc_ky, hk.nam_hoc,
+            DATE_FORMAT(hk.ngay_bat_dau, '%Y-%m-%d') AS hoc_ky_ngay_bat_dau,
+            DATE_FORMAT(hk.ngay_ket_thuc, '%Y-%m-%d') AS hoc_ky_ngay_ket_thuc,
+            hk.is_active AS hoc_ky_is_active,
             gv.ho_ten AS ten_giang_vien, gv.email AS email_giang_vien, gv.so_dien_thoai AS sdt_giang_vien,
             (SELECT COUNT(*) FROM dang_ky_hoc_phan dkm WHERE dkm.lop_hoc_phan_id = lhp.id) AS total_enrolled,
             dd.id AS diem_danh_id, dd.trang_thai AS trang_thai_diem_danh, 
@@ -169,12 +179,16 @@ const studentScheduleController = {
          ORDER BY l.khoa_id ASC, l.ten_lop ASC`
       );
 
-      // Lấy danh sách Học kỳ
-      const [semesters] = await pool.query(
-        'SELECT id, ten_hoc_ky, nam_hoc, is_active FROM hoc_ky WHERE is_deleted = FALSE ORDER BY id DESC'
+      // Lấy danh sách Học kỳ đầy đủ khung thời gian & trạng thái hiện hành
+      const [semestersRaw] = await pool.query(
+        `SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau, ngay_ket_thuc, is_active
+         FROM hoc_ky
+         WHERE is_deleted = FALSE
+         ORDER BY is_active DESC, ngay_bat_dau DESC, id DESC`
       );
-
       const now = new Date();
+      const semesters = semestersRaw.map((hk) => computeSemesterMeta(hk, now));
+
       return res.status(200).json({
         success: true,
         data: sessions.map((s) => ({

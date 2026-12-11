@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { X, Save, AlertCircle } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
 
-export default function ClassEditModal({ isOpen, onClose, cls, targetClass, faculties, onSuccess }) {
+export default function ClassEditModal({ isOpen, onClose, cls, targetClass, faculties, cohorts = [], onSuccess }) {
   const currentClass = targetClass || cls;
   const [formData, setFormData] = useState({
     ten_lop: '',
     khoa_hoc: '',
+    khoa_hoc_id: '',
     khoa_id: '',
     is_active: true
   });
@@ -15,22 +16,26 @@ export default function ClassEditModal({ isOpen, onClose, cls, targetClass, facu
 
   useEffect(() => {
     if (currentClass) {
+      const matchedCohort = cohorts.find(
+        (co) => String(co.id) === String(currentClass.khoa_hoc_id) || String(co.nien_khoa) === String(currentClass.khoa_hoc)
+      );
       setFormData({
         ten_lop: currentClass.ten_lop || '',
-        khoa_hoc: currentClass.khoa_hoc || '',
+        khoa_hoc: matchedCohort?.nien_khoa || currentClass.khoa_hoc || '',
+        khoa_hoc_id: matchedCohort?.id || currentClass.khoa_hoc_id || '',
         khoa_id: currentClass.khoa_id || '',
         is_active: typeof currentClass.is_active !== 'undefined' ? Boolean(currentClass.is_active) : true
       });
       setError('');
     }
-  }, [currentClass, isOpen]);
+  }, [currentClass, cohorts, isOpen]);
 
   if (!isOpen || !currentClass) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.ten_lop || !formData.khoa_hoc || !formData.khoa_id) {
-      setError('Vui lòng điền đủ tên lớp, khóa học và khoa.');
+    if (!formData.ten_lop || (!formData.khoa_hoc_id && !formData.khoa_hoc) || !formData.khoa_id) {
+      setError('Vui lòng điền đủ tên lớp, khóa đào tạo và khoa.');
       return;
     }
 
@@ -98,15 +103,38 @@ export default function ClassEditModal({ isOpen, onClose, cls, targetClass, facu
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                  Khóa Học <span className="text-rose-500">*</span>
+                  Khóa Đào Tạo <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.khoa_hoc}
-                  onChange={(e) => setFormData({ ...formData, khoa_hoc: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
-                />
+                {cohorts.length > 0 ? (
+                  <select
+                    required
+                    value={formData.khoa_hoc_id}
+                    onChange={(e) => {
+                      const chosen = cohorts.find((co) => String(co.id) === String(e.target.value));
+                      setFormData({
+                        ...formData,
+                        khoa_hoc_id: e.target.value,
+                        khoa_hoc: chosen?.nien_khoa || formData.khoa_hoc
+                      });
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium cursor-pointer"
+                  >
+                    <option value="">-- Chọn khóa đào tạo --</option>
+                    {cohorts.map((co) => (
+                      <option key={co.id} value={co.id}>
+                        {co.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    required
+                    value={formData.khoa_hoc}
+                    onChange={(e) => setFormData({ ...formData, khoa_hoc: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
+                  />
+                )}
               </div>
 
               <div>

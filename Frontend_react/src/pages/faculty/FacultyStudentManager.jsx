@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
+import toast from '../../utils/notify';
+import { parseCohortMeta } from '../../utils/semesterUtils';
 import { Users, Search, Filter, Eye, Phone, Mail, GraduationCap, X, CheckCircle2, ShieldCheck, MapPin } from 'lucide-react';
 
 export default function FacultyStudentManager() {
@@ -7,17 +9,34 @@ export default function FacultyStudentManager() {
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedCohort, setSelectedCohort] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
 
   // Xem chi tiết hồ sơ
   const [selectedStudentResume, setSelectedStudentResume] = useState(null);
   const [loadingResume, setLoadingResume] = useState(false);
 
+  const availableCohorts = useMemo(() => {
+    const map = new Map();
+    classes.forEach((c) => {
+      if (!c.khoa_hoc) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      if (!map.has(c.khoa_hoc)) map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [classes]);
+
+  const filteredClasses = useMemo(() => {
+    if (!selectedCohort) return classes;
+    return classes.filter((c) => String(c.khoa_hoc || '') === String(selectedCohort));
+  }, [classes, selectedCohort]);
+
   const fetchStudents = async () => {
     try {
       setLoading(true);
       const res = await facultyService.getStudents({
         search,
+        cohort: selectedCohort || undefined,
         lop_id: selectedClass || undefined
       });
       const payload = res?.data?.success ? res.data.data : (res?.success ? res.data : (res?.students ? res : null));
@@ -34,7 +53,7 @@ export default function FacultyStudentManager() {
 
   useEffect(() => {
     fetchStudents();
-  }, [selectedClass]);
+  }, [selectedCohort, selectedClass]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -51,7 +70,7 @@ export default function FacultyStudentManager() {
         setSelectedStudentResume(res.data.data);
       }
     } catch (err) {
-      alert('Lỗi tải sơ yếu lý lịch: ' + err.message);
+      toast.error('Lỗi tải sơ yếu lý lịch: ' + err.message);
     } finally {
       setLoadingResume(false);
     }
@@ -75,12 +94,28 @@ export default function FacultyStudentManager() {
         {/* Search & Filter Bar */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <select
+            value={selectedCohort}
+            onChange={(e) => {
+              setSelectedCohort(e.target.value);
+              setSelectedClass('');
+            }}
+            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-700 bg-white outline-none focus:border-[#1B4498] shadow-sm"
+          >
+            <option value="">Tất cả Khóa ({availableCohorts.length})</option>
+            {availableCohorts.map((co) => (
+              <option key={co.value} value={co.value}>
+                Khóa {co.label}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
             className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-base sm:text-sm font-medium text-slate-700 bg-white outline-none focus:border-[#1B4498] shadow-sm"
           >
-            <option value="">Tất cả các lớp trong Khoa</option>
-            {classes.map((c) => (
+            <option value="">Tất cả các lớp ({filteredClasses.length})</option>
+            {filteredClasses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.ma_lop} ({c.ten_lop})
               </option>

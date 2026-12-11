@@ -348,3 +348,13 @@
 .btn-danger:hover:not(:disabled) {
   background: #b91c1c;
 }
+
+/* Mobile horizontal swipe carousel utility (ẩn thanh cuộn, vuốt mượt kiểu app native) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

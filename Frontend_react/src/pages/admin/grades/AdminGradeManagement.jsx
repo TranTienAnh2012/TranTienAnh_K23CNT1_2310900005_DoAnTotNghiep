@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { adminService } from '../../../services/adminService';
+import Notification from '../../../components/common/Notification';
+import toast from '../../../utils/notify';
+import { parseCohortMeta } from '../../../utils/semesterUtils';
 import * as XLSX from 'xlsx';
 import {
   Award,
@@ -32,6 +35,7 @@ export default function AdminGradeManagement() {
   const [actionLoading, setActionLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterCohort, setFilterCohort] = useState('all');
   const [message, setMessage] = useState(null);
 
   // Modal điều chỉnh tỷ lệ % điểm
@@ -77,7 +81,7 @@ export default function AdminGradeManagement() {
     if (!weightModalCourse) return;
     const total = Number(weights.cc) + Number(weights.gk) + Number(weights.ck);
     if (total !== 100) {
-      alert(`Tổng tỷ lệ phải đúng bằng 100% (Hiện tại là ${total}%). Vui lòng điều chỉnh lại.`);
+      toast.warning(`Tổng tỷ lệ phải đúng bằng 100% (Hiện tại là ${total}%). Vui lòng điều chỉnh lại.`);
       return;
     }
 
@@ -220,6 +224,20 @@ export default function AdminGradeManagement() {
     return { total, daCongBo, daKhoa, khoaDaDuyet, dangXuLy };
   }, [courses]);
 
+  const availableCohorts = useMemo(() => {
+    const map = new Map();
+    courses.forEach((c) => {
+      const list = c.enrolled_cohorts ? String(c.enrolled_cohorts).split(',') : [];
+      list.forEach((raw) => {
+        const trimmed = raw.trim();
+        if (!trimmed) return;
+        const meta = parseCohortMeta(trimmed);
+        if (!map.has(trimmed)) map.set(trimmed, { value: trimmed, label: meta.label });
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  }, [courses]);
+
   // Bộ lọc danh sách LHP
   const filteredCourses = useMemo(() => {
     return courses.filter((c) => {
@@ -230,10 +248,15 @@ export default function AdminGradeManagement() {
         c.ten_khoa?.toLowerCase().includes(searchQuery.toLowerCase());
       if (!matchSearch) return false;
 
+      if (filterCohort !== 'all') {
+        const list = c.enrolled_cohorts ? String(c.enrolled_cohorts).split(',').map((x) => x.trim()) : [];
+        if (!list.includes(String(filterCohort))) return false;
+      }
+
       if (filterStatus === 'all') return true;
       return c.trang_thai_nhap_diem === filterStatus;
     });
-  }, [courses, searchQuery, filterStatus]);
+  }, [courses, searchQuery, filterCohort, filterStatus]);
 
   return (
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
@@ -274,23 +297,13 @@ export default function AdminGradeManagement() {
         </div>
       </div>
 
-      {/* Thông báo Alert */}
+      {/* Thông báo White Pill góc trên phải */}
       {message && (
-        <div
-          className={`p-4 rounded-xl text-sm flex items-center justify-between transition-all ${
-            message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {message.type === 'success' ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
-            <span>{message.text}</span>
-          </div>
-          <button onClick={() => setMessage(null)} className="p-1 hover:opacity-70">
-            <X size={16} />
-          </button>
-        </div>
+        <Notification
+          type={message.type}
+          message={message.text}
+          onClose={() => setMessage(null)}
+        />
       )}
 
       {/* 2. 4 Thẻ Thống Kê Tiến Độ Điểm Toàn Trường */}
@@ -346,6 +359,19 @@ export default function AdminGradeManagement() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <select
+            value={filterCohort}
+            onChange={(e) => setFilterCohort(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+          >
+            <option value="all">Tất cả Khóa ({availableCohorts.length})</option>
+            {availableCohorts.map((co) => (
+              <option key={co.value} value={co.value}>
+                Khóa {co.label}
+              </option>
+            ))}
+          </select>
+
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0 flex-1 sm:flex-initial">
             <span className="text-xs text-slate-500 shrink-0">Lọc:</span>
             {[

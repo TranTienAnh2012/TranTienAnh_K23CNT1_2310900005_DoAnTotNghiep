@@ -23,6 +23,27 @@ class RagProxyService {
     });
   }
 
+  isTransientConnectionError(error) {
+    const code = error?.code || '';
+    return code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'ENOTFOUND' || code === 'EPIPE';
+  }
+
+  async requestWithRetry(fn, delaysMs = [1200, 2000, 2500]) {
+    let lastError;
+    for (let attempt = 0; attempt <= delaysMs.length; attempt += 1) {
+      try {
+        return await fn();
+      } catch (error) {
+        lastError = error;
+        if (!this.isTransientConnectionError(error) || attempt === delaysMs.length) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, delaysMs[attempt]));
+      }
+    }
+    throw lastError;
+  }
+
   async getHealth() {
     try {
       const res = await this.getClient(4000).get('/health');
@@ -37,17 +58,17 @@ class RagProxyService {
   }
 
   async getStats() {
-    const res = await this.getClient(8000).get('/internal/stats');
+    const res = await this.requestWithRetry(() => this.getClient(8000).get('/internal/stats'), [1000, 1500]);
     return res.data;
   }
 
   async chat(payload) {
-    const res = await this.getClient(22000).post('/internal/chat', payload);
+    const res = await this.requestWithRetry(() => this.getClient(28000).post('/internal/chat', payload));
     return res.data;
   }
 
   async searchPreview(payload) {
-    const res = await this.getClient(15000).post('/internal/search-preview', payload);
+    const res = await this.requestWithRetry(() => this.getClient(15000).post('/internal/search-preview', payload), [1000, 1500]);
     return res.data;
   }
 
@@ -85,6 +106,26 @@ class RagProxyService {
       chunks,
       clear_existing: clearExisting
     });
+    return res.data;
+  }
+
+  async getModelLimits() {
+    const res = await this.requestWithRetry(() => this.getClient(8000).get('/internal/model-limits'), [800]);
+    return res.data;
+  }
+
+  async resetCache() {
+    const res = await this.getClient(8000).post('/internal/quota/reset-cache');
+    return res.data;
+  }
+
+  async clearCooldowns() {
+    const res = await this.getClient(8000).post('/internal/quota/clear-cooldowns');
+    return res.data;
+  }
+
+  async applyRuntimeConfig(configPayload) {
+    const res = await this.getClient(8000).post('/internal/runtime-config', configPayload);
     return res.data;
   }
 }

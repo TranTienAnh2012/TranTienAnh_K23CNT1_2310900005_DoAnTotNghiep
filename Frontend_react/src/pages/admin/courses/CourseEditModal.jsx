@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Save, AlertCircle, UserCheck } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { formatSemesterOptionLabel } from '../../../utils/semesterUtils';
 
 export default function CourseEditModal({
   isOpen,
@@ -16,6 +17,8 @@ export default function CourseEditModal({
     ten_lhp: '',
     mon_hoc_id: '',
     hoc_ky_id: '',
+    ngay_bat_dau: '',
+    ngay_ket_thuc: '',
     giang_vien_id: '',
     phong_hoc_mac_dinh: '',
     is_active: true
@@ -30,6 +33,8 @@ export default function CourseEditModal({
         ten_lhp: course.ten_lhp || '',
         mon_hoc_id: course.mon_hoc_id || '',
         hoc_ky_id: course.hoc_ky_id || '',
+        ngay_bat_dau: (course.ngay_bat_dau || course.hoc_ky_ngay_bat_dau || '').slice(0, 10),
+        ngay_ket_thuc: (course.ngay_ket_thuc || course.hoc_ky_ngay_ket_thuc || '').slice(0, 10),
         giang_vien_id: course.giang_vien_id || '',
         phong_hoc_mac_dinh: course.phong_hoc_mac_dinh || '',
         is_active: typeof course.is_active !== 'undefined' ? Boolean(course.is_active) : true
@@ -156,16 +161,53 @@ export default function CourseEditModal({
                 <select
                   required
                   value={formData.hoc_ky_id}
-                  onChange={(e) => setFormData({ ...formData, hoc_ky_id: e.target.value })}
+                  onChange={(e) => {
+                    const nextHkId = e.target.value;
+                    const semObj = semesters.find((h) => String(h.id) === String(nextHkId));
+                    setFormData((prev) => ({
+                      ...prev,
+                      hoc_ky_id: nextHkId,
+                      ngay_bat_dau: semObj?.ngay_bat_dau ? String(semObj.ngay_bat_dau).slice(0, 10) : prev.ngay_bat_dau,
+                      ngay_ket_thuc: semObj?.ngay_ket_thuc ? String(semObj.ngay_ket_thuc).slice(0, 10) : prev.ngay_ket_thuc
+                    }));
+                  }}
                   className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
                 >
                   <option value="">-- Chọn học kỳ --</option>
                   {semesters.map((h) => (
                     <option key={h.id} value={h.id}>
-                      {h.ten_hoc_ky}
+                      {formatSemesterOptionLabel(h)}
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Thời gian bắt đầu & kết thúc của LHP */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Ngày bắt đầu LHP <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={formData.ngay_bat_dau}
+                  onChange={(e) => setFormData({ ...formData, ngay_bat_dau: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Ngày kết thúc LHP <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={formData.ngay_ket_thuc}
+                  onChange={(e) => setFormData({ ...formData, ngay_ket_thuc: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all text-slate-800"
+                />
               </div>
             </div>
 

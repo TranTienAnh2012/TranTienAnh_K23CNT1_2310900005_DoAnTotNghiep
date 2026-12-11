@@ -123,14 +123,40 @@ export default function TeacherDashboard() {
     return { startHour, startMin, endHour, endMin, timeRange };
   };
 
-  // Helper tính trạng thái Realtime của buổi học (chuẩn logic thời gian thực & mở trước 15p)
-  const getSessionStatus = (ngayHoc, caHocStr, trangThaiDiemDanh) => {
+  // Helper trích thời gian GV đã check-in mở lớp từ ghi_chu JSON (nếu có)
+  const parseTeacherCheckinInfo = (ghiChuRaw) => {
+    if (!ghiChuRaw) return null;
+    try {
+      const obj = typeof ghiChuRaw === 'string' ? JSON.parse(ghiChuRaw) : ghiChuRaw;
+      const ta = obj?.teacher_attendance;
+      if (!ta) return null;
+      const fmt = (iso) => {
+        if (!iso) return null;
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return null;
+        return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      };
+      return {
+        checkinTime: fmt(ta.checkin_at),
+        checkoutTime: fmt(ta.checkout_at),
+        hasCheckedIn: Boolean(ta.checkin_at),
+        hasCheckedOut: Boolean(ta.checkout_at)
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  // Helper tính trạng thái Realtime của buổi học (phân biệt rõ: Chờ GV mở lớp vs Đã mở lớp vs Đã kết thúc)
+  const getSessionStatus = (ngayHoc, caHocStr, trangThaiDiemDanh, ghiChuRaw = null) => {
+    const teacherCheck = parseTeacherCheckinInfo(ghiChuRaw);
     if (!ngayHoc) {
       return {
         status: 'PAST',
         label: 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Không có thông tin ngày học'
       };
     }
@@ -148,9 +174,10 @@ export default function TeacherDashboard() {
     if (sessionDateStr < todayStr) {
       return {
         status: 'PAST',
-        label: 'Đã hết giờ',
+        label: trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' ? 'Đã kết thúc' : 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Đã qua ngày học'
       };
     }
@@ -162,28 +189,37 @@ export default function TeacherDashboard() {
         label: 'Chưa mở',
         badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Chưa đến ngày học'
       };
     }
 
     // 3. Nếu là ngày HÔM NAY (sessionDateStr === todayStr)
-    if (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh') {
+    if (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' || teacherCheck?.hasCheckedOut) {
       return {
-        status: 'PAST',
-        label: 'Đã kết thúc',
-        badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
+        status: 'COMPLETED',
+        label: '✓ Đã hoàn tất ca học',
+        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200',
         canCheckIn: false,
-        reason: 'Đã hoàn tất điểm danh'
+        isOpened: false,
+        checkinTime: teacherCheck?.checkinTime,
+        checkoutTime: teacherCheck?.checkoutTime,
+        reason: 'Đã hoàn tất điểm danh & kết thúc ca'
       };
     }
 
-    if (trangThaiDiemDanh === 'DangDiemDanh') {
+    // Giảng viên ĐÃ nhận diện mở lớp (trang_thai_diem_danh === 'DangDiemDanh' hoặc có checkin_at)
+    if (trangThaiDiemDanh === 'DangDiemDanh' || teacherCheck?.hasCheckedIn) {
       return {
-        status: 'LIVE',
-        label: 'Đang diễn ra',
-        badgeClass: 'bg-rose-50 text-rose-600 font-bold border border-rose-300 animate-pulse',
+        status: 'OPENED',
+        label: teacherCheck?.checkinTime
+          ? `✓ Đã mở lớp (${teacherCheck.checkinTime})`
+          : '✓ Đã mở lớp • Đang điểm danh SV',
+        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300',
         canCheckIn: true,
-        reason: 'Đang mở điểm danh'
+        isOpened: true,
+        checkinTime: teacherCheck?.checkinTime,
+        reason: 'Giảng viên đã xác thực Face AI mở lớp — đang mở cổng cho sinh viên điểm danh'
       };
     }
 
@@ -193,6 +229,7 @@ export default function TeacherDashboard() {
         label: 'Đã hết giờ',
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
+        isOpened: false,
         reason: 'Đã quá thời gian ca học'
       };
     }
@@ -200,10 +237,11 @@ export default function TeacherDashboard() {
     if (nowTotalMin >= startTotalMin && nowTotalMin <= endTotalMin) {
       return {
         status: 'LIVE',
-        label: 'Đang diễn ra',
+        label: 'Chờ GV mở lớp',
         badgeClass: 'bg-rose-50 text-rose-600 font-bold border border-rose-300 animate-pulse',
         canCheckIn: true,
-        reason: 'Trong khung giờ ca học'
+        isOpened: false,
+        reason: 'Trong khung giờ ca học — cần GV xác thực Face AI để mở lớp'
       };
     }
 
@@ -212,8 +250,9 @@ export default function TeacherDashboard() {
       return {
         status: 'READY_TO_CHECKIN',
         label: `Vào ca sau ${minLeft}p`,
-        badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300 animate-pulse',
+        badgeClass: 'bg-sky-50 text-sky-700 font-bold border border-sky-300',
         canCheckIn: true,
+        isOpened: false,
         reason: 'Mở trước ca 15 phút'
       };
     }
@@ -223,6 +262,7 @@ export default function TeacherDashboard() {
       label: 'Chưa mở (Mở trước 15p)',
       badgeClass: 'bg-amber-50 text-amber-700 font-semibold border border-amber-200',
       canCheckIn: false,
+      isOpened: false,
       reason: 'Chưa đến giờ mở'
     };
   };
@@ -239,7 +279,7 @@ export default function TeacherDashboard() {
 
     // 2. Ca đang diễn ra hoặc đang mở xác nhận
     const liveSession = todaySessions.find(s => {
-      const st = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh);
+      const st = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh, s.ghi_chu);
       return st.canCheckIn;
     });
 
@@ -396,11 +436,23 @@ export default function TeacherDashboard() {
             </span>
             <div className="text-2xl font-black text-slate-900 flex flex-wrap items-center gap-2">
               <span>{stats.todaySessions.length} <span className="text-xs font-semibold text-slate-400">Ca</span></span>
-              {stats.liveSession && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-600 border border-rose-200 animate-pulse shrink-0">
-                  Đang diễn ra
-                </span>
-              )}
+              {stats.liveSession && (() => {
+                const liveSt = getSessionStatus(
+                  stats.liveSession.ngay_hoc,
+                  stats.liveSession.ca_hoc,
+                  stats.liveSession.trang_thai_diem_danh,
+                  stats.liveSession.ghi_chu
+                );
+                return liveSt.status === 'OPENED' ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    ✓ Đã mở lớp
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-600 border border-rose-200 animate-pulse shrink-0">
+                    Chờ GV mở lớp
+                  </span>
+                );
+              })()}
             </div>
             <p className="text-[11px] text-slate-500 flex items-center gap-1">
               <Calendar size={12} className="text-emerald-500 shrink-0" />
@@ -471,16 +523,19 @@ export default function TeacherDashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {stats.todaySessions.map((sess) => {
-              const rt = getSessionStatus(sess.ngay_hoc, sess.ca_hoc, sess.trang_thai_diem_danh);
+              const rt = getSessionStatus(sess.ngay_hoc, sess.ca_hoc, sess.trang_thai_diem_danh, sess.ghi_chu);
               const { timeRange } = parseSessionTime(sess.ca_hoc);
 
               return (
                 <div
                   key={sess.id}
-                  className={`rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between ${rt.status === 'LIVE'
-                    ? 'bg-rose-50/40 border-rose-300 ring-2 ring-rose-200/70 shadow-sm'
-                    : 'bg-slate-50/60 border-slate-200 hover:bg-white hover:shadow-md'
-                    }`}
+                  className={`rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between ${
+                    rt.status === 'OPENED'
+                      ? 'bg-emerald-50/40 border-emerald-300 ring-2 ring-emerald-200/70 shadow-sm'
+                      : rt.status === 'LIVE'
+                        ? 'bg-rose-50/40 border-rose-300 ring-2 ring-rose-200/70 shadow-sm'
+                        : 'bg-slate-50/60 border-slate-200 hover:bg-white hover:shadow-md'
+                  }`}
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -526,13 +581,32 @@ export default function TeacherDashboard() {
                     <button
                       type="button"
                       onClick={() => handleStartAttendance(sess.id)}
-                      className={`w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${rt.status === 'LIVE'
-                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/30'
-                        : 'bg-[#1B4498] hover:bg-[#153578] text-white shadow-sm'
-                        }`}
+                      className={`w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        rt.status === 'OPENED'
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25'
+                          : rt.status === 'LIVE'
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/30'
+                            : rt.status === 'PAST' || rt.status === 'COMPLETED'
+                              ? 'bg-slate-700 hover:bg-slate-800 text-white shadow-sm'
+                              : 'bg-[#1B4498] hover:bg-[#153578] text-white shadow-sm'
+                      }`}
                     >
-                      <Play size={13} className="fill-white" />
-                      <span>{rt.status === 'LIVE' ? 'Vào Điểm Danh AI Ngay' : 'Mở Điểm Danh'}</span>
+                      {rt.status === 'OPENED' ? (
+                        <>
+                          <CheckCircle2 size={14} />
+                          <span>Quản lý Điểm danh & Kết thúc ca</span>
+                        </>
+                      ) : rt.status === 'LIVE' || rt.status === 'READY_TO_CHECKIN' ? (
+                        <>
+                          <Play size={13} className="fill-white" />
+                          <span>Mở lớp & Điểm danh AI</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={14} />
+                          <span>Xem kết quả điểm danh</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

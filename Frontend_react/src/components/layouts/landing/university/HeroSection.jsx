@@ -14,7 +14,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section id="hero" className="relative bg-[#0b192e] min-h-[480px] sm:min-h-[540px] lg:min-h-[620px] flex items-center overflow-hidden">
+    <section id="hero" className="relative bg-[#0b192e] min-h-[430px] sm:min-h-[540px] lg:min-h-[620px] flex items-center overflow-hidden">
       {/* Hero Background Image (Local asset, zero external CDN risk) */}
       <div className="absolute inset-0 z-0">
         <img
@@ -25,8 +25,8 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b192e]/95 via-[#0f2952]/85 to-[#1b4498]/50"></div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-16 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-center">
           {/* Main Hero Pitch (Hiển thị tức thì không ẩn opacity-0 để tối ưu LCP) */}
           <div className="lg:col-span-8">
             <div className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 backdrop-blur-sm">
@@ -74,22 +74,22 @@ export default function HeroSection() {
               </button>
             </form>
 
-            {/* Quick Search Tags */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300">
-              <span className="text-sky-200 font-semibold">Gợi ý:</span>
-              <Link className="py-1 px-1.5 text-slate-200 hover:text-white underline decoration-blue-400/60 underline-offset-4 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/tuyensinh">
+            {/* Quick Search Tags: Cuộn ngang 1 dòng gọn gàng trên mobile, dàn hàng trên desktop */}
+            <div className="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-xs text-slate-300">
+              <span className="text-sky-200 font-semibold shrink-0">Gợi ý:</span>
+              <Link className="shrink-0 py-1.5 px-3 sm:py-1 sm:px-1.5 rounded-full sm:rounded bg-white/10 sm:bg-transparent border border-white/15 sm:border-0 text-slate-100 sm:text-slate-200 hover:text-white sm:underline decoration-blue-400/60 underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/tuyensinh">
                 Tuyển sinh 2026
               </Link>
-              <span className="text-slate-500" aria-hidden="true">•</span>
-              <Link className="py-1 px-1.5 text-slate-200 hover:text-white underline decoration-blue-400/60 underline-offset-4 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/dao-tao">
+              <span className="text-slate-500 hidden sm:inline" aria-hidden="true">•</span>
+              <Link className="shrink-0 py-1.5 px-3 sm:py-1 sm:px-1.5 rounded-full sm:rounded bg-white/10 sm:bg-transparent border border-white/15 sm:border-0 text-slate-100 sm:text-slate-200 hover:text-white sm:underline decoration-blue-400/60 underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/dao-tao">
                 Ngành học
               </Link>
-              <span className="text-slate-500" aria-hidden="true">•</span>
-              <Link className="py-1 px-1.5 text-slate-200 hover:text-white underline decoration-blue-400/60 underline-offset-4 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/tin-tuc">
+              <span className="text-slate-500 hidden sm:inline" aria-hidden="true">•</span>
+              <Link className="shrink-0 py-1.5 px-3 sm:py-1 sm:px-1.5 rounded-full sm:rounded bg-white/10 sm:bg-transparent border border-white/15 sm:border-0 text-slate-100 sm:text-slate-200 hover:text-white sm:underline decoration-blue-400/60 underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/tin-tuc">
                 Tin tức &amp; Sự kiện
               </Link>
-              <span className="text-slate-500" aria-hidden="true">•</span>
-              <Link className="py-1 px-1.5 text-slate-200 hover:text-white underline decoration-blue-400/60 underline-offset-4 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/nghien-cuu">
+              <span className="text-slate-500 hidden sm:inline" aria-hidden="true">•</span>
+              <Link className="shrink-0 py-1.5 px-3 sm:py-1 sm:px-1.5 rounded-full sm:rounded bg-white/10 sm:bg-transparent border border-white/15 sm:border-0 text-slate-100 sm:text-slate-200 hover:text-white sm:underline decoration-blue-400/60 underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80" to="/nghien-cuu">
                 Nghiên cứu
               </Link>
             </div>

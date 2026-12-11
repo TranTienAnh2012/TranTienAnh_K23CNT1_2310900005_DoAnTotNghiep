@@ -5,10 +5,10 @@ export default function UniversityFooter() {
   return (
     <footer id="footer" className="bg-[#071223] text-slate-300 text-xs pt-12 md:pt-16 pb-10 md:pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Columns Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-10 md:mb-12">
+        {/* Top Columns Grid (Mobile: Thương hiệu full + 2 cột liên kết gọn, Desktop: 5 cột) */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-8 mb-10 md:mb-12">
           {/* Col 1: Identity */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="col-span-2 lg:col-span-2 space-y-4">
             <Link
               to="/"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -73,7 +73,7 @@ export default function UniversityFooter() {
           </div>
 
           {/* Col 4: Kết nối chính thức */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <h2 className="text-white font-bold uppercase tracking-wider text-xs mb-3.5">Kết nối chính thức</h2>
             <ul className="space-y-1 sm:space-y-2">
               <li><a className="inline-flex items-center py-1.5 sm:py-0.5 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded" href="https://ntu-uni.edu.vn" target="_blank" rel="noreferrer">ntu-uni.edu.vn</a></li>

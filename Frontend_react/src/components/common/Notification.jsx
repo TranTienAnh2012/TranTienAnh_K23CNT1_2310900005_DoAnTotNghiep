@@ -1,55 +1,89 @@
-import React from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, X, AlertCircle, Info } from 'lucide-react';
 
-export default function Notification({ type = 'info', message, onClose }) {
+/**
+ * SmartEdu Unified White Pill Notification (Top-Right Floating Toast)
+ * Đồng bộ 100% với notify.js: nền trắng tinh, viền nhẹ, đổ bóng mềm & icon tròn nổi bật.
+ * Tự động render qua Portal ở góc trên bên phải để không đẩy/che giao diện trang.
+ */
+export default function Notification({ type = 'info', message, onClose, duration = 4000 }) {
+  const timerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!message || !duration || duration <= 0) return undefined;
+    timerRef.current = setTimeout(() => {
+      onCloseRef.current?.();
+    }, duration);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [message, type, duration]);
+
   if (!message) return null;
 
-  const styleConfig = {
-    success: {
-      wrapper: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-      iconColor: 'text-emerald-600',
-      closeBtn: 'text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100/60',
-      Icon: CheckCircle2
-    },
-    error: {
-      wrapper: 'bg-rose-50 border-rose-200 text-rose-800',
-      iconColor: 'text-rose-600',
-      closeBtn: 'text-rose-600 hover:text-rose-800 hover:bg-rose-100/60',
-      Icon: AlertCircle
-    },
-    info: {
-      wrapper: 'bg-blue-50 border-blue-200 text-blue-800',
-      iconColor: 'text-blue-600',
-      closeBtn: 'text-blue-600 hover:text-blue-800 hover:bg-blue-100/60',
-      Icon: Info
-    }
-  }[type] || {
-    wrapper: 'bg-blue-50 border-blue-200 text-blue-800',
-    iconColor: 'text-blue-600',
-    closeBtn: 'text-blue-600 hover:text-blue-800 hover:bg-blue-100/60',
-    Icon: Info
+  const text = String(message).trim();
+  const isLong = text.length > 72;
+
+  const badgeMap = {
+    success: { bg: '#22c55e', Icon: Check },
+    error: { bg: '#ef4444', Icon: X },
+    warning: { bg: '#f59e0b', Icon: AlertCircle },
+    info: { bg: '#1B4498', Icon: Info }
   };
+  const { bg, Icon } = badgeMap[type] || badgeMap.info;
 
-  const { wrapper, iconColor, closeBtn, Icon } = styleConfig;
-
-  return (
+  const content = (
     <div
-      className={`flex items-start sm:items-center justify-between gap-2 p-3.5 px-4 border rounded-xl mb-4 text-xs sm:text-sm font-medium shadow-sm transition-all animate-fade-in ${wrapper}`}
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => {
+        if (timerRef.current) clearTimeout(timerRef.current);
+      }}
+      onMouseLeave={() => {
+        if (duration > 0) {
+          timerRef.current = setTimeout(() => onCloseRef.current?.(), 1800);
+        }
+      }}
+      onClick={() => onClose?.()}
+      style={{
+        position: 'fixed',
+        top: '20px',
+        right: '20px',
+        zIndex: 99998,
+        maxWidth: 'min(520px, calc(100vw - 28px))',
+        borderRadius: isLong ? '20px' : '9999px',
+        boxShadow: '0 12px 30px -6px rgba(15,23,42,0.12), 0 4px 10px -2px rgba(15,23,42,0.06)'
+      }}
+      className="inline-flex items-center gap-2.5 bg-white text-slate-900 border border-slate-200/95 pl-3 pr-4 py-2.5 text-sm font-medium leading-snug cursor-pointer animate-fade-in select-none"
     >
-      <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-        <Icon size={18} className={`flex-shrink-0 mt-0.5 sm:mt-0 ${iconColor}`} />
-        <span className="line-clamp-3 sm:line-clamp-none break-words leading-relaxed">{message}</span>
-      </div>
+      <span
+        style={{ backgroundColor: bg }}
+        className="w-[22px] h-[22px] min-w-[22px] rounded-full inline-flex items-center justify-center shrink-0 shadow-xs text-white"
+      >
+        <Icon size={13} strokeWidth={3.2} />
+      </span>
+      <span className="break-words">{text}</span>
       {onClose && (
         <button
           type="button"
-          onClick={onClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           aria-label="Đóng thông báo"
-          className={`p-1.5 rounded-lg shrink-0 transition-colors cursor-pointer ${closeBtn}`}
+          className="ml-1 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
         >
-          <X size={16} />
+          <X size={13} />
         </button>
       )}
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+  return content;
 }

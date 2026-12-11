@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { adminService } from '../../../services/adminService';
+import toast from '../../../utils/notify';
+import { parseCohortMeta } from '../../../utils/semesterUtils';
 import {
   CreditCard,
   Search,
@@ -60,6 +62,7 @@ export default function TuitionManagement() {
 
   // Filters for Flat view
   const [selectedFaculty, setSelectedFaculty] = useState('all');
+  const [selectedCohort, setSelectedCohort] = useState('all');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedSemester, setSelectedSemester] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -115,6 +118,7 @@ export default function TuitionManagement() {
       setLoading(true);
       const res = await adminService.getAllTuition({
         khoa_id: selectedFaculty !== 'all' ? selectedFaculty : undefined,
+        cohort: selectedCohort !== 'all' ? selectedCohort : undefined,
         lop_id: selectedClass !== 'all' ? selectedClass : undefined,
         hoc_ky_id: selectedSemester !== 'all' ? selectedSemester : undefined,
         trang_thai: selectedStatus !== 'all' ? selectedStatus : undefined,
@@ -153,7 +157,7 @@ export default function TuitionManagement() {
 
   useEffect(() => {
     fetchTuition();
-  }, [selectedFaculty, selectedClass, selectedSemester, selectedStatus]);
+  }, [selectedFaculty, selectedCohort, selectedClass, selectedSemester, selectedStatus]);
 
   useEffect(() => {
     if (activeTab === 'faculty_rates') {
@@ -209,9 +213,9 @@ export default function TuitionManagement() {
 
       setShowConfirmModal(false);
       fetchTuition();
-      alert('Đã ghi nhận thu tiền & xuất biên lai thành công! Biên lai đã đồng bộ ngay sang Cổng sinh viên (Mục III).');
+      toast.success('Đã ghi nhận thu tiền & xuất biên lai thành công! Biên lai đã đồng bộ ngay sang Cổng sinh viên (Mục III).');
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -263,9 +267,9 @@ export default function TuitionManagement() {
       setShowRateModal(false);
       fetchFacultyRates();
       fetchTuition();
-      alert(`Đã lưu cấu hình định mức học phí cho ${editingFaculty.ten_khoa} thành công!`);
+      toast.success(`Đã lưu cấu hình định mức học phí cho ${editingFaculty.ten_khoa} thành công!`);
     } catch (err) {
-      alert('Lỗi khi lưu định mức: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi khi lưu định mức: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -296,9 +300,9 @@ export default function TuitionManagement() {
       setShowApplyModal(false);
       fetchTuition();
       fetchFacultyRates();
-      alert(res?.data?.message || res?.message || 'Đã áp dụng định mức học phí thành công!');
+      toast.success(res?.data?.message || res?.message || 'Đã áp dụng định mức học phí thành công!');
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -572,10 +576,24 @@ export default function TuitionManagement() {
     };
   }, [activeLopObj, selectedDrillStudentId]);
 
-  // Lọc lớp theo khoa đã chọn trong filter Flat
-  const filteredClasses = selectedFaculty === 'all'
-    ? classes
-    : classes.filter(c => c.khoa_id === parseInt(selectedFaculty, 10));
+  // Danh sách Khóa học khả dụng theo Khoa trong filter Flat
+  const availableCohorts = (() => {
+    const map = new Map();
+    classes.forEach((c) => {
+      if (selectedFaculty !== 'all' && c.khoa_id !== parseInt(selectedFaculty, 10)) return;
+      if (!c.khoa_hoc) return;
+      const meta = parseCohortMeta(c.khoa_hoc);
+      if (!map.has(c.khoa_hoc)) map.set(c.khoa_hoc, { value: c.khoa_hoc, label: meta.label });
+    });
+    return Array.from(map.values()).sort((a, b) => String(b.value).localeCompare(String(a.value)));
+  })();
+
+  // Lọc lớp theo khoa & khóa đã chọn trong filter Flat
+  const filteredClasses = classes.filter((c) => {
+    if (selectedFaculty !== 'all' && c.khoa_id !== parseInt(selectedFaculty, 10)) return false;
+    if (selectedCohort !== 'all' && String(c.khoa_hoc || '') !== String(selectedCohort)) return false;
+    return true;
+  });
 
   // Lọc lớp theo khoa được chọn trong modal apply
   const applyClasses = applyForm.khoa_id
@@ -1448,13 +1466,14 @@ export default function TuitionManagement() {
           {viewMode === 'flat' && (
             <div className="space-y-6">
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Khoa đào tạo</label>
                     <select
                       value={selectedFaculty}
                       onChange={(e) => {
                         setSelectedFaculty(e.target.value);
+                        setSelectedCohort('all');
                         setSelectedClass('all');
                       }}
                       className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
@@ -1463,6 +1482,25 @@ export default function TuitionManagement() {
                       {faculties.map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.ten_khoa} ({f.ma_khoa})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Khóa học</label>
+                    <select
+                      value={selectedCohort}
+                      onChange={(e) => {
+                        setSelectedCohort(e.target.value);
+                        setSelectedClass('all');
+                      }}
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] focus:outline-none bg-slate-50 font-medium"
+                    >
+                      <option value="all">Tất cả các khóa</option>
+                      {availableCohorts.map((co) => (
+                        <option key={co.value} value={co.value}>
+                          Khóa {co.label}
                         </option>
                       ))}
                     </select>
@@ -1494,7 +1532,7 @@ export default function TuitionManagement() {
                       <option value="all">Tất cả các học kỳ</option>
                       {semesters.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.ten_hoc_ky} - {s.nam_hoc}
+                          {s.ten_hoc_ky} ({s.nam_hoc}){s.is_active ? ' • Hiện tại' : ''}
                         </option>
                       ))}
                     </select>

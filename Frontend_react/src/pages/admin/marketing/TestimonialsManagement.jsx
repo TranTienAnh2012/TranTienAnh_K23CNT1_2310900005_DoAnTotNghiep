@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Notification from '../../../components/common/Notification';
 import {
   MessageSquareQuote,
   Plus,
@@ -219,21 +220,11 @@ export default function TestimonialsManagement() {
       </div>
 
       {notice && (
-        <div
-          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
-            notice.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-          }`}
-        >
-          <span className="inline-flex items-center gap-2">
-            {notice.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-            {notice.text}
-          </span>
-          <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <Notification
+          type={notice.type}
+          message={notice.text}
+          onClose={() => setNotice(null)}
+        />
       )}
 
       {/* Table */}
@@ -506,13 +497,16 @@ export default function TestimonialsManagement() {
                   Nội dung chia sẻ / Cảm nhận *
                 </label>
                 <textarea
-                  rows="4"
+                  rows="6"
                   required
                   value={formData.quote_content}
                   onChange={(e) => setFormData({ ...formData, quote_content: e.target.value })}
-                  placeholder="Nhập cảm nhận của giảng viên/sinh viên về Đại học Nguyễn Trãi..."
+                  placeholder="Nhập cảm nhận của giảng viên/sinh viên về Đại học Nguyễn Trãi (nhấn Enter để tách đoạn văn)..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base sm:text-sm leading-relaxed"
                 />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Mẹo: Nhấn Enter để chia đoạn rõ ràng. Trên trang chủ hệ thống sẽ tự động căn đều hai bên, thụt đầu dòng và bật thanh cuộn + chế độ &quot;Đọc toàn văn&quot; cho bài dài.
+                </p>
               </div>
 
               <div className="flex items-center gap-2 pt-1">

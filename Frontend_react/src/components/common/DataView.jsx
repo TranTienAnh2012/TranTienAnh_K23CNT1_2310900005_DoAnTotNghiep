@@ -109,127 +109,138 @@ export default function DataView({
       {/* 1. Stats Bar (nếu có) */}
       {stats && <div className="mb-1">{stats}</div>}
 
-      {/* 2. Controls Toolbar: Search + Filters + View Switcher + Actions */}
-      <div className="flex justify-between items-center flex-wrap gap-3 bg-white p-3 sm:px-4 rounded-xl border border-slate-200/90 shadow-sm">
-        {/* Left: Search input & Filters */}
-        <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
-          <div className="relative w-full sm:w-auto sm:min-w-[200px] sm:max-w-sm flex-1">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={searchPlaceholder}
-              className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1B4498] focus:bg-white transition-all"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded transition-colors cursor-pointer"
-              >
-                <X size={14} />
-              </button>
-            )}
+      {/* 2. Controls Toolbar: Hàng 1 (Search + View Switcher + Actions) & Hàng 2 (Filters dàn đều, không đè nhau) */}
+      <div className="bg-white p-3.5 sm:px-4 rounded-xl border border-slate-200/90 shadow-sm space-y-3">
+        {/* Hàng 1: Search + Record Count (Trái) | View Switcher + Actions (Phải) */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          {/* Left: Search input & Quick status */}
+          <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
+            <div className="relative w-full sm:w-72 md:w-80">
+              <Search
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="w-full h-10 pl-9 pr-8 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1B4498] focus:bg-white transition-all"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded transition-colors cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Quick status & Toggle button */}
+            <div className="flex items-center gap-2 text-xs shrink-0">
+              {isCollapsedMode ? (
+                <span className="text-slate-500 font-medium whitespace-nowrap">
+                  Đang xem <b className="text-slate-800 font-bold">{Math.min(initialLimit, totalItems)}</b> / {totalItems} bản ghi
+                </span>
+              ) : (
+                <span className="text-slate-500 font-medium whitespace-nowrap">
+                  Đang xem <b className="text-slate-800 font-bold">{startIndex + 1} - {endIndex}</b> / {totalItems} bản ghi
+                </span>
+              )}
+
+              {enableExpandCollapse && totalItems > initialLimit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsExpanded(!isExpanded);
+                    if (isExpanded) setCurrentPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                    isExpanded
+                      ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80'
+                  }`}
+                >
+                  {isExpanded ? (
+                    <>
+                      <ChevronUp size={13} />
+                      <span>Ẩn bớt ({initialLimit} dòng)</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={13} />
+                      <span>Xem thêm</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Custom Filters (Dropdowns) */}
-          {filters || filterComponent}
-
-          {/* Quick status & Toggle button */}
-          <div className="flex items-center gap-2 text-xs">
-            {isCollapsedMode ? (
-              <span className="text-slate-500 font-medium whitespace-nowrap hidden sm:inline">
-                Đang xem <b className="text-slate-800 font-bold">{Math.min(initialLimit, totalItems)}</b> / {totalItems} bản ghi
-              </span>
-            ) : (
-              <span className="text-slate-500 font-medium whitespace-nowrap hidden sm:inline">
-                Đang xem <b className="text-slate-800 font-bold">{startIndex + 1} - {endIndex}</b> / {totalItems} bản ghi
-              </span>
-            )}
-
-            {enableExpandCollapse && totalItems > initialLimit && (
+          {/* Right: View Switcher (Table / List / Box) + Actions Button */}
+          <div className="flex items-center flex-wrap gap-2 w-full xl:w-auto justify-between xl:justify-end shrink-0">
+            {/* Segmented View Switcher */}
+            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  setIsExpanded(!isExpanded);
-                  if (isExpanded) setCurrentPage(1);
-                }}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  isExpanded
-                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                    : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80'
+                onClick={() => setViewMode('table')}
+                title="Chế độ Bảng (Table View)"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white text-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {isExpanded ? (
-                  <>
-                    <ChevronUp size={13} />
-                    <span>Ẩn bớt (3 dòng)</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={13} />
-                    <span>Xem thêm</span>
-                  </>
-                )}
+                <TableIcon size={14} />
+                <span className="hidden md:inline">Bảng</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                title="Chế độ Dòng (Row / List View)"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-white text-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List size={14} />
+                <span className="hidden md:inline">Dòng</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('box')}
+                title="Chế độ Hộp (Box / Grid View)"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                  viewMode === 'box'
+                    ? 'bg-white text-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid size={14} />
+                <span className="hidden md:inline">Hộp</span>
+              </button>
+            </div>
+
+            {/* Action buttons (Thêm mới, ...) */}
+            {(actions || actionButton) && (
+              <div className="flex items-center flex-wrap gap-2">
+                {actions || actionButton}
+              </div>
             )}
           </div>
         </div>
 
-        {/* Right: View Switcher (Table / List / Box) + Actions Button */}
-        <div className="flex items-center flex-wrap gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
-          {/* Segmented View Switcher */}
-          <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              title="Chế độ Bảng (Table View)"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                viewMode === 'table'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <TableIcon size={14} />
-              <span className="hidden md:inline">Bảng</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              title="Chế độ Dòng (Row / List View)"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <List size={14} />
-              <span className="hidden md:inline">Dòng</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('box')}
-              title="Chế độ Hộp (Box / Grid View)"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                viewMode === 'box'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <LayoutGrid size={14} />
-              <span className="hidden md:inline">Hộp</span>
-            </button>
+        {/* Hàng 2: Thanh bộ lọc (dàn ngang toàn chiều rộng, tách biệt hoàn toàn với nút hành động) */}
+        {(filters || filterComponent) && (
+          <div className="pt-2.5 border-t border-slate-100 w-full">
+            {filters || filterComponent}
           </div>
-
-          {/* Action buttons (Thêm mới, ...) */}
-          {actions || actionButton}
-        </div>
+        )}
       </div>
 
       {/* 3. Content Views */}

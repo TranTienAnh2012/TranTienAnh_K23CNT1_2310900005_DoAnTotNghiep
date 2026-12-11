@@ -50,6 +50,23 @@ export const notificationService = {
   // Xóa bản ghi thông báo trong lịch sử hệ thống
   deleteAdminNotification: async (id) => {
     return await api.delete(`/notifications/admin/${id}`);
+  },
+
+  // ================= SCOPED FCM CENTER (QUẢN LÝ KHOA & GIẢNG VIÊN) =================
+  getScopedMeta: async () => {
+    return await api.get('/notifications/scoped/meta');
+  },
+
+  getScopedHistory: async (params = {}) => {
+    return await api.get('/notifications/scoped/history', { params });
+  },
+
+  sendScopedNotification: async (payload) => {
+    return await api.post('/notifications/scoped/send', payload);
+  },
+
+  deleteScopedNotification: async (id) => {
+    return await api.delete(`/notifications/scoped/${id}`);
   }
 };
 

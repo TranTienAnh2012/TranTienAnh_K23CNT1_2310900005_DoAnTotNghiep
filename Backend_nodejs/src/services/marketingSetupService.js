@@ -35,6 +35,8 @@ async function ensureMarketingTables({ seedSampleData = true } = {}) {
           phone VARCHAR(50) NOT NULL,
           email VARCHAR(255) NULL,
           role_type VARCHAR(50) DEFAULT 'student',
+          khoa_id INT NULL,
+          ten_khoa VARCHAR(150) NULL,
           major_interest VARCHAR(255) NULL,
           province VARCHAR(255) NULL,
           question TEXT NULL,
@@ -44,6 +46,16 @@ async function ensureMarketingTables({ seedSampleData = true } = {}) {
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
       `);
+
+      // Bổ sung cột khoa_id & ten_khoa an toàn cho bảng marketing_leads đã tồn tại trước đó
+      const [khoaCol] = await pool.query("SHOW COLUMNS FROM marketing_leads LIKE 'khoa_id'");
+      if (khoaCol.length === 0) {
+        await pool.query('ALTER TABLE marketing_leads ADD COLUMN khoa_id INT NULL AFTER role_type');
+      }
+      const [tenKhoaCol] = await pool.query("SHOW COLUMNS FROM marketing_leads LIKE 'ten_khoa'");
+      if (tenKhoaCol.length === 0) {
+        await pool.query('ALTER TABLE marketing_leads ADD COLUMN ten_khoa VARCHAR(150) NULL AFTER khoa_id');
+      }
 
       if (seedSampleData) {
         const [[tCount]] = await pool.query('SELECT COUNT(*) AS count FROM marketing_testimonials');

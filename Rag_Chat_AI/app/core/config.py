@@ -30,6 +30,7 @@ class Settings:
     UPLOADS_DIR: Path = DATA_DIR / "uploads"
     CHROMA_DIR: Path = Path(os.getenv("RAG_CHROMA_DIR", str(BASE_DIR / "chroma_db")))
     CHROMA_COLLECTION: str = os.getenv("RAG_CHROMA_COLLECTION", "smartedu_knowledge_base")
+    VECTOR_BACKEND: str = os.getenv("RAG_VECTOR_BACKEND", "sqlite").strip().lower()
 
     # Cấu hình Embedding
     EMBEDDING_BACKEND: str = os.getenv("RAG_EMBEDDING_BACKEND", "auto").strip().lower()

@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, AlertCircle } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import {
+  toLocalYmd,
+  formatYmdVi,
+  formatSemesterOptionLabel
+} from '../../../utils/semesterUtils';
 
 export default function ExamEditModal({ isOpen, onClose, exam, subjects = [], semesters = [], teachers = [], onSuccess }) {
   const [formData, setFormData] = useState({
@@ -22,7 +27,7 @@ export default function ExamEditModal({ isOpen, onClose, exam, subjects = [], se
         mon_hoc_id: exam.mon_hoc_id || '',
         hoc_ky_id: exam.hoc_ky_id || '',
         giang_vien_id: exam.giang_vien_id || '',
-        ngay_thi: exam.ngay_thi ? exam.ngay_thi.split('T')[0] : '',
+        ngay_thi: toLocalYmd(exam.ngay_thi),
         gio_bat_dau: exam.gio_bat_dau || '08:00:00',
         gio_ket_thuc: exam.gio_ket_thuc || '10:00:00',
         phong_thi: exam.phong_thi || '',
@@ -120,7 +125,7 @@ export default function ExamEditModal({ isOpen, onClose, exam, subjects = [], se
                 >
                   {semesters.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.ten_hoc_ky}
+                      {formatSemesterOptionLabel(s)}
                     </option>
                   ))}
                 </select>
@@ -146,18 +151,30 @@ export default function ExamEditModal({ isOpen, onClose, exam, subjects = [], se
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Ngày thi <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={formData.ngay_thi}
-                  onChange={(e) => setFormData({ ...formData, ngay_thi: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
+              {(() => {
+                const chosenSem = semesters.find((s) => String(s.id) === String(formData.hoc_ky_id));
+                return (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Ngày thi <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={chosenSem?.ngay_bat_dau || undefined}
+                      max={chosenSem?.ngay_ket_thuc || undefined}
+                      value={formData.ngay_thi}
+                      onChange={(e) => setFormData({ ...formData, ngay_thi: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    />
+                    {chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc && (
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Khung {chosenSem.ten_hoc_ky}: {formatYmdVi(chosenSem.ngay_bat_dau)} – {formatYmdVi(chosenSem.ngay_ket_thuc)}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">

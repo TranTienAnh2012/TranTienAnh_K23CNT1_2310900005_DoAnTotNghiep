@@ -1,8 +1,10 @@
 import React from 'react';
-import { X, Calendar, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Calendar, CheckCircle2, Clock } from 'lucide-react';
+import { formatYmdVi, getSemesterTimeMeta } from '../../../utils/semesterUtils';
 
 export default function SemesterDetailModal({ isOpen, onClose, semester, onEdit }) {
   if (!isOpen || !semester) return null;
+  const timeMeta = getSemesterTimeMeta(semester);
 
   return (
     <div
@@ -40,16 +42,24 @@ export default function SemesterDetailModal({ isOpen, onClose, semester, onEdit 
             <div className="text-lg font-bold text-slate-900 break-words">
               {semester.ten_hoc_ky}
             </div>
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {semester.is_active && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
+                  <CheckCircle2 size={12} />
+                  Học kỳ hiện hành
+                </span>
+              )}
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                  semester.is_active
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                  timeMeta.status === 'ongoing'
+                    ? 'bg-blue-50 text-[#1B4498] border-blue-200'
+                    : timeMeta.status === 'upcoming'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >
-                {semester.is_active ? <CheckCircle2 size={12} /> : null}
-                {semester.is_active ? 'Học kỳ hiện hành' : 'Đã kết thúc / Lưu trữ'}
+                <Clock size={12} />
+                {timeMeta.label}
               </span>
             </div>
           </div>
@@ -68,14 +78,26 @@ export default function SemesterDetailModal({ isOpen, onClose, semester, onEdit 
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
               <span className="text-xs font-medium text-slate-400 block mb-0.5">Ngày bắt đầu</span>
               <span className="text-sm font-semibold text-slate-800">
-                {semester.ngay_bat_dau ? new Date(semester.ngay_bat_dau).toLocaleDateString('vi-VN') : '---'}
+                {formatYmdVi(semester.ngay_bat_dau)}
               </span>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
               <span className="text-xs font-medium text-slate-400 block mb-0.5">Ngày kết thúc</span>
               <span className="text-sm font-semibold text-slate-800">
-                {semester.ngay_ket_thuc ? new Date(semester.ngay_ket_thuc).toLocaleDateString('vi-VN') : '---'}
+                {formatYmdVi(semester.ngay_ket_thuc)}
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Số lớp học phần</span>
+              <span className="text-sm font-semibold text-slate-800">{semester.total_courses ?? 0} lớp</span>
+            </div>
+
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100/80">
+              <span className="text-xs font-medium text-slate-400 block mb-0.5">Tổng buổi học / Ca thi</span>
+              <span className="text-sm font-semibold text-slate-800">
+                {semester.total_sessions ?? 0} buổi • {semester.total_exams ?? 0} ca thi
               </span>
             </div>
           </div>

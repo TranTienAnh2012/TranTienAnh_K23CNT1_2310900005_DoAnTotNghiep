@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
+import toast from '../../../utils/notify';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -101,7 +102,7 @@ export default function AdmissionsLandingLayout() {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.fullName || !formData.phone || !formData.agreement) {
-      alert('Vui lòng điền đầy đủ họ tên, số điện thoại và đồng ý điều khoản.');
+      toast.warning('Vui lòng điền đầy đủ họ tên, số điện thoại và đồng ý điều khoản.');
       return;
     }
     setIsSubmitting(true);

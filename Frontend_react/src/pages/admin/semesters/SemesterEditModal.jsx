@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, AlertCircle } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { toLocalYmd } from '../../../utils/semesterUtils';
 
 export default function SemesterEditModal({ isOpen, onClose, semester, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -18,8 +19,8 @@ export default function SemesterEditModal({ isOpen, onClose, semester, onSuccess
       setFormData({
         ten_hoc_ky: semester.ten_hoc_ky || '',
         nam_hoc: semester.nam_hoc || '',
-        ngay_bat_dau: semester.ngay_bat_dau ? semester.ngay_bat_dau.split('T')[0] : '',
-        ngay_ket_thuc: semester.ngay_ket_thuc ? semester.ngay_ket_thuc.split('T')[0] : '',
+        ngay_bat_dau: toLocalYmd(semester.ngay_bat_dau),
+        ngay_ket_thuc: toLocalYmd(semester.ngay_ket_thuc),
         is_active: Boolean(semester.is_active)
       });
       setError('');
@@ -34,6 +35,10 @@ export default function SemesterEditModal({ isOpen, onClose, semester, onSuccess
       setError('Vui lòng điền đủ tất cả các trường.');
       return;
     }
+    if (formData.ngay_bat_dau >= formData.ngay_ket_thuc) {
+      setError('Ngày bắt đầu phải nhỏ hơn Ngày kết thúc.');
+      return;
+    }
 
     try {
       setLoading(true);
@@ -42,7 +47,7 @@ export default function SemesterEditModal({ isOpen, onClose, semester, onSuccess
       onSuccess?.();
       onClose();
     } catch (err) {
-      setError(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật học kỳ.');
+      setError(err.response?.data?.message || err.message || 'Có lỗi xảy ra khi cập nhật học kỳ.');
     } finally {
       setLoading(false);
     }
@@ -140,16 +145,19 @@ export default function SemesterEditModal({ isOpen, onClose, semester, onSuccess
               </div>
             </div>
 
-            <div>
-              <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-700 cursor-pointer">
+            <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+              <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   className="w-4 h-4 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498] cursor-pointer"
                 />
-                <span>Đánh dấu là Học kỳ hiện hành của hệ thống</span>
+                <span>Đặt làm Học kỳ hiện hành duy nhất của hệ thống</span>
               </label>
+              <p className="text-[11px] text-slate-500 mt-1 ml-6">
+                Khi bật tùy chọn này, các học kỳ khác sẽ tự động tắt trạng thái hiện hành để đảm bảo toàn hệ thống chỉ có 1 học kỳ hiện tại.
+              </p>
             </div>
           </div>
 
