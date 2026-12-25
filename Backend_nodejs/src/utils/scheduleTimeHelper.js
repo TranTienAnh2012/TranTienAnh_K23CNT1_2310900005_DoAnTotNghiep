@@ -74,14 +74,69 @@ function buildLocalDateTime(ymd, hour, minute) {
 }
 
 /**
+ * Parse an toàn cột buoi_hoc.ghi_chu (JSON hoặc text thường) thành object
+ */
+function parseSessionGhiChu(ghiChu) {
+  if (!ghiChu) return {};
+  if (typeof ghiChu === 'object') return { ...ghiChu };
+  try {
+    const parsed = JSON.parse(ghiChu);
+    if (parsed && typeof parsed === 'object') return parsed;
+    return { text: String(ghiChu) };
+  } catch {
+    return { text: String(ghiChu) };
+  }
+}
+
+/**
+ * Kiểm tra trạng thái yêu cầu & cửa sổ mở lại cổng điểm danh do Admin duyệt
+ */
+function getActiveReopenWindow(ghiChu, now = new Date()) {
+  const obj = parseSessionGhiChu(ghiChu);
+  const req = obj?.reopen_request || null;
+  if (!req || typeof req !== 'object') {
+    return {
+      has_reopen_request: false,
+      reopen_status: null,
+      is_reopened: false,
+      reopen_until: null,
+      reopen_remaining_minutes: 0,
+      reopen_request: null
+    };
+  }
+
+  const reopenUntilDate = req.reopen_until ? new Date(req.reopen_until) : null;
+  const isValidUntil = reopenUntilDate && !Number.isNaN(reopenUntilDate.getTime());
+  const isActive =
+    req.status === 'APPROVED' &&
+    isValidUntil &&
+    now.getTime() <= reopenUntilDate.getTime();
+
+  const remainingMinutes = isActive
+    ? Math.max(1, Math.ceil((reopenUntilDate.getTime() - now.getTime()) / 60000))
+    : 0;
+
+  return {
+    has_reopen_request: true,
+    reopen_status: req.status || null,
+    is_reopened: isActive,
+    reopen_until: isValidUntil ? reopenUntilDate.toISOString() : null,
+    reopen_remaining_minutes: remainingMinutes,
+    reopen_request: req
+  };
+}
+
+/**
  * Đánh giá khung thời gian thực cho một Buổi học
  * - Cho phép mở điểm danh trước giờ bắt đầu ca tối đa earlyMinutes (mặc định 15 phút)
  * - Kết thúc đúng giờ kết thúc ca học (endAt)
+ * - Nếu Admin đã duyệt mở lại cổng (reopen_until >= now) thì buổi học được tính là ĐANG MỞ HỢP LỆ
  */
-function evaluateClassSessionWindow(ngayHoc, caHoc, now = new Date(), earlyMinutes = 15) {
+function evaluateClassSessionWindow(ngayHoc, caHoc, now = new Date(), earlyMinutes = 15, ghiChu = null) {
   const ymd = formatLocalYMD(ngayHoc);
   const todayYmd = formatLocalYMD(now);
   const { startH, startM, endH, endM } = parseClassShiftTimes(caHoc);
+  const reopenInfo = getActiveReopenWindow(ghiChu, now);
 
   const startAt = buildLocalDateTime(ymd, startH, startM);
   const endAt = buildLocalDateTime(ymd, endH, endM);
@@ -96,12 +151,31 @@ function evaluateClassSessionWindow(ngayHoc, caHoc, now = new Date(), earlyMinut
       checkin_open_at: null,
       start_at: null,
       end_at: null,
-      minutes_until_open: null
+      minutes_until_open: null,
+      ...reopenInfo
     };
   }
 
   const openAt = new Date(startAt.getTime() - earlyMinutes * 60000);
   const isToday = ymd === todayYmd;
+
+  // Nếu Admin đã duyệt mở lại cổng và vẫn trong hạn reopen_until
+  if (reopenInfo.is_reopened) {
+    return {
+      date_ymd: ymd,
+      is_today: isToday,
+      time_window_status: 'REOPENED',
+      is_expired: false,
+      is_too_early: false,
+      is_in_window: true,
+      checkin_open_at: openAt.toISOString(),
+      checkin_open_label: `${pad2(openAt.getHours())}:${pad2(openAt.getMinutes())}`,
+      start_at: startAt.toISOString(),
+      end_at: reopenInfo.reopen_until || endAt.toISOString(),
+      minutes_until_open: 0,
+      ...reopenInfo
+    };
+  }
 
   let status = 'IN_WINDOW';
   if (now.getTime() > endAt.getTime()) {
@@ -124,7 +198,8 @@ function evaluateClassSessionWindow(ngayHoc, caHoc, now = new Date(), earlyMinut
     checkin_open_label: `${pad2(openAt.getHours())}:${pad2(openAt.getMinutes())}`,
     start_at: startAt.toISOString(),
     end_at: endAt.toISOString(),
-    minutes_until_open: minutesUntilOpen
+    minutes_until_open: minutesUntilOpen,
+    ...reopenInfo
   };
 }
 
@@ -188,6 +263,8 @@ module.exports = {
   formatLocalYMD,
   parseClassShiftTimes,
   parseSqlTime,
+  parseSessionGhiChu,
+  getActiveReopenWindow,
   evaluateClassSessionWindow,
   evaluateExamWindow
 };

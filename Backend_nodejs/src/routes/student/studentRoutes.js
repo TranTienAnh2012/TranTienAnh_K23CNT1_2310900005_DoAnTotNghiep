@@ -42,11 +42,13 @@ router.post('/feedback', academicController.submitFeedback);
 router.get('/schedule', scheduleController.getStudentSchedule);
 router.get('/schedule/session/:sessionId/students', scheduleController.getSessionStudentDetails);
 
-// 4. Điểm danh buổi học (Face AI + GPS)
+// 4. Điểm danh buổi học (Face AI + GPS & Dự phòng sự cố Camera)
 router.get('/attendance/gps-config', attendanceController.getGpsConfig);
 router.get('/attendance/today', attendanceController.getTodaySessions);
 router.get('/attendance/history', attendanceController.getAttendanceHistory);
+router.get('/attendance/fallback-requests', attendanceController.getMyFallbackRequests);
 router.post('/attendance/checkin', upload.single('captured_image'), attendanceController.checkinSession);
+router.post('/attendance/fallback-checkin', upload.single('evidence_image'), attendanceController.fallbackCheckinSession);
 
 // 5. Check-in ca thi (Face AI + GPS)
 router.get('/exams/my-exams', examController.getMyExams);

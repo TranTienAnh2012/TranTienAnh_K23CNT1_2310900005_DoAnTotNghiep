@@ -28,7 +28,11 @@ router.get('/gps-config', attendanceController.getGpsConfig);
 router.get('/sessions/:sessionId/attendance', attendanceController.getSessionAttendance);
 router.post('/sessions/:sessionId/attendance/override', attendanceController.manualOverride);
 router.post('/sessions/:sessionId/teacher-checkin', upload.single('frame'), attendanceController.teacherCheckin);
+router.post('/sessions/:sessionId/teacher-fallback-checkin', upload.single('evidence_image'), attendanceController.teacherFallbackCheckin);
 router.post('/sessions/:sessionId/student-face-checkin', upload.single('frame'), attendanceController.studentAssistedCheckin);
+router.post('/sessions/:sessionId/request-reopen', attendanceController.requestReopenSession);
+router.get('/attendance/fallback-requests', attendanceController.getFallbackRequests);
+router.post('/attendance/fallback-requests/:requestId/review', attendanceController.reviewFallbackRequest);
 
 // 4. Giám sát ca thi & Mở/Đóng cổng phòng thi
 router.get('/exams', examController.getExamList);

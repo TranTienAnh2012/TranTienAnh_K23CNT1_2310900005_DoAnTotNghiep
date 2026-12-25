@@ -2,6 +2,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/authService';
 import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage,
+  listVideoDevices
+} from '../../utils/cameraHelper';
+import {
   Camera,
   Scan,
   CheckCircle2,
@@ -45,6 +52,8 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
   const [showMesh, setShowMesh] = useState(true);
   const [faceDetected, setFaceDetected] = useState(false);
   const [facingMode, setFacingMode] = useState('user');
+  const [videoDevices, setVideoDevices] = useState([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [currentPoseInfo, setCurrentPoseInfo] = useState({ icon: '👤', text: 'Đang tìm khuôn mặt...' });
   const [distanceInfo, setDistanceInfo] = useState('~50cm');
 
@@ -54,6 +63,19 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
   const processCanvasRef = useRef(null);
   const streamRef = useRef(null);
   const animationFrameRef = useRef(null);
+
+  // Giữ callback props qua ref để thay đổi prop KHÔNG bao giờ kích hoạt khởi động lại Camera
+  const onErrorRef = useRef(onError);
+  const onSuccessRef = useRef(onSuccess);
+  const cameraRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
 
   // Smooth LERP HUD Tracking 60 FPS
   const targetBoxRef = useRef(null);
@@ -83,22 +105,14 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
   // Dừng camera và dọn dẹp vòng lặp
   const stopCamera = useCallback(() => {
+    cameraRequestIdRef.current += 1;
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => {
-        try {
-          track.stop();
-        } catch (e) {
-          console.warn(e);
-        }
-      });
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
     }
     if (overlayCanvasRef.current) {
       const ctx = overlayCanvasRef.current.getContext('2d');
@@ -113,60 +127,56 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
     isExecutingAutoRef.current = false;
   }, []);
 
-  // Khởi động Camera
+  // Khởi động Camera (tuần tự qua mutex + fallback cấu hình + chống race StrictMode)
   const startCamera = useCallback(async () => {
     stopCamera();
+    const requestId = ++cameraRequestIdRef.current;
     setCameraError('');
+    if (onErrorRef.current) onErrorRef.current('');
     setProcessStatus('Đang mở camera và nạp mô hình Biometric AI...');
 
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ Camera (getUserMedia).');
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-          facingMode: facingMode
-        },
-        audio: false
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode,
+        deviceId: selectedDeviceId || null,
+        isCancelled: () => !isMountedRef.current || cameraRequestIdRef.current !== requestId
       });
 
-      if (!isMountedRef.current) {
-        stream.getTracks().forEach((t) => t.stop());
+      if (!stream) return;
+
+      if (!isMountedRef.current || cameraRequestIdRef.current !== requestId) {
+        stopMediaStream(stream);
         return;
       }
 
       streamRef.current = stream;
+
+      // Cập nhật danh sách thiết bị camera sau khi đã có quyền truy cập
+      listVideoDevices().then((devices) => {
+        if (isMountedRef.current) setVideoDevices(devices);
+      });
+
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current
-            ?.play()
-            .then(() => {
-              setStreamActive(true);
-              setProcessStatus('Căn chỉnh khuôn mặt vào khung ngắm để xác thực.');
-              startBiometricHUDLoop();
-            })
-            .catch((err) => {
-              console.warn('Autoplay prevented:', err);
-            });
-        };
+        await attachStreamToVideo(videoRef.current, stream);
+        if (!isMountedRef.current || cameraRequestIdRef.current !== requestId) {
+          stopMediaStream(stream, videoRef.current);
+          return;
+        }
+        setStreamActive(true);
+        setProcessStatus('Căn chỉnh khuôn mặt vào khung ngắm để xác thực.');
+        startBiometricHUDLoop();
       }
     } catch (err) {
+      if (!isMountedRef.current || cameraRequestIdRef.current !== requestId) return;
       console.error('Camera error:', err);
-      let msg = 'Không thể mở Camera.';
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        msg = 'Quyền Camera bị từ chối. Vui lòng cấp quyền trong cài đặt trình duyệt.';
-      } else if (err.name === 'NotFoundError') {
-        msg = 'Không tìm thấy thiết bị Camera trên máy tính.';
-      }
+      const msg = getCameraErrorMessage(err);
       setCameraError(msg);
       setProcessStatus('Lỗi kết nối Camera');
-      if (onError) onError(msg);
+      if (onErrorRef.current) onErrorRef.current(msg);
     }
-  }, [facingMode, stopCamera, onError]);
+  }, [facingMode, selectedDeviceId, stopCamera]);
 
   // Lifecycle: Chỉ bật Camera khi đang ở Bước 2 ('camera')
   useEffect(() => {
@@ -183,10 +193,24 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
     };
   }, [currentStep, startCamera, stopCamera]);
 
+  const FACE_AI_URL = (import.meta.env.VITE_FACE_AI_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+
   // Vòng lặp Realtime HUD 60 FPS
   const startBiometricHUDLoop = () => {
     let isDetecting = false;
     let lastDetectTime = 0;
+    let nextIntervalMs = 85;
+
+    const handleFaceAiOffline = () => {
+      targetBoxRef.current = null;
+      currentBoxRef.current = null;
+      targetLandmarksRef.current = null;
+      currentLandmarksRef.current = null;
+      stableFaceCountRef.current = 0;
+      setFaceDetected(false);
+      setCurrentPoseInfo({ icon: '⚠️', text: 'Mất kết nối Face AI (:8000)' });
+      nextIntervalMs = 2000;
+    };
 
     const renderLoop = async () => {
       if (!videoRef.current || !overlayCanvasRef.current) {
@@ -205,8 +229,8 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
         const now = performance.now();
 
-        // Gửi khung hình thu nhỏ 320x240 đến detect-pose (~85ms)
-        if (!isDetecting && now - lastDetectTime >= 85) {
+        // Gửi khung hình thu nhỏ 320x240 đến detect-pose (~85ms; tự lùi 2s nếu mất kết nối)
+        if (!isDetecting && now - lastDetectTime >= nextIntervalMs) {
           isDetecting = true;
           lastDetectTime = now;
 
@@ -227,19 +251,20 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
                     const fd = new FormData();
                     fd.append('file', blob, 'frame.jpg');
 
-                    const directRes = await fetch('http://localhost:8000/detect-pose', {
+                    const directRes = await fetch(`${FACE_AI_URL}/detect-pose`, {
                       method: 'POST',
                       body: fd
                     });
 
                     if (directRes.ok) {
+                      nextIntervalMs = 85;
                       const data = await directRes.json();
                       handleDetectionResult(data, overlay.width, overlay.height);
                     } else {
-                      fallbackClientDetection(overlay.width, overlay.height);
+                      handleFaceAiOffline();
                     }
                   } catch (_) {
-                    fallbackClientDetection(overlay.width, overlay.height);
+                    handleFaceAiOffline();
                   } finally {
                     isDetecting = false;
                   }
@@ -263,36 +288,6 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
     };
 
     animationFrameRef.current = requestAnimationFrame(renderLoop);
-  };
-
-  // Fallback định vị khuôn mặt mượt mà nếu microservice pose đang bận
-  const fallbackClientDetection = (canvasW, canvasH) => {
-    const boxW = Math.round(canvasW * 0.44);
-    const boxH = Math.round(canvasH * 0.58);
-    const boxX = Math.round((canvasW - boxW) / 2);
-    const boxY = Math.round((canvasH - boxH) / 2.2);
-
-    handleDetectionResult(
-      {
-        face_detected: true,
-        bbox: {
-          x: (canvasW - boxX - boxW) / (canvasW / 320),
-          y: boxY / (canvasH / 240),
-          width: boxW / (canvasW / 320),
-          height: boxH / (canvasH / 240)
-        },
-        landmarks: {
-          right_eye: { x: (canvasW - (boxX + boxW * 0.7)) / (canvasW / 320), y: (boxY + boxH * 0.38) / (canvasH / 240) },
-          left_eye: { x: (canvasW - (boxX + boxW * 0.3)) / (canvasW / 320), y: (boxY + boxH * 0.38) / (canvasH / 240) },
-          nose_tip: { x: (canvasW - (boxX + boxW * 0.5)) / (canvasW / 320), y: (boxY + boxH * 0.56) / (canvasH / 240) },
-          mouth_right: { x: (canvasW - (boxX + boxW * 0.65)) / (canvasW / 320), y: (boxY + boxH * 0.74) / (canvasH / 240) },
-          mouth_left: { x: (canvasW - (boxX + boxW * 0.35)) / (canvasW / 320), y: (boxY + boxH * 0.74) / (canvasH / 240) }
-        },
-        pose: { pose: 'STRAIGHT' }
-      },
-      canvasW,
-      canvasH
-    );
   };
 
   // Xử lý kết quả nhận diện khuôn mặt
@@ -618,7 +613,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
         setTimeout(() => {
           stopCamera();
-          if (onSuccess) onSuccess(res.data.user);
+          if (onSuccessRef.current) onSuccessRef.current(res.data.user);
         }, 1100);
       } else {
         throw new Error(res?.message || 'Không tìm thấy tài khoản phù hợp trong cơ sở dữ liệu.');
@@ -629,7 +624,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
       setCameraError(errMsg);
       setProcessStatus('Xác thực thất bại');
       cooldownUntilRef.current = Date.now() + 2500;
-      if (onError) onError(errMsg);
+      if (onErrorRef.current) onErrorRef.current(errMsg);
     } finally {
       setIsProcessing(false);
       isExecutingAutoRef.current = false;
@@ -932,7 +927,7 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
               {/* 60 FPS Biometric HUD Overlay */}
               <canvas
                 ref={overlayCanvasRef}
-                className="absolute inset-0 w-full h-full pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
               />
 
               {/* Holographic Cyber Grid Overlay */}
@@ -966,9 +961,25 @@ export default function FaceCameraScanner({ onSuccess, onError, onSwitchToAccoun
 
               {/* Notification Overlay if Camera Error */}
               {cameraError && (
-                <div className="absolute inset-x-4 bottom-4 z-20 p-2.5 bg-red-950/90 border border-red-500/50 rounded-xl text-red-200 text-xs flex items-center gap-2 backdrop-blur-md">
-                  <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                  <span className="text-[11px] leading-tight">{cameraError}</span>
+                <div className="absolute inset-x-4 bottom-4 z-20 p-3 bg-red-950/95 border border-red-500/50 rounded-xl text-red-100 text-xs flex flex-col gap-2 backdrop-blur-md">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                    <span className="text-[11px] leading-snug">{cameraError}</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCameraError('');
+                        setRecognitionResult(null);
+                        startCamera();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Thử mở lại Camera</span>
+                    </button>
+                  </div>
                 </div>
               )}
 

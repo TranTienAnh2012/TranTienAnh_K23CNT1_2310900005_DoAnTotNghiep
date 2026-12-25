@@ -2,6 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Notification from '../../components/common/Notification';
 import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../utils/cameraHelper';
+import {
   Settings,
   KeyRound,
   Bell,
@@ -176,12 +182,9 @@ export default function AccountSettingsPage() {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
     }
     targetBoxRef.current = null;
     currentBoxRef.current = null;
@@ -673,26 +676,20 @@ export default function AccountSettingsPage() {
     setHudStatusText('Đưa khuôn mặt vào khung hình, giữ yên 2 giây để tự động nhận diện...');
     setCameraLoading(true);
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ mở Camera (getUserMedia).');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode: 'user'
       });
+      if (!stream) return;
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        await attachStreamToVideo(videoRef.current, stream);
       }
       setCameraActive(true);
       startTrackingLoop();
     } catch (err) {
-      setCameraError(
-        err.name === 'NotAllowedError'
-          ? 'Trình duyệt đang chặn quyền truy cập Camera. Vui lòng bấm biểu tượng ổ khóa trên thanh địa chỉ và cho phép Camera.'
-          : err.message || 'Không thể khởi động Camera.'
-      );
+      setCameraError(getCameraErrorMessage(err));
     } finally {
       setCameraLoading(false);
     }
@@ -713,16 +710,13 @@ export default function AccountSettingsPage() {
   const handleCheckCamera = async () => {
     setCameraStatus({ state: 'loading', msg: 'Đang kiểm tra Camera...' });
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      stream.getTracks().forEach((t) => t.stop());
+      const stream = await openCameraStream({ width: 640, height: 480, facingMode: 'user' });
+      if (stream) stopMediaStream(stream);
       setCameraStatus({ state: 'ok', msg: 'Camera hoạt động tốt và đã được cấp quyền!' });
     } catch (err) {
       setCameraStatus({
         state: 'error',
-        msg:
-          err.name === 'NotAllowedError'
-            ? 'Quyền Camera đang bị chặn. Hãy mở khóa quyền trên thanh địa chỉ trình duyệt.'
-            : 'Không tìm thấy Camera hoặc thiết bị đang bận.'
+        msg: getCameraErrorMessage(err)
       });
     }
   };

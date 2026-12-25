@@ -6,6 +6,7 @@ const { testConnection } = require('./config/db');
 const { connectMongo, getMongoStatus } = require('./config/mongo');
 const { ensureMarketingTables } = require('./services/marketingSetupService');
 const { ensureRagTables } = require('./services/ragSetupService');
+const { ensureAcademicSupportTables } = require('./services/academicTablesSetupService');
 const { startScheduleLifecycleDaemon } = require('./services/scheduleLifecycleService');
 const routes = require('./routes');
 const errorMiddleware = require('./middlewares/errorMiddleware');
@@ -71,6 +72,7 @@ if (process.env.NODE_ENV !== 'test') {
     await connectMongo().catch((err) => console.warn('[MongoDB Init Warning]:', err.message));
     await ensureMarketingTables().catch((err) => console.warn('[Marketing Init Warning]:', err.message));
     await ensureRagTables().catch((err) => console.warn('[RAG Init Warning]:', err.message));
+    await ensureAcademicSupportTables().catch((err) => console.warn('[Academic Tables Init Warning]:', err.message));
     startScheduleLifecycleDaemon(5 * 60 * 1000);
   });
 }

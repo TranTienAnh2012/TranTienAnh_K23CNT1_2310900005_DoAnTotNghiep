@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { adminService } from '../../../services/adminService';
 import {
   MapPin,
@@ -54,7 +55,59 @@ export default function LocationSettings() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
   const [modalLocating, setModalLocating] = useState(false);
+  const [resolvingMainAddress, setResolvingMainAddress] = useState(false);
+  const [resolvingModalAddress, setResolvingModalAddress] = useState(false);
+  const mainGeoTimerRef = useRef(null);
+  const modalGeoTimerRef = useRef(null);
   const [modalForm, setModalForm] = useState(EMPTY_LOCATION_MODAL);
+
+  // Tự động tra cứu địa chỉ chi tiết tiếng Việt từ tọa độ (lat, lng)
+  const fetchAddressByCoords = async (lat, lng, target = 'modal') => {
+    const numLat = parseFloat(lat);
+    const numLng = parseFloat(lng);
+    if (isNaN(numLat) || isNaN(numLng) || numLat < -90 || numLat > 90 || numLng < -180 || numLng > 180) {
+      return '';
+    }
+    if (target === 'main') setResolvingMainAddress(true);
+    else setResolvingModalAddress(true);
+
+    try {
+      const res = await adminService.reverseGeocodeLocation(numLat, numLng);
+      const payload = res?.success !== undefined ? res : res?.data;
+      const addr = payload?.data?.address || '';
+      if (addr) {
+        if (target === 'main') {
+          setForm((prev) => ({ ...prev, address: addr }));
+        } else {
+          setModalForm((prev) => ({ ...prev, address: addr }));
+        }
+      }
+      return addr;
+    } catch {
+      return '';
+    } finally {
+      if (target === 'main') setResolvingMainAddress(false);
+      else setResolvingModalAddress(false);
+    }
+  };
+
+  const scheduleReverseGeocode = (lat, lng, target) => {
+    const ref = target === 'main' ? mainGeoTimerRef : modalGeoTimerRef;
+    if (ref.current) clearTimeout(ref.current);
+    const numLat = parseFloat(lat);
+    const numLng = parseFloat(lng);
+    if (isNaN(numLat) || isNaN(numLng) || (numLat === 0 && numLng === 0)) return;
+    ref.current = setTimeout(() => {
+      fetchAddressByCoords(numLat, numLng, target);
+    }, 650);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (mainGeoTimerRef.current) clearTimeout(mainGeoTimerRef.current);
+      if (modalGeoTimerRef.current) clearTimeout(modalGeoTimerRef.current);
+    };
+  }, []);
 
   const [form, setForm] = useState({
     campusName: 'Trường Đại học Nguyễn Trãi - Cơ sở chính',
@@ -156,10 +209,13 @@ export default function LocationSettings() {
       async (pos) => {
         const nextLat = parseFloat(pos.coords.latitude.toFixed(6));
         const nextLng = parseFloat(pos.coords.longitude.toFixed(6));
+        setForm((prev) => ({ ...prev, latitude: nextLat, longitude: nextLng }));
+        const resolvedAddr = await fetchAddressByCoords(nextLat, nextLng, 'main');
         const nextForm = {
           ...form,
           latitude: nextLat,
-          longitude: nextLng
+          longitude: nextLng,
+          address: resolvedAddr || form.address
         };
         setForm(nextForm);
         setLocating(false);
@@ -167,10 +223,12 @@ export default function LocationSettings() {
         if (autoSaveOnLocate) {
           await persistLocationToDb(
             nextForm,
-            `Đã định vị và TỰ ĐỘNG LƯU tọa độ mới (${nextLat}, ${nextLng}) vào CSDL! Không bị reset khi thoát phiên.`
+            `Đã định vị & TỰ ĐỘNG LƯU tọa độ mới (${nextLat}, ${nextLng})${resolvedAddr ? ` — ${resolvedAddr}` : ''} vào CSDL!`
           );
         } else {
-          setSuccessMsg(`Đã lấy tọa độ hiện tại (${nextLat}, ${nextLng}). Nhấn "Lưu Thay Đổi Vị Trí" để lưu vào CSDL.`);
+          setSuccessMsg(
+            `Đã lấy tọa độ hiện tại (${nextLat}, ${nextLng})${resolvedAddr ? ` — ${resolvedAddr}` : ''}. Nhấn "Lưu Thay Đổi Vị Trí" để lưu vào CSDL.`
+          );
           setTimeout(() => setSuccessMsg(''), 5000);
         }
       },
@@ -207,44 +265,56 @@ export default function LocationSettings() {
   // Mở modal thêm địa điểm mới (có thể lấy sẵn tọa độ từ form chính)
   const openCreateLocationModal = (fromCurrentForm = false) => {
     setErrorMsg('');
+    const nextLat = form.latitude;
+    const nextLng = form.longitude;
+    const initialAddr = fromCurrentForm ? (form.address || '') : '';
     setModalForm(
       fromCurrentForm
         ? {
             id: null,
             campusName: form.campusName ? `${form.campusName} (Mới)` : '',
-            address: form.address || '',
-            latitude: form.latitude,
-            longitude: form.longitude,
+            address: initialAddr,
+            latitude: nextLat,
+            longitude: nextLng,
             allowedRadius: form.allowedRadius,
             note: form.note || '',
             activate: true
           }
         : {
             ...EMPTY_LOCATION_MODAL,
-            latitude: form.latitude,
-            longitude: form.longitude
+            latitude: nextLat,
+            longitude: nextLng
           }
     );
     setLocationModalOpen(true);
+    if (!initialAddr.trim()) {
+      fetchAddressByCoords(nextLat, nextLng, 'modal');
+    }
   };
 
   // Mở modal sửa một địa điểm đã lưu
   const openEditLocationModal = (loc) => {
     setErrorMsg('');
+    const lat = parseFloat(loc.campusLat ?? loc.latitude ?? 21.028511);
+    const lng = parseFloat(loc.campusLng ?? loc.longitude ?? 105.854444);
+    const existingAddress = loc.address || '';
     setModalForm({
       id: loc.id,
       campusName: loc.campusName || '',
-      address: loc.address || '',
-      latitude: parseFloat(loc.campusLat ?? loc.latitude ?? 21.028511),
-      longitude: parseFloat(loc.campusLng ?? loc.longitude ?? 105.854444),
+      address: existingAddress,
+      latitude: lat,
+      longitude: lng,
       allowedRadius: parseFloat(loc.allowedRadius ?? 150),
       note: loc.note || '',
       activate: Boolean(loc.isActive)
     });
     setLocationModalOpen(true);
+    if (!existingAddress.trim()) {
+      fetchAddressByCoords(lat, lng, 'modal');
+    }
   };
 
-  // Định vị GPS ngay trong Modal Thêm/Sửa địa điểm
+  // Định vị GPS ngay trong Modal Thêm/Sửa địa điểm (tự động convert sang Địa chỉ chi tiết)
   const handleLocateForModal = () => {
     if (!navigator.geolocation) {
       setErrorMsg('Trình duyệt không hỗ trợ Geolocation.');
@@ -252,13 +322,16 @@ export default function LocationSettings() {
     }
     setModalLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
+        const nextLat = parseFloat(pos.coords.latitude.toFixed(6));
+        const nextLng = parseFloat(pos.coords.longitude.toFixed(6));
         setModalForm((prev) => ({
           ...prev,
-          latitude: parseFloat(pos.coords.latitude.toFixed(6)),
-          longitude: parseFloat(pos.coords.longitude.toFixed(6))
+          latitude: nextLat,
+          longitude: nextLng
         }));
         setModalLocating(false);
+        await fetchAddressByCoords(nextLat, nextLng, 'modal');
       },
       (err) => {
         setModalLocating(false);
@@ -452,19 +525,39 @@ export default function LocationSettings() {
               />
             </div>
 
-            {/* Địa chỉ thực tế */}
+            {/* Địa chỉ thực tế (tự động convert theo tọa độ) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                Địa chỉ chi tiết:
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  Địa chỉ chi tiết:
+                </label>
+                <button
+                  type="button"
+                  disabled={resolvingMainAddress}
+                  onClick={() => fetchAddressByCoords(form.latitude, form.longitude, 'main')}
+                  className="text-[11px] font-bold text-[#1B4498] hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  {resolvingMainAddress ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Đang tra địa chỉ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3" />
+                      <span>Tự điền từ tọa độ</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <input
                 type="text"
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                placeholder="Ví dụ: Số 28A Lê Trọng Tấn, Hà Đông, Hà Nội"
+                placeholder="Tự động điền từ tọa độ GPS hoặc nhập thủ công..."
               />
             </div>
 
@@ -481,7 +574,11 @@ export default function LocationSettings() {
                   type="number"
                   step="0.000001"
                   value={form.latitude}
-                  onChange={(e) => setForm({ ...form, latitude: parseFloat(e.target.value) || 0 })}
+                  onChange={(e) => {
+                    const nextLat = parseFloat(e.target.value) || 0;
+                    setForm((prev) => ({ ...prev, latitude: nextLat }));
+                    scheduleReverseGeocode(nextLat, form.longitude, 'main');
+                  }}
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="21.028511"
@@ -499,7 +596,11 @@ export default function LocationSettings() {
                   type="number"
                   step="0.000001"
                   value={form.longitude}
-                  onChange={(e) => setForm({ ...form, longitude: parseFloat(e.target.value) || 0 })}
+                  onChange={(e) => {
+                    const nextLng = parseFloat(e.target.value) || 0;
+                    setForm((prev) => ({ ...prev, longitude: nextLng }));
+                    scheduleReverseGeocode(form.latitude, nextLng, 'main');
+                  }}
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm font-mono font-bold text-emerald-700 bg-slate-50/50 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   placeholder="105.854444"
@@ -850,10 +951,16 @@ export default function LocationSettings() {
       </div>
 
       {/* ── MODAL THÊM / CHỈNH SỬA ĐỊA ĐIỂM GPS ────────────────────────── */}
-      {locationModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#1B4498] text-white flex items-center justify-between gap-3">
+      {locationModalOpen && createPortal(
+        <div
+          onClick={() => setLocationModalOpen(false)}
+          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+          >
+            <div className="px-5 py-4 bg-[#1B4498] text-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-5 h-5 text-blue-200" />
                 <h3 className="text-sm font-bold">
@@ -869,7 +976,7 @@ export default function LocationSettings() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveLocationModal} className="p-5 space-y-4">
+            <form onSubmit={handleSaveLocationModal} className="p-5 space-y-4 overflow-y-auto">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Tên khuôn viên / Địa điểm *</label>
                 <input
@@ -883,12 +990,32 @@ export default function LocationSettings() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Địa chỉ chi tiết</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700">Địa chỉ chi tiết</label>
+                  <button
+                    type="button"
+                    disabled={resolvingModalAddress}
+                    onClick={() => fetchAddressByCoords(modalForm.latitude, modalForm.longitude, 'modal')}
+                    className="text-[11px] font-bold text-[#1B4498] hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {resolvingModalAddress ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Đang chuyển tọa độ...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3" />
+                        <span>Tự điền từ tọa độ</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={modalForm.address}
                   onChange={(e) => setModalForm({ ...modalForm, address: e.target.value })}
-                  placeholder="Số nhà, đường, quận/huyện, thành phố..."
+                  placeholder="Tự động điền từ tọa độ GPS hoặc nhập thủ công..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:border-[#1B4498]"
                 />
               </div>
@@ -901,7 +1028,11 @@ export default function LocationSettings() {
                     step="0.000001"
                     required
                     value={modalForm.latitude}
-                    onChange={(e) => setModalForm({ ...modalForm, latitude: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => {
+                      const nextLat = parseFloat(e.target.value) || 0;
+                      setModalForm((prev) => ({ ...prev, latitude: nextLat }));
+                      scheduleReverseGeocode(nextLat, modalForm.longitude, 'modal');
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-emerald-700 bg-slate-50"
                   />
                 </div>
@@ -912,7 +1043,11 @@ export default function LocationSettings() {
                     step="0.000001"
                     required
                     value={modalForm.longitude}
-                    onChange={(e) => setModalForm({ ...modalForm, longitude: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => {
+                      const nextLng = parseFloat(e.target.value) || 0;
+                      setModalForm((prev) => ({ ...prev, longitude: nextLng }));
+                      scheduleReverseGeocode(modalForm.latitude, nextLng, 'modal');
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-emerald-700 bg-slate-50"
                   />
                 </div>
@@ -925,7 +1060,11 @@ export default function LocationSettings() {
                 className="w-full py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
               >
                 {modalLocating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
-                <span>{modalLocating ? 'Đang lấy tọa độ GPS thiết bị...' : 'Lấy Tọa Độ GPS Hiện Tại Của Tôi'}</span>
+                <span>
+                  {modalLocating
+                    ? 'Đang lấy tọa độ GPS & tra địa chỉ...'
+                    : 'Lấy Tọa Độ GPS Hiện Tại Của Tôi (Tự điền địa chỉ)'}
+                </span>
               </button>
 
               <div className="space-y-1.5">
@@ -984,7 +1123,8 @@ export default function LocationSettings() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

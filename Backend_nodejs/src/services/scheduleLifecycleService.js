@@ -26,8 +26,9 @@ async function syncExpiredSchedulesAndExams({ force = false } = {}) {
 
     try {
       // 1. Quét và đóng các buổi học đã quá giờ kết thúc (ngày cũ hoặc ca hôm nay đã hết giờ)
+      // Lưu ý: bỏ qua các buổi đang trong thời hạn Admin duyệt mở lại cổng (reopen_until)
       const [candidateSessions] = await pool.query(`
-        SELECT id, ngay_hoc, ca_hoc, is_active, trang_thai_diem_danh
+        SELECT id, ngay_hoc, ca_hoc, is_active, trang_thai_diem_danh, ghi_chu
         FROM buoi_hoc
         WHERE is_deleted = FALSE
           AND ngay_hoc <= CURDATE()
@@ -36,7 +37,7 @@ async function syncExpiredSchedulesAndExams({ force = false } = {}) {
 
       const expiredSessionIds = [];
       for (const s of candidateSessions) {
-        const w = evaluateClassSessionWindow(s.ngay_hoc, s.ca_hoc, now, 15);
+        const w = evaluateClassSessionWindow(s.ngay_hoc, s.ca_hoc, now, 15, s.ghi_chu);
         if (w.is_expired) {
           expiredSessionIds.push(s.id);
         }
@@ -102,7 +103,7 @@ async function syncExpiredSchedulesAndExams({ force = false } = {}) {
  * Chuẩn hóa metadata trạng thái thời gian thực cho 1 buổi học (Admin / Teacher / Student)
  */
 function enrichSessionLifecycle(row, now = new Date()) {
-  const w = evaluateClassSessionWindow(row.ngay_hoc, row.ca_hoc, now, 15);
+  const w = evaluateClassSessionWindow(row.ngay_hoc, row.ca_hoc, now, 15, row.ghi_chu);
   let lifecycleStatus = 'UPCOMING';
   let lifecycleLabel = 'Sắp diễn ra';
 
@@ -112,6 +113,12 @@ function enrichSessionLifecycle(row, now = new Date()) {
   } else if (row.trang_thai_diem_danh === 'DaDong') {
     lifecycleStatus = 'CLOSED';
     lifecycleLabel = 'Đã kết thúc';
+  } else if (w.is_reopened && row.trang_thai_diem_danh === 'DangDiemDanh' && row.is_active) {
+    lifecycleStatus = 'OPEN';
+    lifecycleLabel = 'Đang điểm danh (Đã mở lại)';
+  } else if (w.is_reopened) {
+    lifecycleStatus = 'REOPENED';
+    lifecycleLabel = 'Admin đã mở lại (Chờ GV nhận diện)';
   } else if (w.is_in_window && row.trang_thai_diem_danh === 'DangDiemDanh' && row.is_active) {
     lifecycleStatus = 'OPEN';
     lifecycleLabel = 'Đang điểm danh';
@@ -127,6 +134,11 @@ function enrichSessionLifecycle(row, now = new Date()) {
     is_expired: w.is_expired,
     is_today: w.is_today,
     is_in_window: w.is_in_window,
+    is_reopened: Boolean(w.is_reopened),
+    reopen_status: w.reopen_status || null,
+    reopen_until: w.reopen_until || null,
+    reopen_remaining_minutes: w.reopen_remaining_minutes || 0,
+    reopen_request: w.reopen_request || null,
     lifecycle_status: lifecycleStatus,
     lifecycle_label: lifecycleLabel
   };

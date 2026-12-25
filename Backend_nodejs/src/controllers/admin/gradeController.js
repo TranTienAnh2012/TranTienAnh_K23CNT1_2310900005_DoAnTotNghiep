@@ -239,16 +239,28 @@ const adminGradeController = {
    */
   async calculateGpaCpaSummary(req, res) {
     try {
-      const { hoc_ky_id } = req.body;
-      if (!hoc_ky_id) {
-        return res.status(400).json({ success: false, message: 'Vui lòng chọn Học kỳ cần chạy tính toán tổng kết.' });
+      let { hoc_ky_id } = req.body || {};
+      let targetSemester = null;
+
+      if (hoc_ky_id) {
+        const [[sem]] = await pool.execute(
+          'SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau FROM hoc_ky WHERE id = ? AND is_deleted = FALSE',
+          [hoc_ky_id]
+        );
+        targetSemester = sem || null;
+      } else {
+        const [[activeSem]] = await pool.execute(
+          `SELECT id, ten_hoc_ky, nam_hoc, ngay_bat_dau
+           FROM hoc_ky
+           WHERE is_deleted = FALSE
+           ORDER BY is_active DESC, id DESC
+           LIMIT 1`
+        );
+        targetSemester = activeSem || null;
+        hoc_ky_id = targetSemester?.id || null;
       }
 
-      const [[targetSemester]] = await pool.execute(
-        'SELECT id, ngay_bat_dau FROM hoc_ky WHERE id = ? AND is_deleted = FALSE',
-        [hoc_ky_id]
-      );
-      if (!targetSemester) {
+      if (!targetSemester || !hoc_ky_id) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy học kỳ cần tổng kết.' });
       }
 

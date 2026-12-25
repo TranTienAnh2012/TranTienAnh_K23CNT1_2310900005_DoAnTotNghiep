@@ -28,11 +28,19 @@ export const teacherService = {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  teacherFallbackCheckin: (sessionId, formData) => {
+    return api.post(`/teacher/sessions/${sessionId}/teacher-fallback-checkin`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
   studentFaceCheckin: (sessionId, formData) => {
     return api.post(`/teacher/sessions/${sessionId}/student-face-checkin`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  requestReopenSession: (sessionId, data) => api.post(`/teacher/sessions/${sessionId}/request-reopen`, data),
+  getFallbackRequests: (params) => api.get('/teacher/attendance/fallback-requests', { params }),
+  reviewFallbackRequest: (requestId, data) => api.post(`/teacher/attendance/fallback-requests/${requestId}/review`, data),
   getExams: () => api.get('/teacher/exams'),
   getExamSupervision: (examId) => api.get(`/teacher/exams/${examId}/supervision`),
   toggleExamGate: (examId) => api.patch(`/teacher/exams/${examId}/toggle-active`),

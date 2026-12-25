@@ -113,7 +113,7 @@ async function updateCampusLocation(newSettings) {
 
   const nextSettings = {
     campusName: newSettings.campusName ? String(newSettings.campusName).trim() : currentCampusSettings.campusName,
-    address: newSettings.address ? String(newSettings.address).trim() : currentCampusSettings.address,
+    address: newSettings.address !== undefined ? String(newSettings.address).trim() : currentCampusSettings.address,
     campusLat: !isNaN(lat) ? lat : currentCampusSettings.campusLat,
     campusLng: !isNaN(lng) ? lng : currentCampusSettings.campusLng,
     allowedRadius: !isNaN(radius) && radius > 0 ? radius : currentCampusSettings.allowedRadius,
@@ -479,12 +479,13 @@ function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
  * Kiểm tra xem vị trí của người dùng có nằm trong bán kính cho phép của giảng đường hay không
  */
 async function verifyGpsLocation(userLat, userLng, targetLat, targetLng, allowedRadius) {
-  // Luôn đảm bảo nạp dữ liệu mới nhất từ DB
-  await loadCampusLocationFromDb();
+  // Luôn đọc trực tiếp cấu hình vị trí GPS mới nhất đã gắn trong Admin từ DB
+  await loadCampusLocationFromDb(true);
 
   const centerLat = targetLat !== undefined && targetLat !== null ? parseFloat(targetLat) : currentCampusSettings.campusLat;
   const centerLng = targetLng !== undefined && targetLng !== null ? parseFloat(targetLng) : currentCampusSettings.campusLng;
   const maxRadius = allowedRadius !== undefined && allowedRadius !== null ? parseFloat(allowedRadius) : currentCampusSettings.allowedRadius;
+  const campusName = currentCampusSettings.campusName || 'Địa điểm được cấu hình bởi Admin';
 
   const lat = parseFloat(userLat);
   const lng = parseFloat(userLng);
@@ -497,7 +498,8 @@ async function verifyGpsLocation(userLat, userLng, targetLat, targetLng, allowed
       allowedRadius: maxRadius,
       centerLat,
       centerLng,
-      message: 'Không lấy được tọa độ GPS hợp lệ từ thiết bị của bạn. Vui lòng bật định vị vị trí.'
+      campusName,
+      message: `Vị trí không hợp lệ! Không lấy được tọa độ GPS từ thiết bị. Vui lòng bật định vị vị trí tại địa điểm "${campusName}" đã gắn trong Admin để nhận diện.`
     };
   }
 
@@ -514,10 +516,10 @@ async function verifyGpsLocation(userLat, userLng, targetLat, targetLng, allowed
     allowedRadius: maxRadius,
     centerLat,
     centerLng,
-    campusName: currentCampusSettings.campusName,
+    campusName,
     message: distanceMeters <= maxRadius
-      ? `Vị trí hợp lệ. Khoảng cách tới giảng đường: ${distanceMeters}m (Cho phép <= ${maxRadius}m)`
-      : `Vị trí quá xa! Khoảng cách hiện tại: ${distanceMeters}m (Vượt quá bán kính cho phép ${maxRadius}m)`
+      ? `Vị trí hợp lệ tại "${campusName}". Khoảng cách: ${distanceMeters}m (Cho phép <= ${maxRadius}m)`
+      : `Vị trí không hợp lệ! Khoảng cách hiện tại tới "${campusName}" là ${distanceMeters}m (vượt quá bán kính cho phép ${maxRadius}m đã cấu hình trong Admin).`
   };
 }
 

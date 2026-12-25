@@ -164,7 +164,7 @@ export default function AdminGradeManagement() {
       setMessage({ type: 'success', text: msg });
     } catch (err) {
       console.error('[handleCalculateGpaCpa]', err);
-      setMessage({ type: 'error', text: 'Lỗi khi tính toán GPA/CPA toàn trường.' });
+      setMessage({ type: 'error', text: err?.message || 'Lỗi khi tính toán GPA/CPA toàn trường.' });
     } finally {
       setActionLoading(false);
     }

@@ -84,6 +84,12 @@ export const adminService = {
   updateSession: (id, data) => api.put(`/admin/sessions/${id}`, data),
   deleteSession: (id) => api.delete(`/admin/sessions/${id}`),
   toggleSessionActive: (id) => api.patch(`/admin/sessions/${id}/toggle-active`),
+  getReopenRequests: () => api.get('/admin/sessions/reopen-requests'),
+  approveReopenSession: (id, data) => api.post(`/admin/sessions/${id}/approve-reopen`, data),
+  rejectReopenSession: (id, data) => api.post(`/admin/sessions/${id}/reject-reopen`, data),
+  getFallbackAttendanceRequests: (params) => api.get('/admin/attendance/fallback-requests', { params }),
+  reviewFallbackAttendanceRequest: (requestId, data) =>
+    api.post(`/admin/attendance/fallback-requests/${requestId}/review`, data),
   getCourseStudents: (courseId) => api.get(`/admin/courses/${courseId}/students`),
   enrollStudentToCourse: (courseId, data) => api.post(`/admin/courses/${courseId}/students`, data),
   removeStudentFromCourse: (courseId, studentId) => api.delete(`/admin/courses/${courseId}/students/${studentId}`),
@@ -117,6 +123,8 @@ export const adminService = {
   // Cấu hình Vị trí GPS & Quản lý nhiều Địa điểm
   getLocationSettings: () => api.get('/admin/location-settings'),
   updateLocationSettings: (data) => api.put('/admin/location-settings', data),
+  reverseGeocodeLocation: (lat, lng) =>
+    api.get('/admin/locations/reverse-geocode', { params: { lat, lng } }),
   getSavedLocations: () => api.get('/admin/locations'),
   createSavedLocation: (data) => api.post('/admin/locations', data),
   updateSavedLocation: (id, data) => api.put(`/admin/locations/${id}`, data),

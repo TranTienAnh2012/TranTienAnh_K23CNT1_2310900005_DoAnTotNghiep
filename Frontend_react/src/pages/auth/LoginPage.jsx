@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -180,6 +180,15 @@ export default function LoginPage({ portalRole = null }) {
     }
     navigateByRole(userData.role);
   };
+
+  const handleFaceError = useCallback((errMsg) => {
+    setError(errMsg);
+  }, []);
+
+  const handleSwitchToAccountTab = useCallback(() => {
+    setActiveTab('account');
+    setError('');
+  }, []);
 
   const fillDemo = (demoUser, demoPass) => {
     setUsername(demoUser);
@@ -554,11 +563,8 @@ export default function LoginPage({ portalRole = null }) {
             {activeTab === 'face' && (
               <FaceCameraScanner
                 onSuccess={handleFaceSuccess}
-                onError={(err) => setError(err)}
-                onSwitchToAccount={() => {
-                  setActiveTab('account');
-                  setError('');
-                }}
+                onError={handleFaceError}
+                onSwitchToAccount={handleSwitchToAccountTab}
               />
             )}
           </div>

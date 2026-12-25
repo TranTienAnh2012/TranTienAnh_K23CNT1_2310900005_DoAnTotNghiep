@@ -1,5 +1,73 @@
 const gpsService = require('../../services/gpsService');
 
+async function resolveAddressFromCoordsServer(lat, lng) {
+  const numLat = parseFloat(lat);
+  const numLng = parseFloat(lng);
+  if (isNaN(numLat) || isNaN(numLng) || numLat < -90 || numLat > 90 || numLng < -180 || numLng > 180) {
+    return null;
+  }
+
+  // 1. Ưu tiên OpenStreetMap Nominatim (chi tiết tới số nhà, đường, phường/xã, quận/huyện, thành phố)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(numLat)}&lon=${encodeURIComponent(numLng)}&zoom=18&addressdetails=1&accept-language=vi`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'SmartEdu-NTU-Attendance/1.0 (admin@ntu.edu.vn)',
+        'Accept-Language': 'vi,en;q=0.8'
+      },
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const a = data?.address || {};
+      const streetPart = [a.house_number, a.road || a.pedestrian || a.residential].filter(Boolean).join(' ');
+      const wardPart = a.suburb || a.quarter || a.neighbourhood || a.village || a.hamlet || '';
+      const districtPart = a.city_district || a.county || a.town || a.district || '';
+      const cityPart = a.city || a.state || a.province || '';
+      const compact = [streetPart, wardPart, districtPart, cityPart].filter(Boolean).join(', ');
+      const formatted = compact || data?.display_name || '';
+      if (formatted) {
+        return {
+          address: formatted,
+          displayName: data?.display_name || formatted,
+          source: 'nominatim'
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[reverseGeocode] Nominatim fallback:', err.message);
+  }
+
+  // 2. Fallback: BigDataCloud free reverse geocoding
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(numLat)}&longitude=${encodeURIComponent(numLng)}&localityLanguage=vi`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const parts = [
+        data?.locality,
+        data?.city && data.city !== data.locality ? data.city : '',
+        data?.principalSubdivision && data.principalSubdivision !== data.city ? data.principalSubdivision : '',
+        data?.countryName
+      ].filter(Boolean);
+      if (parts.length > 0) {
+        const formatted = parts.join(', ');
+        return { address: formatted, displayName: formatted, source: 'bigdatacloud' };
+      }
+    }
+  } catch (err) {
+    console.warn('[reverseGeocode] BigDataCloud fallback failed:', err.message);
+  }
+
+  return null;
+}
+
 function validateLocationInput(body) {
   const { campusName, address, latitude, longitude, campusLat, campusLng, allowedRadius, note } = body || {};
 
@@ -96,6 +164,42 @@ const settingController = {
     }
   },
 
+  // Tự động chuyển đổi tọa độ (lat, lng) sang Địa chỉ chi tiết tiếng Việt (Reverse Geocoding)
+  async reverseGeocode(req, res) {
+    try {
+      const lat = parseFloat(req.query.lat ?? req.query.latitude);
+      const lng = parseFloat(req.query.lng ?? req.query.longitude);
+      if (isNaN(lat) || lat < -90 || lat > 90 || isNaN(lng) || lng < -180 || lng > 180) {
+        return res.status(400).json({
+          success: false,
+          message: 'Tọa độ Vĩ độ / Kinh độ không hợp lệ.'
+        });
+      }
+
+      const resolved = await resolveAddressFromCoordsServer(lat, lng);
+      if (!resolved) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            address: `Tọa độ (${lat.toFixed(6)}, ${lng.toFixed(6)})`,
+            displayName: '',
+            source: 'fallback'
+          }
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: resolved
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: 'Lỗi tra cứu địa chỉ từ tọa độ: ' + error.message
+      });
+    }
+  },
+
   // Tạo mới một địa điểm GPS (có thể chọn activate: true để áp dụng ngay)
   async createLocation(req, res) {
     try {
@@ -105,6 +209,10 @@ const settingController = {
       }
       if (!parsed.campusName) {
         return res.status(400).json({ success: false, message: 'Vui lòng nhập tên khuôn viên / địa điểm GPS.' });
+      }
+      if (!parsed.address) {
+        const autoAddr = await resolveAddressFromCoordsServer(parsed.campusLat, parsed.campusLng);
+        if (autoAddr?.address) parsed.address = autoAddr.address;
       }
 
       const created = await gpsService.createSavedLocation({
@@ -140,6 +248,10 @@ const settingController = {
       }
       if (!parsed.campusName) {
         return res.status(400).json({ success: false, message: 'Vui lòng nhập tên khuôn viên / địa điểm GPS.' });
+      }
+      if (!parsed.address) {
+        const autoAddr = await resolveAddressFromCoordsServer(parsed.campusLat, parsed.campusLng);
+        if (autoAddr?.address) parsed.address = autoAddr.address;
       }
 
       const updated = await gpsService.updateSavedLocation(id, {

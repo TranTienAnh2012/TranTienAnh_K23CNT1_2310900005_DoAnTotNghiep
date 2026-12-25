@@ -16,6 +16,12 @@ import {
 } from 'lucide-react';
 import toast from '../../utils/notify';
 import { studentService } from '../../services/studentService';
+import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../utils/cameraHelper';
 
 function formatClock(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -88,9 +94,12 @@ export default function ProctoredQuizRoom({ assignment, onClose, onCompleted }) 
     attemptRef.current = attempt;
   }, [attempt]);
 
+  const isMountedRef = useRef(true);
+
   const stopCamera = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+    if (streamRef.current || gateVideoRef.current || pipVideoRef.current) {
+      stopMediaStream(streamRef.current, gateVideoRef.current);
+      if (pipVideoRef.current) pipVideoRef.current.srcObject = null;
       streamRef.current = null;
     }
     setCameraReady(false);
@@ -103,29 +112,38 @@ export default function ProctoredQuizRoom({ assignment, onClose, onCompleted }) 
         setCameraReady(true);
         return streamRef.current;
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode: 'user',
+        isCancelled: () => !isMountedRef.current
       });
+      if (!stream) return null;
+      if (!isMountedRef.current) {
+        stopMediaStream(stream);
+        return null;
+      }
       streamRef.current = stream;
       if (gateVideoRef.current) {
-        gateVideoRef.current.srcObject = stream;
-        await gateVideoRef.current.play().catch(() => {});
+        await attachStreamToVideo(gateVideoRef.current, stream);
       }
       setCameraReady(true);
       return stream;
     } catch (err) {
-      setGateError('Không thể truy cập Camera. Vui lòng cấp quyền Camera cho trình duyệt để tham gia bài kiểm tra.');
+      if (!isMountedRef.current) return null;
+      setGateError(getCameraErrorMessage(err));
       setCameraReady(false);
       return null;
     }
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     if (needsFaceGate) {
       startCamera();
     }
     return () => {
+      isMountedRef.current = false;
       stopCamera();
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});

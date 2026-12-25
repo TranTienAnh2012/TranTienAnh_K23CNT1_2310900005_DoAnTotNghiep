@@ -1,4 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../utils/cameraHelper';
 import {
   Camera,
   ScanFace,
@@ -31,6 +38,8 @@ import {
 } from 'lucide-react';
 import { teacherService } from '../../services/teacherService';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import FallbackAttendanceModal from '../../components/attendance/FallbackAttendanceModal';
+import toast from '../../utils/notify';
 import {
   checkGpsInRange,
   DEFAULT_CAMPUS_LAT,
@@ -76,15 +85,24 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   useEffect(() => { coordsRef.current = coords; }, [coords]);
   useEffect(() => { gpsStatusRef.current = gpsStatus; }, [gpsStatus]);
 
-  useEffect(() => {
-    teacherService
-      .getGpsConfig()
-      .then((res) => {
-        const cfg = res?.success ? res.data : res?.data?.success ? res.data.data : null;
-        if (cfg) setGpsConfig(cfg);
-      })
-      .catch(() => {});
+  const fetchGpsConfig = useCallback(async () => {
+    try {
+      const res = await teacherService.getGpsConfig();
+      const cfg = res?.success ? res.data : res?.data?.success ? res.data.data : null;
+      if (cfg) setGpsConfig(cfg);
+    } catch {
+      // Giữ cấu hình hiện tại nếu tạm lỗi mạng
+    }
   }, []);
+
+  useEffect(() => {
+    fetchGpsConfig();
+  }, [fetchGpsConfig]);
+
+  const handleRefreshGpsAll = useCallback(async () => {
+    await fetchGpsConfig();
+    refreshLocation();
+  }, [fetchGpsConfig, refreshLocation]);
 
   // Camera & Face AI State
   const [isCameraActive, setIsCameraActive] = useState(false);
@@ -98,6 +116,33 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
 
   // Kết quả sau khi nhận diện thành công
   const [successResult, setSuccessResult] = useState(null);
+  // Modal điểm danh dự phòng khi camera gặp sự cố (Chụp ảnh + Lý do + GPS -> Admin duyệt)
+  const [showFallbackModal, setShowFallbackModal] = useState(false);
+
+  const handleTeacherFallbackSubmit = async ({ file, reason, actionType: act, latitude, longitude }) => {
+    const fd = new FormData();
+    fd.append('evidence_image', file, file.name || `teacher_fallback_${Date.now()}.jpg`);
+    fd.append('action_type', act || actionType);
+    fd.append('reason', reason);
+    fd.append('latitude', String(latitude));
+    fd.append('longitude', String(longitude));
+
+    const res = await teacherService.teacherFallbackCheckin(session.id, fd);
+    if (!res?.success) {
+      throw new Error(res?.message || 'Không thể gửi điểm danh dự phòng.');
+    }
+    setShowFallbackModal(false);
+    setErrorMsg('');
+    toast.success(res.message || 'Đã mở/đóng ca tạm và gửi minh chứng tới Admin duyệt!');
+    setSuccessResult({
+      type: 'teacher',
+      actionType: act || actionType,
+      data: res.data,
+      message: res.message
+    });
+    fetchSessionDetails();
+    if (onRefresh) onRefresh();
+  };
 
   // Kiểm tra trạng thái đã đăng ký khuôn mặt trong database
   const isTeacherFaceRegistered = Boolean(
@@ -216,22 +261,20 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
     setAutoStatusText('Đang khởi động camera AI...');
 
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ truy cập Webcam');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode: 'user'
       });
+      if (!stream) return;
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
+        await attachStreamToVideo(videoRef.current, stream);
         setIsCameraActive(true);
       }
       startBiometricHUDLoop();
     } catch (err) {
-      setErrorMsg('Không thể mở Camera: ' + (err.message || 'Quyền camera bị từ chối.'));
+      setErrorMsg(getCameraErrorMessage(err));
       setIsCameraActive(false);
     } finally {
       setCameraLoading(false);
@@ -239,12 +282,9 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   };
 
   const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
     }
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
@@ -265,9 +305,24 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   };
 
   // ── VÒNG LẶP REALTIME BIOMETRIC HUD 60 FPS ───────────────────────
+  const FACE_AI_URL = (import.meta.env.VITE_FACE_AI_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+
   const startBiometricHUDLoop = () => {
     let isDetecting = false;
     let lastDetectTime = 0;
+    let nextIntervalMs = 85;
+
+    const handleFaceAiOffline = () => {
+      targetBoxRef.current = null;
+      currentBoxRef.current = null;
+      targetLandmarksRef.current = null;
+      currentLandmarksRef.current = null;
+      stableFaceCountRef.current = 0;
+      setFaceDetected(false);
+      setCurrentPoseInfo({ icon: '⚠️', text: 'Mất kết nối Face AI (:8000)' });
+      setAutoStatusText('Không kết nối được Face AI (:8000) — đang thử kết nối lại...');
+      nextIntervalMs = 2000;
+    };
 
     const renderLoop = async () => {
       if (!videoRef.current || !overlayCanvasRef.current) {
@@ -286,8 +341,8 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
 
         const now = performance.now();
 
-        // Gửi khung hình nhỏ (320x240, 50% JPEG) để phát hiện khuôn mặt realtime (~85ms)
-        if (!isDetecting && now - lastDetectTime >= 85) {
+        // Gửi khung hình nhỏ (320x240, 50% JPEG) để phát hiện khuôn mặt realtime (~85ms; tự lùi 2s nếu mất kết nối)
+        if (!isDetecting && now - lastDetectTime >= nextIntervalMs) {
           isDetecting = true;
           lastDetectTime = now;
 
@@ -308,19 +363,20 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                     const fd = new FormData();
                     fd.append('file', blob, 'frame.jpg');
 
-                    const directRes = await fetch('http://localhost:8000/detect-pose', {
+                    const directRes = await fetch(`${FACE_AI_URL}/detect-pose`, {
                       method: 'POST',
                       body: fd
                     });
 
                     if (directRes.ok) {
+                      nextIntervalMs = 85;
                       const data = await directRes.json();
                       handleDetectionResult(data, overlay.width, overlay.height);
                     } else {
-                      fallbackClientDetection(overlay.width, overlay.height);
+                      handleFaceAiOffline();
                     }
                   } catch (_) {
-                    fallbackClientDetection(overlay.width, overlay.height);
+                    handleFaceAiOffline();
                   } finally {
                     isDetecting = false;
                   }
@@ -344,35 +400,6 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
     };
 
     animationFrameRef.current = requestAnimationFrame(renderLoop);
-  };
-
-  const fallbackClientDetection = (canvasW, canvasH) => {
-    const boxW = Math.round(canvasW * 0.44);
-    const boxH = Math.round(canvasH * 0.58);
-    const boxX = Math.round((canvasW - boxW) / 2);
-    const boxY = Math.round((canvasH - boxH) / 2.2);
-
-    handleDetectionResult(
-      {
-        face_detected: true,
-        bbox: {
-          x: (canvasW - boxX - boxW) / (canvasW / 320),
-          y: boxY / (canvasH / 240),
-          width: boxW / (canvasW / 320),
-          height: boxH / (canvasH / 240)
-        },
-        landmarks: {
-          right_eye: { x: (canvasW - (boxX + boxW * 0.7)) / (canvasW / 320), y: (boxY + boxH * 0.38) / (canvasH / 240) },
-          left_eye: { x: (canvasW - (boxX + boxW * 0.3)) / (canvasW / 320), y: (boxY + boxH * 0.38) / (canvasH / 240) },
-          nose_tip: { x: (canvasW - (boxX + boxW * 0.5)) / (canvasW / 320), y: (boxY + boxH * 0.56) / (canvasH / 240) },
-          mouth_right: { x: (canvasW - (boxX + boxW * 0.65)) / (canvasW / 320), y: (boxY + boxH * 0.74) / (canvasH / 240) },
-          mouth_left: { x: (canvasW - (boxX + boxW * 0.35)) / (canvasW / 320), y: (boxY + boxH * 0.74) / (canvasH / 240) }
-        },
-        pose: { pose: 'STRAIGHT' }
-      },
-      canvasW,
-      canvasH
-    );
   };
 
   const handleDetectionResult = (data, canvasW, canvasH) => {
@@ -708,7 +735,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
     const curCoords = coordsRef.current;
     const curGps = gpsStatusRef.current;
     if (!curGps?.isWithinRange || curCoords?.latitude == null || curCoords?.longitude == null) {
-      setErrorMsg(curGps?.message || 'Chưa xác định được tọa độ GPS hợp lệ trong phạm vi giảng đường.');
+      setErrorMsg(curGps?.message || 'Vị trí không hợp lệ! Chưa xác định được tọa độ GPS tại địa điểm được gắn trong Admin.');
       isExecutingAutoRef.current = false;
       return;
     }
@@ -872,9 +899,15 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
   const presentCount = attendees.filter((a) => a.trang_thai === 'Present' || a.trang_thai === 'Late').length;
   const absentCount = attendees.length - presentCount;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-slate-900/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+  return createPortal(
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/75 backdrop-blur-md animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-4xl xl:max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
+      >
         {/* ── HEADER MODAL ────────────────────────────────────── */}
         <div className="bg-gradient-to-r from-[#1B4498] via-[#153578] to-slate-900 text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-start sm:items-center justify-between gap-3 border-b border-blue-900/50 shrink-0">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -1010,10 +1043,10 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                     {gpsLoading
                       ? 'Đang lấy tọa độ GPS thiết bị...'
                       : gpsStatus.isWithinRange
-                      ? `GPS Hợp lệ (${gpsStatus.distanceMeters}m ≤ ${gpsConfig.allowedRadius}m)`
+                      ? `Vị trí hợp lệ (${gpsStatus.distanceMeters}m ≤ ${gpsConfig.allowedRadius}m • ${gpsConfig.campusName || 'Địa điểm Admin'})`
                       : gpsStatus.distanceMeters != null
-                      ? `GPS Ngoài phạm vi (${gpsStatus.distanceMeters}m > ${gpsConfig.allowedRadius}m)`
-                      : 'Chưa lấy được GPS hợp lệ'}
+                      ? `Vị trí không hợp lệ (${gpsStatus.distanceMeters}m > ${gpsConfig.allowedRadius}m)`
+                      : 'Vị trí không hợp lệ — Chưa lấy được GPS'}
                   </span>
                 </div>
 
@@ -1054,9 +1087,9 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                   </button>
                   <button
                     type="button"
-                    onClick={refreshLocation}
+                    onClick={handleRefreshGpsAll}
                     className="p-1 rounded-lg bg-white/80 hover:bg-white text-slate-600 border border-slate-200 cursor-pointer"
-                    title="Định vị lại GPS"
+                    title="Cập nhật lại cấu hình GPS từ Admin & định vị lại"
                   >
                     <RefreshCw size={12} className={gpsLoading ? 'animate-spin' : ''} />
                   </button>
@@ -1085,7 +1118,7 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
               />
               <canvas
                 ref={overlayCanvasRef}
-                className="absolute inset-0 w-full h-full pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
               />
 
               {/* Lớp thông báo khi chưa bật camera */}
@@ -1235,6 +1268,22 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
                 <span>{isCameraActive ? 'Tắt Cam' : 'Bật Cam'}</span>
               </button>
             </div>
+
+            {activeTab === 'teacher' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-600">
+                  Camera bị lỗi / không thể mở webcam?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowFallbackModal(true)}
+                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-[#1B4498] border border-slate-200 hover:border-blue-300 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                >
+                  <AlertTriangle size={13} className="text-amber-500 shrink-0" />
+                  <span>Điểm danh dự phòng (Chụp ảnh + Lý do)</span>
+                </button>
+              </div>
+            )}
 
             {/* Lỗi nếu có */}
             {errorMsg && (
@@ -1596,6 +1645,21 @@ export default function TeacherFaceAttendanceModal({ session, onClose, onRefresh
           </div>
         </div>
       </div>
-    </div>
+
+      <FallbackAttendanceModal
+        isOpen={showFallbackModal}
+        onClose={() => setShowFallbackModal(false)}
+        role="teacher"
+        actionType={actionType}
+        sessionLabel={`${session?.ma_mon ? `${session.ma_mon} - ` : ''}${session?.ten_mon || ''} (${session?.ca_hoc || ''})`}
+        gpsStatus={gpsStatus}
+        coords={coords}
+        gpsConfig={gpsConfig}
+        gpsLoading={gpsLoading}
+        onRefreshGps={handleRefreshGpsAll}
+        onSubmit={handleTeacherFallbackSubmit}
+      />
+    </div>,
+    document.body
   );
 }

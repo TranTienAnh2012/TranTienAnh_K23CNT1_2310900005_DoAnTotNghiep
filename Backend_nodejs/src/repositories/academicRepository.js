@@ -7,6 +7,7 @@
  */
 
 const { pool } = require('../config/db');
+const { ensureAcademicSupportTables } = require('../services/academicTablesSetupService');
 
 let nonGpaColumnReady = false;
 
@@ -207,6 +208,7 @@ async function getStudentCumulativeGradesUpToSemester(studentId, hocKyId, target
 }
 
 async function upsertStudentSemesterSummary(summaryRow, executor = pool) {
+  await ensureAcademicSupportTables();
   await executor.execute(
     `INSERT INTO tong_ket_hoc_ky
       (sinh_vien_id, hoc_ky_id, so_tin_chi_hoc_ky, gpa_he10, gpa_he4, so_tin_chi_tich_luy, cpa_tich_luy_he4, xep_loai_hoc_luc)

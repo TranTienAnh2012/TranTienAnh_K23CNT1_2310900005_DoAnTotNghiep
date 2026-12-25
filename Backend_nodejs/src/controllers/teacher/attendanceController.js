@@ -2,8 +2,14 @@ const { pool } = require('../../config/db');
 const faceAiService = require('../../services/faceAiService');
 const gpsService = require('../../services/gpsService');
 const fcmService = require('../../services/fcmService');
+const fallbackAttendanceService = require('../../services/fallbackAttendanceService');
 const config = require('../../config/env');
-const { evaluateClassSessionWindow } = require('../../utils/scheduleTimeHelper');
+const {
+  evaluateClassSessionWindow,
+  formatLocalYMD,
+  parseSessionGhiChu,
+  getActiveReopenWindow
+} = require('../../utils/scheduleTimeHelper');
 const {
   syncExpiredSchedulesAndExams,
   enrichSessionLifecycle
@@ -278,14 +284,16 @@ const attendanceController = {
         });
       }
 
-      // Kiểm tra khung thời gian thực khi giảng viên MỞ CA (cho phép mở sớm trước giờ học 30 phút, chặn lịch cũ đã kết thúc)
+      // Kiểm tra khung thời gian thực khi giảng viên MỞ CA
+      // (Cho phép mở sớm trước 30 phút, hoặc đang trong khung Admin duyệt mở lại cổng)
+      let activeReopenWindow = null;
       if (action === 'checkin') {
-        const timeWindow = evaluateClassSessionWindow(sessionRow.ngay_hoc, sessionRow.ca_hoc, new Date(), 30);
+        const timeWindow = evaluateClassSessionWindow(sessionRow.ngay_hoc, sessionRow.ca_hoc, new Date(), 30, sessionRow.ghi_chu);
         if (timeWindow.is_expired) {
           return res.status(400).json({
             success: false,
             code: 'SESSION_EXPIRED',
-            message: 'Buổi học này đã qua thời gian kết thúc thực tế, không thể mở cổng điểm danh.'
+            message: 'Buổi học này đã qua thời gian kết thúc thực tế, không thể mở cổng điểm danh. Vui lòng gửi yêu cầu mở lại cổng để Admin phê duyệt.'
           });
         }
         if (timeWindow.is_too_early) {
@@ -295,17 +303,12 @@ const attendanceController = {
             message: `Chưa đến giờ mở ca học này. Giảng viên có thể xác thực mở ca trong ngày học từ ${timeWindow.checkin_open_label} (trước giờ học 30 phút).`
           });
         }
+        if (timeWindow.is_reopened) {
+          activeReopenWindow = timeWindow;
+        }
       }
 
-      let ghiChuObj = {};
-      try {
-        ghiChuObj = JSON.parse(sessionRow.ghi_chu || '{}');
-        if (typeof ghiChuObj !== 'object' || ghiChuObj === null) {
-          ghiChuObj = { text: sessionRow.ghi_chu };
-        }
-      } catch (err) {
-        ghiChuObj = { text: sessionRow.ghi_chu };
-      }
+      const ghiChuObj = parseSessionGhiChu(sessionRow.ghi_chu);
 
       if (!ghiChuObj.teacher_attendance) {
         ghiChuObj.teacher_attendance = {};
@@ -316,6 +319,7 @@ const attendanceController = {
 
       if (action === 'checkin') {
         ghiChuObj.teacher_attendance.checkin_at = nowIso;
+        ghiChuObj.teacher_attendance.checkout_at = null;
         ghiChuObj.teacher_attendance.teacher_id = teacher.id;
         ghiChuObj.teacher_attendance.teacher_name = teacher.ho_ten;
         ghiChuObj.teacher_attendance.teacher_code = teacher.ma_gv;
@@ -329,6 +333,7 @@ const attendanceController = {
           campusName: gpsResult.campusName
         };
         ghiChuObj.teacher_attendance.last_action = 'checkin';
+        ghiChuObj.teacher_attendance.opened_via_reopen = Boolean(activeReopenWindow);
 
         await pool.execute(
           `UPDATE buoi_hoc 
@@ -340,13 +345,20 @@ const attendanceController = {
         // Thông báo thời gian thực tới sinh viên thuộc lớp học phần
         try {
           if (typeof fcmService?.sendToClassCourse === 'function') {
+            const reopenDeadlineLabel = activeReopenWindow?.reopen_until
+              ? new Date(activeReopenWindow.reopen_until).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+              : null;
             fcmService.sendToClassCourse(sessionRow.lop_hoc_phan_id, {
-              tieuDe: `🟢 Mở điểm danh: ${sessionRow.ten_mon}`,
-              noiDung: `Giảng viên ${teacher.ho_ten} đã xác thực vào ca (${sessionRow.ca_hoc} - ${sessionRow.phong_hoc}). Sinh viên vui lòng mở Trạm Điểm Danh Face AI + GPS trong 15 phút đầu để ghi nhận đúng giờ.`,
+              tieuDe: activeReopenWindow
+                ? `🔓 Đã mở lại cổng điểm danh: ${sessionRow.ten_mon}`
+                : `🟢 Mở điểm danh: ${sessionRow.ten_mon}`,
+              noiDung: activeReopenWindow
+                ? `Admin đã duyệt và Giảng viên ${teacher.ho_ten} vừa xác thực mở lại cổng điểm danh (${sessionRow.ca_hoc} - ${sessionRow.phong_hoc}). Sinh viên vui lòng mở Trạm Điểm Danh Face AI + GPS tại trường trước ${reopenDeadlineLabel}.`
+                : `Giảng viên ${teacher.ho_ten} đã xác thực vào ca (${sessionRow.ca_hoc} - ${sessionRow.phong_hoc}). Sinh viên vui lòng mở Trạm Điểm Danh Face AI + GPS trong 15 phút đầu để ghi nhận đúng giờ.`,
               loaiThongBao: 'ATTENDANCE_OPEN',
               mucDoUuTien: 'HIGH',
               duongDanDieuHuong: `/student/checkin?sessionId=${sessionId}`,
-              duLieuPhu: { sessionId: Number(sessionId), courseId: sessionRow.lop_hoc_phan_id }
+              duLieuPhu: { sessionId: Number(sessionId), courseId: sessionRow.lop_hoc_phan_id, isReopened: Boolean(activeReopenWindow) }
             });
           }
         } catch (notifyErr) {
@@ -603,6 +615,231 @@ const attendanceController = {
     } catch (error) {
       console.error('[StudentAssistedCheckin Error]:', error);
       return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 3. Giảng viên gửi yêu cầu mở lại cổng điểm danh cho ca học đã hết giờ hôm nay -> gửi thông báo tới Admin
+  async requestReopenSession(req, res) {
+    try {
+      const teacherId = req.user?.teacherProfile?.id;
+      const teacherName = req.user?.teacherProfile?.ho_ten || req.user?.username || 'Giảng viên';
+      const teacherCode = req.user?.teacherProfile?.ma_gv || '';
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+
+      const { sessionId } = req.params;
+      const reason = String(req.body?.reason || '').trim() || 'Giảng viên đề nghị mở lại cổng nhận diện & điểm danh bổ sung cho ca học hôm nay.';
+
+      const [rows] = await pool.execute(
+        `SELECT bh.id, bh.lop_hoc_phan_id, bh.ngay_hoc, bh.ca_hoc, bh.phong_hoc, bh.ghi_chu, bh.trang_thai_diem_danh, bh.is_active,
+                lhp.giang_vien_id, lhp.ma_lhp, lhp.ten_lhp, mh.ma_mon, mh.ten_mon
+         FROM buoi_hoc bh
+         JOIN lop_hoc_phan lhp ON bh.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
+         JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id AND mh.is_deleted = FALSE
+         WHERE bh.id = ? AND bh.is_deleted = FALSE`,
+        [sessionId]
+      );
+
+      if (rows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy buổi học.' });
+      }
+
+      const session = rows[0];
+      if (session.giang_vien_id && Number(session.giang_vien_id) !== Number(teacherId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không phải giảng viên được phân công cho buổi học này.'
+        });
+      }
+
+      const now = new Date();
+      const todayYmd = formatLocalYMD(now);
+      const sessionYmd = formatLocalYMD(session.ngay_hoc);
+
+      if (sessionYmd !== todayYmd) {
+        return res.status(400).json({
+          success: false,
+          code: 'NOT_TODAY_SESSION',
+          message: 'Chỉ hỗ trợ gửi yêu cầu mở lại cổng điểm danh cho các ca học diễn ra trong ngày hôm nay.'
+        });
+      }
+
+      const baseWindow = evaluateClassSessionWindow(session.ngay_hoc, session.ca_hoc, now, 30, null);
+      const reopenWindow = getActiveReopenWindow(session.ghi_chu, now);
+
+      if (reopenWindow.is_reopened) {
+        return res.status(400).json({
+          success: false,
+          code: 'ALREADY_REOPENED',
+          message: `Admin đã duyệt mở lại cổng điểm danh cho ca học này (còn ${reopenWindow.reopen_remaining_minutes} phút). Bạn có thể vào nhận diện mở lớp ngay.`
+        });
+      }
+
+      if (!baseWindow.is_expired && session.trang_thai_diem_danh !== 'DaDong') {
+        return res.status(400).json({
+          success: false,
+          code: 'SESSION_NOT_EXPIRED',
+          message: 'Ca học này chưa hết giờ hoặc vẫn đang mở, không cần gửi yêu cầu mở lại.'
+        });
+      }
+
+      const ghiChuObj = parseSessionGhiChu(session.ghi_chu);
+      if (ghiChuObj.reopen_request?.status === 'PENDING') {
+        return res.status(400).json({
+          success: false,
+          code: 'REQUEST_ALREADY_PENDING',
+          message: 'Yêu cầu mở lại cổng điểm danh cho ca này đã được gửi và đang chờ Admin phê duyệt.'
+        });
+      }
+
+      const requestData = {
+        status: 'PENDING',
+        requested_at: now.toISOString(),
+        requested_by_teacher_id: Number(teacherId),
+        requested_by_user_id: Number(req.user.id),
+        requested_by_name: teacherName,
+        requested_by_code: teacherCode,
+        reason,
+        approved_at: null,
+        approved_by_user_id: null,
+        approved_by_name: null,
+        duration_minutes: null,
+        reopen_until: null,
+        admin_note: null
+      };
+
+      ghiChuObj.reopen_request = requestData;
+
+      await pool.execute('UPDATE buoi_hoc SET ghi_chu = ? WHERE id = ?', [
+        JSON.stringify(ghiChuObj),
+        sessionId
+      ]);
+
+      // Gửi thông báo tức thì (MySQL + SSE + FCM) tới toàn bộ Quản trị viên (Admin)
+      try {
+        await fcmService.sendToAdmins({
+          tieuDe: `🔓 Yêu cầu mở lại cổng điểm danh: ${session.ten_mon}`,
+          noiDung: `Giảng viên ${teacherName} (${teacherCode || 'GV'}) yêu cầu mở lại cổng nhận diện & điểm danh cho ca ${session.ca_hoc} - Phòng ${session.phong_hoc || '---'} hôm nay (${session.ma_lhp}). Lý do: ${reason}`,
+          loaiThongBao: 'REOPEN_ATTENDANCE_REQUEST',
+          mucDoUuTien: 'URGENT',
+          duongDanDieuHuong: `/admin/schedules?reopenSessionId=${sessionId}`,
+          duLieuPhu: {
+            event: 'REOPEN_ATTENDANCE_REQUEST',
+            sessionId: Number(sessionId),
+            courseId: session.lop_hoc_phan_id,
+            ma_lhp: session.ma_lhp,
+            ten_mon: session.ten_mon,
+            ca_hoc: session.ca_hoc,
+            teacher_name: teacherName,
+            reason
+          },
+          nguoiGuiId: req.user.id
+        });
+      } catch (notifyErr) {
+        console.warn('[requestReopenSession Notify Warning]:', notifyErr.message);
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Đã gửi yêu cầu mở lại cổng điểm danh tới Quản trị viên! Bạn sẽ nhận thông báo ngay khi Admin phê duyệt.',
+        data: {
+          sessionId: Number(sessionId),
+          reopen_request: requestData
+        }
+      });
+    } catch (error) {
+      console.error('[requestReopenSession Error]:', error);
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 4. Giảng viên điểm danh dự phòng (Mở ca / Tan ca) khi Camera gặp sự cố (Ảnh minh chứng + Lý do + GPS hợp lệ -> Gửi Admin duyệt)
+  async teacherFallbackCheckin(req, res) {
+    try {
+      const { sessionId } = req.params;
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+      const { action_type, reason, latitude, longitude } = req.body;
+      const data = await fallbackAttendanceService.submitTeacherFallback({
+        sessionId,
+        teacherId,
+        userId: req.user.id,
+        actionType: action_type,
+        reason,
+        latitude,
+        longitude,
+        file: req.file
+      });
+      return res.status(200).json({
+        success: true,
+        message: data.message,
+        data
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        code: error.code,
+        message: error.message
+      });
+    }
+  },
+
+  // 5. Lấy danh sách yêu cầu điểm danh sự cố camera của Sinh viên thuộc lớp GV phụ trách
+  async getFallbackRequests(req, res) {
+    try {
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+      const list = await fallbackAttendanceService.listFallbackRequests({
+        role: 'teacher',
+        teacherId,
+        status: req.query.status || 'all',
+        loaiDoiTuong: req.query.loai_doi_tuong || 'student',
+        sessionId: req.query.sessionId || null
+      });
+      return res.status(200).json({
+        success: true,
+        data: list,
+        pendingCount: list.filter((x) => x.trang_thai === 'PENDING').length
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // 6. Giảng viên duyệt / từ chối yêu cầu điểm danh sự cố camera của Sinh viên (Atomic First-Wins)
+  async reviewFallbackRequest(req, res) {
+    try {
+      const teacherId = req.user?.teacherProfile?.id;
+      if (!teacherId) {
+        return res.status(401).json({ success: false, message: 'Không tìm thấy hồ sơ giảng viên.' });
+      }
+      const { requestId } = req.params;
+      const { decision, review_note } = req.body;
+      const data = await fallbackAttendanceService.reviewFallbackRequest({
+        requestId,
+        reviewerUserId: req.user.id,
+        reviewerTeacherId: teacherId,
+        reviewerName: req.user.teacherProfile?.ho_ten || req.user.username,
+        reviewerRole: 'teacher',
+        decision,
+        reviewNote: review_note
+      });
+      return res.status(200).json({
+        success: true,
+        message: data.message,
+        data
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        code: error.code,
+        message: error.message
+      });
     }
   }
 };

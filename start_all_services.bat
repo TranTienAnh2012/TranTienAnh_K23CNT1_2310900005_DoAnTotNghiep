@@ -20,7 +20,7 @@ echo ===================================================
 
 :: 1. Khoi dong Python Face AI Service (Port 8000) - chi watch thu muc app/
 echo [1/4] Khoi dong Python Face AI Microservice (Port 8000)...
-start "SmartEdu - Face AI (Port 8000)" cmd /k "cd /d "%ROOT_DIR%Face_ai" && python -u -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app"
+start "SmartEdu - Face AI (Port 8000)" cmd /k "cd /d "%ROOT_DIR%Face_ai" && python -u -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
 
 :: 2. Khoi dong Python RAG Chat AI Service (Port 8001) - chi watch thu muc app/ (tranh restart khi ghi chroma_db)
 echo [2/4] Khoi dong Python RAG Chat AI Microservice (Port 8001)...

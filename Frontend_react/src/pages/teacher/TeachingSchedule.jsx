@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { teacherService } from '../../services/teacherService';
+import toast from '../../utils/notify';
 import * as XLSX from 'xlsx';
 import {
   toLocalYmd,
@@ -33,13 +35,19 @@ import {
   GraduationCap,
   ShieldCheck,
   Check,
-  ScanFace
+  ScanFace,
+  Unlock,
+  Send,
+  AlertCircle
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import TeacherFaceAttendanceModal from './TeacherFaceAttendanceModal';
 
 export default function TeachingSchedule() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deepLinkSessionId = searchParams.get('sessionId');
+  const deepLinkOpenedRef = useRef(false);
   const [schedule, setSchedule] = useState([]);
   const [semesters, setSemesters] = useState([]);
   const [selectedSemesterId, setSelectedSemesterId] = useState('all');
@@ -65,6 +73,11 @@ export default function TeachingSchedule() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [activeModalTab, setActiveModalTab] = useState('students'); // 'students' | 'progress'
   const [studentSearchTerm, setStudentSearchTerm] = useState('');
+
+  // Yêu cầu Admin mở lại cổng điểm danh khi hết giờ ca học hôm nay
+  const [showReopenForm, setShowReopenForm] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
+  const [submittingReopen, setSubmittingReopen] = useState(false);
 
   // Modal kích hoạt nhanh Camera Điểm Danh AI
   const [showQuickAttendanceModal, setShowQuickAttendanceModal] = useState(false);
@@ -198,33 +211,44 @@ export default function TeachingSchedule() {
     return { startHour, startMin, endHour, endMin, timeRange };
   };
 
-  // Helper trích thời gian GV đã nhận diện mở lớp / kết thúc ca từ ghi_chu JSON
-  const parseTeacherCheckinInfo = (ghiChuRaw) => {
-    if (!ghiChuRaw) return null;
+  // Helper trích thông tin nhận diện GV & yêu cầu mở lại cổng từ ghi_chu JSON
+  const parseSessionMeta = (ghiChuRaw) => {
+    if (!ghiChuRaw) return { teacherCheck: null, reopenReq: null };
     try {
       const obj = typeof ghiChuRaw === 'string' ? JSON.parse(ghiChuRaw) : ghiChuRaw;
-      const ta = obj?.teacher_attendance;
-      if (!ta) return null;
       const fmt = (iso) => {
         if (!iso) return null;
         const d = new Date(iso);
         if (isNaN(d.getTime())) return null;
         return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
       };
-      return {
-        checkinTime: fmt(ta.checkin_at),
-        checkoutTime: fmt(ta.checkout_at),
-        hasCheckedIn: Boolean(ta.checkin_at),
-        hasCheckedOut: Boolean(ta.checkout_at)
-      };
+      const ta = obj?.teacher_attendance;
+      const rr = obj?.reopen_request;
+      const teacherCheck = ta
+        ? {
+            checkinTime: fmt(ta.checkin_at),
+            checkoutTime: fmt(ta.checkout_at),
+            hasCheckedIn: Boolean(ta.checkin_at),
+            hasCheckedOut: Boolean(ta.checkout_at)
+          }
+        : null;
+      const reopenReq = rr
+        ? {
+            ...rr,
+            untilDate: rr.reopen_until ? new Date(rr.reopen_until) : null,
+            untilLabel: fmt(rr.reopen_until),
+            requestedLabel: fmt(rr.requested_at)
+          }
+        : null;
+      return { teacherCheck, reopenReq };
     } catch {
-      return null;
+      return { teacherCheck: null, reopenReq: null };
     }
   };
 
-  // Helper tính trạng thái Realtime của buổi học (phân biệt rõ: Chờ GV mở lớp vs Đã mở lớp vs Đã kết thúc)
+  // Helper tính trạng thái Realtime của buổi học (phân biệt rõ: Chờ GV mở lớp, Đã mở lớp, Mở lại từ Admin, Chờ duyệt mở lại, Đã hết giờ)
   const getSessionStatus = (ngayHoc, caHocStr, trangThaiDiemDanh, ghiChuRaw = null) => {
-    const teacherCheck = parseTeacherCheckinInfo(ghiChuRaw);
+    const { teacherCheck, reopenReq } = parseSessionMeta(ghiChuRaw);
     if (!ngayHoc) {
       return {
         status: 'PAST',
@@ -232,6 +256,9 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: null,
+        reopenRequest: null,
         reason: 'Không có thông tin ngày học'
       };
     }
@@ -253,6 +280,9 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
         canCheckIn: false,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: reopenReq?.status || null,
+        reopenRequest: reopenReq,
         reason: 'Đã qua ngày học'
       };
     }
@@ -265,26 +295,71 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200',
         canCheckIn: false,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: null,
+        reopenRequest: null,
         reason: 'Chưa đến ngày học'
       };
     }
 
     // 3. Nếu là ngày HÔM NAY (sessionDateStr === todayStr)
-    // 3.1. Nếu ca này đã được xác nhận kết thúc điểm danh
-    if (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' || teacherCheck?.hasCheckedOut) {
+    const isReopenActive =
+      reopenReq?.status === 'APPROVED' &&
+      reopenReq?.untilDate &&
+      !isNaN(reopenReq.untilDate.getTime()) &&
+      currentTime.getTime() <= reopenReq.untilDate.getTime();
+
+    // 3.1. Nếu ca này đã được xác nhận kết thúc điểm danh (và KHÔNG đang trong cửa sổ mở lại mới)
+    if (!isReopenActive && (trangThaiDiemDanh === 'DaKetThuc' || trangThaiDiemDanh === 'DaDiemDanh' || teacherCheck?.hasCheckedOut)) {
       return {
         status: 'COMPLETED',
         label: '✓ Đã kết thúc',
         badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200',
         canCheckIn: false,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: reopenReq?.status || null,
+        reopenRequest: reopenReq,
         checkinTime: teacherCheck?.checkinTime,
         checkoutTime: teacherCheck?.checkoutTime,
         reason: 'Đã hoàn tất điểm danh ca học'
       };
     }
 
-    // 3.2. Nếu ca này ĐÃ ĐƯỢC GIẢNG VIÊN NHẬN DIỆN MỞ LỚP (DangDiemDanh)
+    // 3.2. Nếu Admin ĐÃ DUYỆT MỞ LẠI CỔNG ĐIỂM DANH và vẫn còn trong hạn reopen_until
+    if (isReopenActive) {
+      if (trangThaiDiemDanh === 'DangDiemDanh' || teacherCheck?.hasCheckedIn) {
+        return {
+          status: 'OPENED',
+          label: reopenReq.untilLabel ? `✓ Đã mở lại (đến ${reopenReq.untilLabel})` : '✓ Đã mở lại • Đang điểm danh',
+          badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300',
+          canCheckIn: true,
+          isOpened: true,
+          isReopened: true,
+          reopenUntilLabel: reopenReq.untilLabel,
+          reopenStatus: 'APPROVED',
+          reopenRequest: reopenReq,
+          canRequestReopen: false,
+          checkinTime: teacherCheck?.checkinTime,
+          reason: `Cổng điểm danh đã được mở lại đến ${reopenReq.untilLabel || ''} — SV có thể điểm danh khi ở đúng vị trí GPS quy định`
+        };
+      }
+      return {
+        status: 'REOPEN_APPROVED',
+        label: reopenReq.untilLabel ? `Admin đã mở lại (đến ${reopenReq.untilLabel})` : 'Admin đã mở lại cổng',
+        badgeClass: 'bg-amber-50 text-amber-800 font-bold border border-amber-300 animate-pulse',
+        canCheckIn: true,
+        isOpened: false,
+        isReopened: true,
+        reopenUntilLabel: reopenReq.untilLabel,
+        reopenStatus: 'APPROVED',
+        reopenRequest: reopenReq,
+        canRequestReopen: false,
+        reason: 'Admin đã duyệt mở lại — GV cần đứng đúng vị trí GPS quy định và xác thực Face AI để mở ca cho SV'
+      };
+    }
+
+    // 3.3. Nếu ca này ĐÃ ĐƯỢC GIẢNG VIÊN NHẬN DIỆN MỞ LỚP (DangDiemDanh)
     if (trangThaiDiemDanh === 'DangDiemDanh' || teacherCheck?.hasCheckedIn) {
       return {
         status: 'OPENED',
@@ -292,24 +367,43 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-300',
         canCheckIn: true,
         isOpened: true,
+        canRequestReopen: false,
+        reopenStatus: reopenReq?.status || null,
+        reopenRequest: reopenReq,
         checkinTime: teacherCheck?.checkinTime,
         reason: 'Giảng viên đã xác thực Face AI mở lớp — đang mở cổng điểm danh cho sinh viên'
       };
     }
 
-    // 3.3. Đã quá giờ kết thúc ca học hôm nay
+    // 3.4. Đã quá giờ kết thúc ca học hôm nay -> cho phép gửi yêu cầu Admin mở lại cổng điểm danh
     if (nowTotalMin > endTotalMin) {
+      if (reopenReq?.status === 'PENDING') {
+        return {
+          status: 'REOPEN_PENDING',
+          label: 'Chờ Admin duyệt mở lại',
+          badgeClass: 'bg-amber-50 text-amber-700 font-bold border border-amber-300',
+          canCheckIn: false,
+          isOpened: false,
+          canRequestReopen: false,
+          reopenStatus: 'PENDING',
+          reopenRequest: reopenReq,
+          reason: 'Đã gửi yêu cầu mở lại cổng điểm danh — đang chờ Admin phê duyệt'
+        };
+      }
       return {
         status: 'PAST',
         label: 'Đã hết giờ',
-        badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200',
+        badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200',
         canCheckIn: false,
         isOpened: false,
-        reason: 'Đã quá thời gian ca học'
+        canRequestReopen: true,
+        reopenStatus: reopenReq?.status || null,
+        reopenRequest: reopenReq,
+        reason: 'Đã quá thời gian ca học — bạn có thể gửi yêu cầu Admin mở lại cổng điểm danh'
       };
     }
 
-    // 3.4. Đang trong khung giờ ca học (startTotalMin <= now <= endTotalMin) nhưng GV CHƯA mở lớp
+    // 3.5. Đang trong khung giờ ca học (startTotalMin <= now <= endTotalMin) nhưng GV CHƯA mở lớp
     if (nowTotalMin >= startTotalMin && nowTotalMin <= endTotalMin) {
       return {
         status: 'LIVE',
@@ -317,11 +411,14 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-rose-50 text-rose-600 font-bold border border-rose-300 animate-pulse',
         canCheckIn: true,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: null,
+        reopenRequest: null,
         reason: 'Trong khung giờ ca học — cần GV xác thực Face AI để mở lớp'
       };
     }
 
-    // 3.5. Trong khoảng 15 phút trước giờ vào ca (openTotalMin <= now < startTotalMin)
+    // 3.6. Trong khoảng 15 phút trước giờ vào ca (openTotalMin <= now < startTotalMin)
     if (nowTotalMin >= openTotalMin && nowTotalMin < startTotalMin) {
       const minLeft = startTotalMin - nowTotalMin;
       return {
@@ -330,11 +427,14 @@ export default function TeachingSchedule() {
         badgeClass: 'bg-sky-50 text-sky-700 font-bold border border-sky-300',
         canCheckIn: true,
         isOpened: false,
+        canRequestReopen: false,
+        reopenStatus: null,
+        reopenRequest: null,
         reason: 'Mở trước ca 15 phút'
       };
     }
 
-    // 3.6. Chưa tới giờ mở (còn hơn 15 phút nữa mới tới ca)
+    // 3.7. Chưa tới giờ mở (còn hơn 15 phút nữa mới tới ca)
     const minUntilOpen = openTotalMin - nowTotalMin;
     const hours = Math.floor(minUntilOpen / 60);
     const mins = minUntilOpen % 60;
@@ -346,6 +446,9 @@ export default function TeachingSchedule() {
       badgeClass: 'bg-amber-50 text-amber-700 font-semibold border border-amber-200',
       canCheckIn: false,
       isOpened: false,
+      canRequestReopen: false,
+      reopenStatus: null,
+      reopenRequest: null,
       reason: `Chưa đến giờ mở (còn khoảng ${timeToOpenStr})`
     };
   };
@@ -411,6 +514,8 @@ export default function TeachingSchedule() {
     if (!keepTab) {
       setActiveModalTab('students');
       setStudentSearchTerm('');
+      setShowReopenForm(false);
+      setReopenReason('');
     }
     setLoadingDetail(true);
 
@@ -429,6 +534,45 @@ export default function TeachingSchedule() {
       console.warn('Lỗi nạp chi tiết buổi học:', err.message);
     } finally {
       setLoadingDetail(false);
+    }
+  };
+
+  // Deep-link từ thông báo Admin duyệt mở lại cổng điểm danh (?sessionId=...)
+  useEffect(() => {
+    if (!deepLinkSessionId || deepLinkOpenedRef.current || schedule.length === 0) return;
+    const matched = schedule.find((s) => String(s.id) === String(deepLinkSessionId));
+    if (matched) {
+      deepLinkOpenedRef.current = true;
+      handleOpenDetailModal(matched);
+      setSearchParams({}, { replace: true });
+    }
+  }, [deepLinkSessionId, schedule]);
+
+  // Gửi yêu cầu Admin mở lại cổng điểm danh cho buổi học hôm nay đã hết giờ
+  const handleSubmitReopenRequest = async (sessionId) => {
+    if (!sessionId || submittingReopen) return;
+    try {
+      setSubmittingReopen(true);
+      const res = await teacherService.requestReopenSession(sessionId, {
+        reason:
+          reopenReason.trim() ||
+          'Hết giờ mở ca, đề nghị Admin mở lại cổng nhận diện & điểm danh cho buổi học hôm nay.'
+      });
+      if (res?.success) {
+        toast.success(res.message || 'Đã gửi yêu cầu mở lại cổng điểm danh tới Admin!');
+        setShowReopenForm(false);
+        setReopenReason('');
+        await loadSchedule(true);
+        if (selectedSession && String(selectedSession.id) === String(sessionId)) {
+          await handleOpenDetailModal(selectedSession, true);
+        }
+      } else {
+        toast.error(res?.message || 'Không thể gửi yêu cầu mở lại cổng điểm danh.');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Lỗi khi gửi yêu cầu mở lại cổng điểm danh.');
+    } finally {
+      setSubmittingReopen(false);
     }
   };
 
@@ -455,6 +599,8 @@ export default function TeachingSchedule() {
     setDetailData(null);
     setActiveModalTab('students');
     setStudentSearchTerm('');
+    setShowReopenForm(false);
+    setReopenReason('');
   };
 
   // Xuất file Excel chuẩn định dạng cho danh sách sinh viên & điểm danh
@@ -878,20 +1024,28 @@ export default function TeachingSchedule() {
                                         className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
                                           rt.status === 'OPENED'
                                             ? 'bg-emerald-600 text-white'
-                                            : rt.status === 'LIVE'
-                                              ? 'bg-rose-500 text-white animate-pulse'
-                                              : s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
-                                                ? 'bg-teal-700 text-white'
-                                                : 'bg-slate-200/90 text-slate-700'
+                                            : rt.status === 'REOPEN_APPROVED'
+                                              ? 'bg-amber-500 text-white animate-pulse'
+                                              : rt.status === 'REOPEN_PENDING'
+                                                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                                : rt.status === 'LIVE'
+                                                  ? 'bg-rose-500 text-white animate-pulse'
+                                                  : s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
+                                                    ? 'bg-teal-700 text-white'
+                                                    : 'bg-slate-200/90 text-slate-700'
                                         }`}
                                       >
-                                        {s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
-                                          ? '✓ Đã kết thúc'
-                                          : rt.status === 'OPENED'
-                                            ? '✓ Đã mở lớp'
-                                            : rt.status === 'LIVE'
-                                              ? 'Chờ mở lớp'
-                                              : 'Chưa điểm danh'}
+                                        {rt.status === 'REOPEN_APPROVED'
+                                          ? 'Đã mở lại'
+                                          : rt.status === 'REOPEN_PENDING'
+                                            ? 'Chờ duyệt mở lại'
+                                            : rt.status === 'OPENED'
+                                              ? (rt.isReopened ? '✓ Mở lại' : '✓ Đã mở lớp')
+                                              : s.trang_thai_diem_danh === 'DaKetThuc' || s.trang_thai_diem_danh === 'DaDiemDanh'
+                                                ? '✓ Đã kết thúc'
+                                                : rt.status === 'LIVE'
+                                                  ? 'Chờ mở lớp'
+                                                  : 'Chưa điểm danh'}
                                       </span>
 
                                       <span className="text-[9px] font-bold text-[#047857] flex items-center gap-0.5 shrink-0">
@@ -1005,16 +1159,29 @@ export default function TeachingSchedule() {
                           className={`flex-1 min-h-[40px] py-2.5 px-3 rounded-xl text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer ${
                             rt.status === 'OPENED'
                               ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
-                              : rt.status === 'LIVE'
-                                ? 'bg-gradient-to-r from-rose-600 via-pink-600 to-rose-700 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/30 animate-pulse'
-                                : 'bg-gradient-to-r from-[#1B4498] to-blue-700 hover:from-[#153578] hover:to-blue-800 shadow-blue-600/25 active:scale-95'
+                              : rt.status === 'REOPEN_APPROVED'
+                                ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-amber-500/30 animate-pulse'
+                                : rt.status === 'LIVE'
+                                  ? 'bg-gradient-to-r from-rose-600 via-pink-600 to-rose-700 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/30 animate-pulse'
+                                  : 'bg-gradient-to-r from-[#1B4498] to-blue-700 hover:from-[#153578] hover:to-blue-800 shadow-blue-600/25 active:scale-95'
                           }`}
-                          title={rt.status === 'OPENED' ? 'GV đã mở lớp — Mở bảng điểm danh SV / Kết thúc ca' : 'Xác nhận vào giờ & Điểm danh Face AI'}
+                          title={
+                            rt.status === 'OPENED'
+                              ? 'GV đã mở lớp — Mở bảng điểm danh SV / Kết thúc ca'
+                              : rt.status === 'REOPEN_APPROVED'
+                                ? 'Admin đã duyệt mở lại — Xác thực GPS & Face AI để mở ca'
+                                : 'Xác nhận vào giờ & Điểm danh Face AI'
+                          }
                         >
                           {rt.status === 'OPENED' ? (
                             <>
                               <CheckCircle2 size={15} className="shrink-0" />
                               <span>Đã mở lớp • Quản lý / Check-out</span>
+                            </>
+                          ) : rt.status === 'REOPEN_APPROVED' ? (
+                            <>
+                              <Unlock size={15} className="shrink-0" />
+                              <span>Nhận diện mở lại ca</span>
                             </>
                           ) : (
                             <>
@@ -1022,6 +1189,28 @@ export default function TeachingSchedule() {
                               <span>Xác nhận vào giờ</span>
                             </>
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetailModal(item)}
+                          className="min-h-[40px] py-2.5 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors border border-slate-200/80 text-center cursor-pointer shadow-sm hover:border-slate-300"
+                        >
+                          Chi tiết
+                        </button>
+                      </div>
+                    ) : rt.canRequestReopen ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleOpenDetailModal(item);
+                            setShowReopenForm(true);
+                          }}
+                          className="flex-1 min-h-[40px] py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                          title="Gửi yêu cầu đến Admin mở lại cổng điểm danh cho buổi học hôm nay"
+                        >
+                          <Unlock size={14} className="shrink-0" />
+                          <span>Yêu cầu mở lại cổng</span>
                         </button>
                         <button
                           type="button"
@@ -1075,12 +1264,18 @@ export default function TeachingSchedule() {
           );
         });
 
-        return (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-y-auto animate-fade-in">
-            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+        return createPortal(
+          <div
+            onClick={handleCloseDetailModal}
+            className="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 md:p-8 overflow-y-auto animate-fade-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[86vh]"
+            >
               
               {/* 1. Header Modal Xanh Dương */}
-              <div className="bg-[#1B4498] text-white p-4 sm:p-6 relative shrink-0">
+              <div className="bg-[#1B4498] text-white p-4 sm:p-5 relative shrink-0">
                 <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2">
                   {/* Badge Mã môn & Badge Trạng thái */}
                   <div className="flex items-center gap-2 flex-wrap">
@@ -1092,7 +1287,7 @@ export default function TeachingSchedule() {
                     </span>
                   </div>
 
-                  {/* Nút Điểm danh AI, Xuất Excel & Nút Đóng X */}
+                  {/* Nút Điểm danh AI / Yêu cầu mở lại, Xuất Excel & Nút Đóng X */}
                   <div className="flex flex-wrap items-center gap-2">
                     {rt.canCheckIn && (
                       <button
@@ -1101,16 +1296,29 @@ export default function TeachingSchedule() {
                         className={`px-3 py-1.5 rounded-xl text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer ${
                           rt.status === 'OPENED'
                             ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : rt.status === 'LIVE'
-                              ? 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 animate-pulse'
-                              : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-800 active:scale-95'
+                            : rt.status === 'REOPEN_APPROVED'
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 animate-pulse'
+                              : rt.status === 'LIVE'
+                                ? 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 animate-pulse'
+                                : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-800 active:scale-95'
                         }`}
-                        title={rt.status === 'OPENED' ? 'GV đã mở lớp — Quản lý điểm danh & Kết thúc ca' : 'Xác nhận vào giờ & Điểm danh Face AI'}
+                        title={
+                          rt.status === 'OPENED'
+                            ? 'GV đã mở lớp — Quản lý điểm danh & Kết thúc ca'
+                            : rt.status === 'REOPEN_APPROVED'
+                              ? 'Admin đã duyệt mở lại — Bấm để xác thực GPS & Face AI mở ca'
+                              : 'Xác nhận vào giờ & Điểm danh Face AI'
+                        }
                       >
                         {rt.status === 'OPENED' ? (
                           <>
                             <CheckCircle2 size={14} className="shrink-0" />
                             <span>Đã mở lớp • Quản lý / Check-out</span>
+                          </>
+                        ) : rt.status === 'REOPEN_APPROVED' ? (
+                          <>
+                            <Unlock size={14} className="shrink-0" />
+                            <span>Nhận diện mở lại ca</span>
                           </>
                         ) : (
                           <>
@@ -1118,6 +1326,17 @@ export default function TeachingSchedule() {
                             <span>Xác nhận vào giờ</span>
                           </>
                         )}
+                      </button>
+                    )}
+                    {rt.canRequestReopen && (
+                      <button
+                        type="button"
+                        onClick={() => setShowReopenForm((prev) => !prev)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                        title="Gửi yêu cầu Admin mở lại cổng nhận diện & điểm danh cho ca học hôm nay"
+                      >
+                        <Unlock size={14} className="shrink-0" />
+                        <span>Yêu cầu mở lại cổng</span>
                       </button>
                     )}
                     <button
@@ -1140,12 +1359,12 @@ export default function TeachingSchedule() {
                 </div>
 
                 {/* Tên môn học lớn */}
-                <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight mt-1">
+                <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white tracking-tight mt-1">
                   {sessionInfo.ten_mon || selectedSession.ten_mon}
                 </h2>
 
                 {/* Dòng Ngày học & Ca học */}
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-blue-100 font-medium mt-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-blue-100 font-medium mt-1.5 flex-wrap">
                   <span className="flex items-center gap-1.5">
                     <Calendar size={14} className="text-blue-200 shrink-0" />
                     {dateFormatted}
@@ -1159,12 +1378,12 @@ export default function TeachingSchedule() {
               </div>
 
               {/* 2. Khối 4 Cards Tóm Tắt */}
-              <div className="p-3.5 sm:p-5 bg-slate-50/80 border-b border-slate-200/80 shrink-0">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="p-3.5 sm:p-4 bg-slate-50/80 border-b border-slate-200/80 shrink-0 space-y-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                   {/* Card 1: PHÒNG HỌC */}
-                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-sm flex items-center gap-2.5 sm:gap-3">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center shrink-0">
-                      <MapPin size={18} />
+                  <div className="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-sm flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center shrink-0">
+                      <MapPin size={17} />
                     </div>
                     <div className="min-w-0">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">PHÒNG HỌC</span>
@@ -1175,9 +1394,9 @@ export default function TeachingSchedule() {
                   </div>
 
                   {/* Card 2: LỚP SINH VIÊN */}
-                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-sm flex items-center gap-2.5 sm:gap-3">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <GraduationCap size={18} />
+                  <div className="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-sm flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <GraduationCap size={17} />
                     </div>
                     <div className="min-w-0">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">LỚP SINH VIÊN</span>
@@ -1188,9 +1407,9 @@ export default function TeachingSchedule() {
                   </div>
 
                   {/* Card 3: KHOA / VIỆN */}
-                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-sm flex items-center gap-2.5 sm:gap-3">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                      <Building2 size={18} />
+                  <div className="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-sm flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                      <Building2 size={17} />
                     </div>
                     <div className="min-w-0">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">KHOA / VIỆN</span>
@@ -1201,9 +1420,9 @@ export default function TeachingSchedule() {
                   </div>
 
                   {/* Card 4: SĨ SỐ / CÓ MẶT */}
-                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-sm flex items-center gap-2.5 sm:gap-3">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                      <Users size={18} />
+                  <div className="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 shadow-sm flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                      <Users size={17} />
                     </div>
                     <div className="min-w-0">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">SĨ SỐ / CÓ MẶT</span>
@@ -1213,6 +1432,117 @@ export default function TeachingSchedule() {
                     </div>
                   </div>
                 </div>
+
+                {/* Banner trạng thái Mở lại cổng điểm danh */}
+                {rt.status === 'REOPEN_APPROVED' && (
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 text-xs text-amber-900">
+                      <Unlock size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-extrabold">
+                          Admin đã phê duyệt mở lại cổng điểm danh đến {rt.reopenUntilLabel || 'hết hạn'}!
+                        </p>
+                        <p className="text-[11px] text-amber-800 mt-0.5">
+                          Vui lòng đảm bảo bạn đang ở đúng <b>địa điểm GPS được cấu hình trong Admin</b> rồi bấm nhận diện Face AI để mở ca cho sinh viên. Nếu sai vị trí sẽ báo <b>Vị trí không hợp lệ</b>.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFaceModalSession(sessionInfo)}
+                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                    >
+                      <ScanFace size={15} />
+                      <span>Mở Camera Nhận diện ngay</span>
+                    </button>
+                  </div>
+                )}
+
+                {rt.reopenStatus === 'PENDING' && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-3 flex items-start gap-2.5 text-xs text-amber-900">
+                    <Clock size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-extrabold">
+                        Đang chờ Admin phê duyệt mở lại cổng điểm danh {rt.reopenRequest?.requestedLabel ? `(gửi lúc ${rt.reopenRequest.requestedLabel})` : ''}
+                      </p>
+                      {rt.reopenRequest?.reason && (
+                        <p className="text-[11px] text-amber-800 mt-0.5">
+                          Lý do: <b>{rt.reopenRequest.reason}</b>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {rt.reopenStatus === 'REJECTED' && !showReopenForm && (
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-3 flex items-start gap-2.5 text-xs text-rose-800">
+                    <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-extrabold">Yêu cầu mở lại cổng điểm danh trước đó đã bị Admin từ chối.</p>
+                      {rt.reopenRequest?.admin_note && (
+                        <p className="text-[11px] text-rose-700 mt-0.5">Ghi chú Admin: {rt.reopenRequest.admin_note}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {showReopenForm && rt.canRequestReopen && (
+                  <div className="rounded-2xl border border-amber-300 bg-white p-3.5 shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <Unlock size={15} className="text-amber-600" />
+                        Gửi yêu cầu Admin mở lại cổng nhận diện & điểm danh hôm nay
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowReopenForm(false)}
+                        className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Quên mở cổng điểm danh đầu giờ',
+                        'Sự cố mạng / thiết bị tại phòng học',
+                        'Lớp học thực hành / điều chỉnh giờ vào ca'
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setReopenReason(preset)}
+                          className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-50 hover:text-amber-800 border border-slate-200 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={reopenReason}
+                        onChange={(e) => setReopenReason(e.target.value)}
+                        placeholder="Nhập lý do đề nghị Admin mở lại cổng điểm danh..."
+                        className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                      <button
+                        type="button"
+                        disabled={submittingReopen}
+                        onClick={() => handleSubmitReopenRequest(sessionInfo.id || selectedSession.id)}
+                        className="min-h-[38px] px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                      >
+                        <Send size={14} />
+                        <span>{submittingReopen ? 'Đang gửi...' : 'Gửi tới Admin'}</span>
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                      <MapPin size={12} className="text-amber-600 shrink-0" />
+                      <span>
+                        Lưu ý: Sau khi Admin duyệt mở lại, cả Giảng viên và Sinh viên vẫn bắt buộc ở đúng <b>vị trí GPS được cấu hình trong Admin</b> mới nhận diện thành công.
+                      </span>
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* 3. Thanh Tab Điều Hướng & Thống Kê Nhanh */}
@@ -1573,7 +1903,7 @@ export default function TeachingSchedule() {
                               ? `${getVietnameseDayOfWeek(cs.ngay_hoc)}, ${formatLocalDateStr(cs.ngay_hoc).split('-').reverse().join('/')}` 
                               : '---';
                             const csTimeRange = parseSessionTime(cs.ca_hoc).timeRange;
-                            const csRt = getSessionStatus(cs.ngay_hoc, cs.ca_hoc, cs.trang_thai_diem_danh);
+                            const csRt = getSessionStatus(cs.ngay_hoc, cs.ca_hoc, cs.trang_thai_diem_danh, cs.ghi_chu);
                             
                             const csTotal = cs.total_enrolled || totalCount || 5;
                             const csPresent = cs.count_present || (isCurrent ? presentCount : 4);
@@ -1655,35 +1985,55 @@ export default function TeachingSchedule() {
               )}
 
               {/* 5. Footer Modal */}
-              <div className="p-4 sm:p-5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+              <div className="p-3.5 sm:p-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleCloseDetailModal}
-                  className="w-full sm:w-auto min-h-[42px] px-6 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-xs sm:text-sm border border-slate-300 shadow-sm transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[40px] px-5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-xs sm:text-sm border border-slate-300 shadow-sm transition-all cursor-pointer"
                 >
                   Đóng
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleExportExcel}
-                  disabled={loadingDetail || attendees.length === 0}
-                  className="w-full sm:w-auto min-h-[42px] px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
-                >
-                  <Download size={16} className="shrink-0" />
-                  <span>Xuất File Excel</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                  {rt.canRequestReopen && !showReopenForm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReopenForm(true)}
+                      className="w-full sm:w-auto min-h-[40px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                    >
+                      <Unlock size={15} className="shrink-0" />
+                      <span>Yêu cầu mở lại cổng điểm danh</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleExportExcel}
+                    disabled={loadingDetail || attendees.length === 0}
+                    className="w-full sm:w-auto min-h-[40px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Download size={15} className="shrink-0" />
+                    <span>Xuất File Excel</span>
+                  </button>
+                </div>
               </div>
 
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
 
       {/* 5. MODAL CHỌN CA ĐIỂM DANH */}
-      {showQuickAttendanceModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      {showQuickAttendanceModal && createPortal(
+        <div
+          onClick={() => setShowQuickAttendanceModal(false)}
+          className="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[86vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4"
+          >
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="p-2.5 rounded-2xl bg-[#1B4498]/10 text-[#1B4498] shrink-0">
@@ -1714,7 +2064,7 @@ export default function TeachingSchedule() {
                 </div>
               ) : (
                 schedule.map((s) => {
-                  const rt = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh);
+                  const rt = getSessionStatus(s.ngay_hoc, s.ca_hoc, s.trang_thai_diem_danh, s.ghi_chu);
                   return (
                     <div
                       key={s.id}
@@ -1774,7 +2124,8 @@ export default function TeachingSchedule() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 6. MODAL XÁC NHẬN VÀO GIỜ & ĐIỂM DANH FACE AI (GIẢNG VIÊN & SINH VIÊN GẶP SỰ CỐ) */}

@@ -47,6 +47,12 @@ export const studentService = {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  fallbackCheckinSession: (formData) => {
+    return api.post('/student/attendance/fallback-checkin', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  getMyFallbackRequests: (params) => api.get('/student/attendance/fallback-requests', { params }),
 
   // 8.1. Lịch học & Thời khóa biểu (Cá nhân hoặc băm nhỏ theo Khoa -> Lớp)
   getSchedule: (params) => api.get('/student/schedule', { params }),

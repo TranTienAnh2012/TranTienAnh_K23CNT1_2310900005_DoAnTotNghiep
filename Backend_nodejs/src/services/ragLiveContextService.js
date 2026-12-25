@@ -136,7 +136,10 @@ async function buildLiveContextForUser(user, question) {
       if (asksGrade) {
         try {
           const [summary] = await pool.execute(
-            `SELECT tk.gpa_hoc_ky, tk.cpa_tich_luy, tk.tin_chi_dat, tk.xep_loai_hoc_luc, hk.ten_hoc_ky, hk.nam_hoc
+            `SELECT ROUND(tk.gpa_he10, 2) AS gpa_he10, ROUND(tk.gpa_he4, 2) AS gpa_he4,
+                    ROUND(tk.cpa_tich_luy_he4, 2) AS cpa_tich_luy_he4,
+                    tk.so_tin_chi_hoc_ky, tk.so_tin_chi_tich_luy, tk.xep_loai_hoc_luc,
+                    hk.ten_hoc_ky, hk.nam_hoc
              FROM tong_ket_hoc_ky tk
              JOIN hoc_ky hk ON tk.hoc_ky_id = hk.id
              WHERE tk.sinh_vien_id = ?
@@ -145,7 +148,7 @@ async function buildLiveContextForUser(user, question) {
           );
           if (summary.length > 0) {
             const lines = summary.map(
-              (s) => `- ${s.ten_hoc_ky} (${s.nam_hoc}): GPA kỳ = ${s.gpa_hoc_ky ?? 'N/A'}, CPA tích lũy = ${s.cpa_tich_luy ?? 'N/A'}, TC đạt = ${s.tin_chi_dat ?? 0}, Xếp loại: ${s.xep_loai_hoc_luc || 'Chưa xếp'}`
+              (s) => `- ${s.ten_hoc_ky} (${s.nam_hoc}): GPA kỳ = ${s.gpa_he4 ?? 'N/A'} (Hệ 10: ${s.gpa_he10 ?? 'N/A'}), CPA tích lũy = ${s.cpa_tich_luy_he4 ?? 'N/A'}, TC tích lũy = ${s.so_tin_chi_tich_luy ?? 0}, Xếp loại: ${s.xep_loai_hoc_luc || 'Chưa xếp'}`
             );
             parts.push(`Tổng kết học tập gần nhất:\n${lines.join('\n')}`);
           }
@@ -153,17 +156,22 @@ async function buildLiveContextForUser(user, question) {
 
         try {
           const [grades] = await pool.execute(
-            `SELECT mh.ma_mon, mh.ten_mon, bd.diem_tong_ket, bd.diem_chu, bd.diem_he_4
-             FROM bang_diem_sinh_vien bd
-             JOIN lop_hoc_phan lhp ON bd.lop_hoc_phan_id = lhp.id
+            `SELECT mh.ma_mon, mh.ten_mon,
+                    ROUND(dk.diem_tong_ket_he10, 1) AS diem_tong_ket,
+                    dk.diem_chu,
+                    ROUND(dk.diem_tong_ket_he4, 2) AS diem_he_4,
+                    dk.ket_qua
+             FROM dang_ky_hoc_phan dk
+             JOIN lop_hoc_phan lhp ON dk.lop_hoc_phan_id = lhp.id AND lhp.is_deleted = FALSE
              JOIN mon_hoc mh ON lhp.mon_hoc_id = mh.id
-             WHERE bd.sinh_vien_id = ?
-             ORDER BY bd.id DESC LIMIT 6`,
+             WHERE dk.sinh_vien_id = ?
+               AND (dk.diem_tong_ket_he10 IS NOT NULL OR dk.diem_cuoi_ky IS NOT NULL)
+             ORDER BY dk.id DESC LIMIT 8`,
             [svId]
           );
           if (grades.length > 0) {
             const lines = grades.map(
-              (g) => `- ${g.ma_mon} (${g.ten_mon}): Tổng kết ${g.diem_tong_ket ?? 'Chưa có'} | Điểm chữ: ${g.diem_chu || '-'} (Hệ 4: ${g.diem_he_4 ?? '-'})`
+              (g) => `- ${g.ma_mon} (${g.ten_mon}): Tổng kết ${g.diem_tong_ket ?? 'Chưa có'} | Điểm chữ: ${g.diem_chu || '-'} (Hệ 4: ${g.diem_he_4 ?? '-'}) | Kết quả: ${g.ket_qua || 'ChuaXet'}`
             );
             parts.push(`Điểm các học phần gần đây:\n${lines.join('\n')}`);
           }
@@ -378,19 +386,19 @@ async function buildMySqlCatalogDocuments() {
     });
   }
 
-  // 3. Định mức Học phí (nếu có dữ liệu)
+  // 3. Định mức Học phí theo từng Khoa (từ bảng khoa)
   try {
     const [fees] = await pool.query(
-      `SELECT dm.*, k.ten_khoa
-       FROM dinh_muc_hoc_phi dm
-       LEFT JOIN khoa k ON dm.khoa_id = k.id
-       ORDER BY dm.id DESC LIMIT 40`
+      `SELECT ma_khoa, ten_khoa, hoc_phi_ky_chuan, don_gia_tin_chi, phi_bhyt
+       FROM khoa
+       WHERE is_deleted = 0 AND is_active = 1
+       ORDER BY ten_khoa ASC`
     );
     if (fees.length > 0) {
-      const lines = ['# Biểu Định mức Học phí Chính thức (Đồng bộ từ MySQL SmartEdu)', '', '## Đơn giá tín chỉ theo Khoa / Khóa'];
+      const lines = ['# Biểu Định mức Học phí Chính thức (Đồng bộ từ MySQL SmartEdu)', '', '## Đơn giá tín chỉ & Học phí kỳ chuẩn theo Khoa'];
       fees.forEach((f) => {
         lines.push(
-          `- ${f.ten_khoa || 'Toàn trường'} | Khóa: ${f.khoa_hoc || 'Chung'} | Đơn giá: ${formatCurrency(f.don_gia_tin_chi)} / tín chỉ${f.ghi_chu ? ` (${f.ghi_chu})` : ''}.`
+          `- **${f.ten_khoa}** (${f.ma_khoa}): Đơn giá tín chỉ ${formatCurrency(f.don_gia_tin_chi)} / TC | Học phí kỳ chuẩn: ${formatCurrency(f.hoc_phi_ky_chuan)} | Phí BHYT: ${formatCurrency(f.phi_bhyt)}.`
         );
       });
       docs.push({

@@ -42,6 +42,7 @@ export function checkGpsInRange(coords, config = {}) {
   const centerLat = config.campusLat ?? DEFAULT_CAMPUS_LAT;
   const centerLng = config.campusLng ?? DEFAULT_CAMPUS_LNG;
   const allowedRadius = config.allowedRadius ?? DEFAULT_ALLOWED_RADIUS;
+  const campusName = config.campusName || 'địa điểm được gắn trong Admin';
 
   if (!coords || coords.latitude == null || coords.longitude == null || isNaN(coords.latitude) || isNaN(coords.longitude)) {
     return {
@@ -52,7 +53,7 @@ export function checkGpsInRange(coords, config = {}) {
       centerLat,
       centerLng,
       status: 'NO_GPS',
-      message: 'Chưa xác định được vị trí GPS. Vui lòng bật quyền truy cập vị trí trên trình duyệt.'
+      message: `Vị trí không hợp lệ! Chưa xác định được tọa độ GPS. Vui lòng bật quyền truy cập vị trí tại "${campusName}".`
     };
   }
 
@@ -74,7 +75,7 @@ export function checkGpsInRange(coords, config = {}) {
     centerLng,
     status: isWithinRange ? 'VALID' : 'OUT_OF_RANGE',
     message: isWithinRange
-      ? `Vị trí hợp lệ. Cách giảng đường ${distanceMeters}m (Phạm vi cho phép <= ${allowedRadius}m).`
-      : `Vị trí ngoài phạm vi! Bạn đang cách giảng đường ${distanceMeters}m (Vượt quá bán kính cho phép ${allowedRadius}m).`
+      ? `Vị trí hợp lệ tại "${campusName}". Cách tâm ${distanceMeters}m (Cho phép <= ${allowedRadius}m).`
+      : `Vị trí không hợp lệ! Bạn đang cách "${campusName}" ${distanceMeters}m (vượt quá bán kính cho phép ${allowedRadius}m đã gắn trong Admin).`
   };
 }

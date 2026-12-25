@@ -13,6 +13,9 @@ import {
 import DataView from '../../../components/common/DataView';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
+import CourseSearchSelect from '../../../components/common/CourseSearchSelect';
+import FallbackApprovalPanel from '../../../components/attendance/FallbackApprovalPanel';
+import toast from '../../../utils/notify';
 import {
   Calendar,
   Clock,
@@ -43,7 +46,10 @@ import {
   CalendarRange,
   CheckSquare,
   Table as TableIcon,
-  LayoutGrid
+  LayoutGrid,
+  Unlock,
+  Bell,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function ScheduleManagement() {
@@ -58,6 +64,16 @@ export default function ScheduleManagement() {
   const [cohorts, setCohorts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
+
+  // Yêu cầu mở lại cổng điểm danh từ Giảng viên
+  const [reopenRequests, setReopenRequests] = useState([]);
+  const [reopenDurationMap, setReopenDurationMap] = useState({});
+  const [processingReopenId, setProcessingReopenId] = useState(null);
+  const highlightReopenSessionId = searchParams.get('reopenSessionId');
+
+  // Yêu cầu duyệt điểm danh sự cố Camera (Giảng viên & Sinh viên)
+  const [fallbackRequests, setFallbackRequests] = useState([]);
+  const highlightFallbackId = searchParams.get('fallbackRequestId');
 
   // Filters
   const [selectedFacultyId, setSelectedFacultyId] = useState('all');
@@ -251,8 +267,25 @@ export default function ScheduleManagement() {
     gio_ket_thuc: '09:15',
     phong_hoc: '',
     ghi_chu: '',
-    is_active: true
+    is_active: true,
+    reopen_duration_minutes: 45
   });
+
+  // Trích xuất ghi chú văn bản thuần (ẩn JSON hệ thống teacher_attendance / reopen_request khỏi ô nhập)
+  const extractPlainSessionNote = (raw) => {
+    if (!raw) return '';
+    if (typeof raw === 'object') return String(raw.note || raw.text || '').trim();
+    const str = String(raw).trim();
+    if (str.startsWith('{') && str.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(str);
+        return String(parsed?.note || parsed?.text || '').trim();
+      } catch {
+        return str;
+      }
+    }
+    return str;
+  };
 
   // Modal Chi tiết buổi học
   const [detailSession, setDetailSession] = useState(null);
@@ -444,8 +477,93 @@ export default function ScheduleManagement() {
     }
   };
 
+  const fetchReopenRequests = async () => {
+    try {
+      const res = await adminService.getReopenRequests();
+      if (res?.success) {
+        const list = Array.isArray(res.data) ? res.data : [];
+        // Chỉ hiển thị các yêu cầu đang chờ duyệt hoặc đang trong khung giờ đã mở lại còn hiệu lực
+        setReopenRequests(
+          list.filter((r) => r.reopen_status === 'PENDING' || (r.reopen_status === 'APPROVED' && r.is_reopened))
+        );
+      }
+    } catch (err) {
+      console.warn('Lỗi tải danh sách yêu cầu mở lại cổng điểm danh:', err?.message);
+    }
+  };
+
+  const handleApproveReopen = async (sessionId) => {
+    const duration = Number(reopenDurationMap[sessionId]) || 45;
+    try {
+      setProcessingReopenId(sessionId);
+      const res = await adminService.approveReopenSession(sessionId, { duration_minutes: duration });
+      if (res?.success) {
+        toast.success(res.message || `Đã mở lại cổng điểm danh trong ${duration} phút!`);
+        await Promise.all([fetchReopenRequests(), fetchSessions()]);
+      } else {
+        toast.error(res?.message || 'Không thể duyệt mở lại cổng điểm danh.');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Lỗi khi duyệt mở lại cổng điểm danh.');
+    } finally {
+      setProcessingReopenId(null);
+    }
+  };
+
+  const handleRejectReopen = async (sessionId) => {
+    try {
+      setProcessingReopenId(sessionId);
+      const res = await adminService.rejectReopenSession(sessionId, {
+        reason: 'Admin từ chối yêu cầu mở lại cổng điểm danh.'
+      });
+      if (res?.success) {
+        toast.success(res.message || 'Đã từ chối yêu cầu mở lại cổng điểm danh.');
+        await Promise.all([fetchReopenRequests(), fetchSessions()]);
+      } else {
+        toast.error(res?.message || 'Không thể từ chối yêu cầu.');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Lỗi khi từ chối yêu cầu mở lại cổng điểm danh.');
+    } finally {
+      setProcessingReopenId(null);
+    }
+  };
+
+  const fetchFallbackRequests = async () => {
+    try {
+      const res = await adminService.getFallbackAttendanceRequests();
+      if (res?.success) {
+        setFallbackRequests(Array.isArray(res.data) ? res.data : []);
+      }
+    } catch (err) {
+      console.warn('Lỗi tải yêu cầu điểm danh dự phòng:', err?.message);
+    }
+  };
+
+  const handleReviewFallback = async (requestId, payload) => {
+    try {
+      const res = await adminService.reviewFallbackAttendanceRequest(requestId, payload);
+      if (res?.success) {
+        toast.success(res.message || 'Đã xử lý yêu cầu điểm danh sự cố camera!');
+        await Promise.all([fetchFallbackRequests(), fetchSessions()]);
+      } else {
+        toast.error(res?.message || 'Không thể xử lý yêu cầu.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi duyệt yêu cầu.');
+      fetchFallbackRequests();
+    }
+  };
+
   useEffect(() => {
     loadData();
+    fetchReopenRequests();
+    fetchFallbackRequests();
+    const timer = setInterval(() => {
+      fetchReopenRequests();
+      fetchFallbackRequests();
+    }, 30000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -777,8 +895,9 @@ export default function ScheduleManagement() {
       gio_bat_dau: start,
       gio_ket_thuc: end,
       phong_hoc: session.phong_hoc || '',
-      ghi_chu: session.ghi_chu || '',
-      is_active: Boolean(session.is_active)
+      ghi_chu: extractPlainSessionNote(session.ghi_chu),
+      is_active: Boolean(session.is_active),
+      reopen_duration_minutes: 45
     });
   };
 
@@ -788,9 +907,10 @@ export default function ScheduleManagement() {
     try {
       const res = await adminService.updateSession(editSession.id, editForm);
       if (res.success) {
+        toast.success(res.message || 'Cập nhật buổi học thành công!');
         setNotice({ type: 'success', message: res.message });
         setEditSession(null);
-        fetchSessions();
+        await Promise.all([fetchSessions(), fetchReopenRequests()]);
       }
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
@@ -1270,6 +1390,166 @@ export default function ScheduleManagement() {
           </button>
         </div>
       </div>
+
+      {/* PANEL DUYỆT YÊU CẦU MỞ LẠI CỔNG ĐIỂM DANH TỪ GIẢNG VIÊN */}
+      {reopenRequests.length > 0 && (
+        <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Bell size={18} />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-amber-950 flex items-center gap-2">
+                  <span>Yêu cầu mở lại cổng điểm danh từ Giảng viên</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">
+                    {reopenRequests.filter((r) => r.reopen_status === 'PENDING').length} chờ duyệt
+                  </span>
+                </h3>
+                <p className="text-xs text-amber-800">
+                  Khi duyệt, giảng viên sẽ nhận thông báo để xác thực lại <b>GPS hợp lệ (theo vị trí Admin cấu hình) + Face AI</b> và mở ca cho sinh viên điểm danh.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={fetchReopenRequests}
+              className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw size={13} /> Làm mới
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {reopenRequests.map((reqItem) => {
+              const isPending = reqItem.reopen_status === 'PENDING';
+              const isHighlighted = String(highlightReopenSessionId) === String(reqItem.id);
+              const durationVal = reopenDurationMap[reqItem.id] || 45;
+              const reqTimeStr = reqItem.reopen_request?.requested_at
+                ? new Date(reqItem.reopen_request.requested_at).toLocaleTimeString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })
+                : '';
+              const untilTimeStr = reqItem.reopen_request?.reopen_until
+                ? new Date(reqItem.reopen_request.reopen_until).toLocaleTimeString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })
+                : '';
+
+              return (
+                <div
+                  key={reqItem.id}
+                  className={`rounded-2xl bg-white p-3.5 border transition-all space-y-2.5 ${
+                    isHighlighted
+                      ? 'border-amber-500 ring-2 ring-amber-300 shadow-md'
+                      : 'border-amber-200 shadow-sm'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#1B4498] font-mono font-extrabold text-[11px] border border-blue-200">
+                          {reqItem.ma_mon}
+                        </span>
+                        <span className="text-xs font-extrabold text-slate-900">
+                          {reqItem.ten_mon}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        GV: <b className="text-slate-900">{reqItem.reopen_request?.requested_by_name || reqItem.ten_giang_vien}</b> • Lớp: <b>{reqItem.ten_lhp}</b>
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        📅 {formatYmdVi(reqItem.ngay_hoc)} • ⏰ {reqItem.ca_hoc} • 📍 {reqItem.phong_hoc || '---'}
+                        {reqTimeStr ? ` • Gửi lúc ${reqTimeStr}` : ''}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                        isPending
+                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                          : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      }`}
+                    >
+                      {isPending ? 'Chờ duyệt' : `Đã mở đến ${untilTimeStr}`}
+                    </span>
+                  </div>
+
+                  {reqItem.reopen_request?.reason && (
+                    <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
+                      <span className="font-bold text-slate-500">Lý do: </span>
+                      {reqItem.reopen_request.reason}
+                    </div>
+                  )}
+
+                  {isPending ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                        <Clock size={13} className="text-slate-400" />
+                        <span>Mở trong:</span>
+                        <select
+                          value={durationVal}
+                          onChange={(e) =>
+                            setReopenDurationMap((prev) => ({
+                              ...prev,
+                              [reqItem.id]: Number(e.target.value)
+                            }))
+                          }
+                          className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                        >
+                          <option value={30}>30 phút</option>
+                          <option value={45}>45 phút</option>
+                          <option value={60}>60 phút</option>
+                          <option value={90}>90 phút</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={processingReopenId === reqItem.id}
+                          onClick={() => handleRejectReopen(reqItem.id)}
+                          className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          Từ chối
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingReopenId === reqItem.id}
+                          onClick={() => handleApproveReopen(reqItem.id)}
+                          className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                        >
+                          <Unlock size={13} />
+                          <span>{processingReopenId === reqItem.id ? 'Đang xử lý...' : 'Duyệt mở lại cổng'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-emerald-700 font-semibold">
+                      <span className="flex items-center gap-1">
+                        <ShieldCheck size={14} />
+                        Đang mở cổng nhận diện (bắt buộc GPS hợp lệ theo cấu hình Admin)
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* PANEL DUYỆT ĐIỂM DANH SỰ CỐ CAMERA (GIẢNG VIÊN & SINH VIÊN) */}
+      <FallbackApprovalPanel
+        title="Duyệt điểm danh sự cố Camera (Giảng viên & Sinh viên)"
+        subtitle="Kiểm tra ảnh minh chứng, lý do & tọa độ GPS hợp lệ. Yêu cầu của Giảng viên do Admin hậu kiểm; yêu cầu của Sinh viên có thể do Giảng viên phụ trách hoặc Admin duyệt (chống duyệt trùng)."
+        requests={fallbackRequests}
+        highlightId={highlightFallbackId}
+        role="admin"
+        onRefresh={fetchFallbackRequests}
+        onReview={handleReviewFallback}
+      />
 
       {/* Thanh chuyển đổi Chế độ xem: Thời khóa biểu Lịch Tuần vs Danh Sách DataView */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/90 shadow-sm">
@@ -2420,18 +2700,14 @@ export default function ScheduleManagement() {
                               </span>
                             )}
                           </div>
-                          <select
+                          <CourseSearchSelect
+                            compact
                             value={slot.lop_hoc_phan_id}
-                            onChange={(e) => handleSlotChange(index, 'lop_hoc_phan_id', e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                          >
-                            <option value="">-- Chọn môn học / lớp học phần --</option>
-                            {modalFilteredCourses.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.ma_lhp} - {c.ten_lhp} ({c.ten_mon}){c.enrolled_class_names ? ` • Lớp: ${c.enrolled_class_names}` : ''}
-                              </option>
-                            ))}
-                          </select>
+                            courses={modalFilteredCourses}
+                            allCourses={courses}
+                            placeholder="-- Tìm & chọn môn học / lớp học phần --"
+                            onChange={(cId) => handleSlotChange(index, 'lop_hoc_phan_id', cId)}
+                          />
 
                           {/* Chi tiết Khoa & Lớp của môn học đã chọn */}
                           {selectedCourse && (
@@ -2900,27 +3176,21 @@ export default function ScheduleManagement() {
                   ({modalFilteredCourses.length} môn phù hợp bộ lọc)
                 </span>
               </div>
-              <select
+              <CourseSearchSelect
                 required
                 value={createForm.lop_hoc_phan_id}
-                onChange={(e) => {
-                  const cId = e.target.value;
-                  const foundCourse = courses.find((c) => String(c.id) === String(cId));
+                courses={modalFilteredCourses}
+                allCourses={courses}
+                placeholder="-- Tìm & chọn môn học / lớp học phần --"
+                onChange={(cId, foundCourse) => {
+                  const targetCourse = foundCourse || courses.find((c) => String(c.id) === String(cId));
                   setCreateForm({
                     ...createForm,
                     lop_hoc_phan_id: cId,
-                    phong_hoc: foundCourse?.phong_hoc_mac_dinh || createForm.phong_hoc
+                    phong_hoc: targetCourse?.phong_hoc_mac_dinh || createForm.phong_hoc
                   });
                 }}
-                className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              >
-                <option value="">-- Chọn môn học / lớp học phần --</option>
-                {modalFilteredCourses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.ma_lhp} - {c.ten_lhp} ({c.ten_mon}){c.enrolled_class_names ? ` • Lớp: ${c.enrolled_class_names}` : ''}
-                  </option>
-                ))}
-              </select>
+              />
 
               {/* Chi tiết Khoa & Lớp của môn học đã chọn */}
               {(() => {
@@ -3170,28 +3440,23 @@ export default function ScheduleManagement() {
                 ({modalFilteredCourses.length} môn khả dụng)
               </span>
             </div>
-            <select
+            <CourseSearchSelect
               required
+              showRequiredSessions
               value={bulkForm.lop_hoc_phan_id}
-              onChange={(e) => {
-                const cId = e.target.value;
-                const foundCourse = courses.find((c) => String(c.id) === String(cId));
+              courses={modalFilteredCourses}
+              allCourses={courses}
+              placeholder="-- Tìm & chọn lớp học phần --"
+              onChange={(cId, foundCourse) => {
+                const targetCourse = foundCourse || courses.find((c) => String(c.id) === String(cId));
                 setBulkForm({
                   ...bulkForm,
                   lop_hoc_phan_id: cId,
-                  so_buoi: foundCourse?.so_buoi_hoc || 15,
-                  phong_hoc: foundCourse?.phong_hoc_mac_dinh || bulkForm.phong_hoc
+                  so_buoi: targetCourse?.so_buoi_hoc || 15,
+                  phong_hoc: targetCourse?.phong_hoc_mac_dinh || bulkForm.phong_hoc
                 });
               }}
-              className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              <option value="">-- Chọn lớp học phần --</option>
-              {modalFilteredCourses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.ma_lhp} - {c.ten_lhp} ({c.ten_mon}){c.enrolled_class_names ? ` • Lớp: ${c.enrolled_class_names}` : ''} (Quy định: {c.so_buoi_hoc || 15} buổi)
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           {(() => {
@@ -3502,6 +3767,41 @@ export default function ScheduleManagement() {
                 </select>
               </div>
             </div>
+
+            {editForm.is_active &&
+              (editSession.reopen_status === 'PENDING' ||
+                editSession.is_expired ||
+                editSession.time_window_status === 'EXPIRED') && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                      <Unlock size={14} className="text-amber-600 shrink-0" />
+                      Mở lại cổng điểm danh cho buổi học hết giờ / đang chờ duyệt
+                    </span>
+                    <div className="flex items-center gap-1.5 text-xs text-amber-900">
+                      <span>Gia hạn:</span>
+                      <select
+                        value={editForm.reopen_duration_minutes || 45}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            reopen_duration_minutes: Number(e.target.value) || 45
+                          })
+                        }
+                        className="px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                      >
+                        <option value={30}>30 phút</option>
+                        <option value={45}>45 phút</option>
+                        <option value={60}>60 phút</option>
+                        <option value={90}>90 phút</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-amber-800 leading-relaxed">
+                    Khi bấm <b>Lưu Thay Đổi</b>, hệ thống sẽ tự động <b>phê duyệt yêu cầu mở lại cổng</b>, thông báo ngay tới Giảng viên và mở cổng nhận diện (bắt buộc đứng đúng vị trí GPS đã cấu hình trong Admin).
+                  </p>
+                </div>
+              )}
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">

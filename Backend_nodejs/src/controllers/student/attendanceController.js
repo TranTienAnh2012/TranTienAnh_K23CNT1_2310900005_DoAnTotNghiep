@@ -2,6 +2,7 @@ const { pool } = require('../../config/db');
 const gpsService = require('../../services/gpsService');
 const faceAiService = require('../../services/faceAiService');
 const sharedQueryService = require('../../services/sharedQueryService');
+const fallbackAttendanceService = require('../../services/fallbackAttendanceService');
 const { evaluateClassSessionWindow } = require('../../utils/scheduleTimeHelper');
 const { syncExpiredSchedulesAndExams } = require('../../services/scheduleLifecycleService');
 
@@ -41,7 +42,8 @@ function buildSessionGateMeta(row, now = new Date()) {
     row.ngay_hoc,
     row.ca_hoc,
     now,
-    CLASS_EARLY_OPEN_MINUTES
+    CLASS_EARLY_OPEN_MINUTES,
+    row.ghi_chu
   );
 
   const statusCol = row.trang_thai_diem_danh || 'ChuaDiemDanh';
@@ -441,6 +443,60 @@ const studentAttendanceController = {
       return res.status(200).json({
         success: true,
         data: location
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  // Sinh viên điểm danh dự phòng khi Camera gặp sự cố (Chụp ảnh + Lý do + GPS -> Chờ GV hoặc Admin duyệt)
+  async fallbackCheckinSession(req, res) {
+    try {
+      const studentId = req.user.studentProfile?.id;
+      if (!studentId) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
+      }
+      const { sessionId, action_type, reason, latitude, longitude } = req.body;
+      const data = await fallbackAttendanceService.submitStudentFallback({
+        sessionId,
+        studentId,
+        userId: req.user.id,
+        actionType: action_type,
+        reason,
+        latitude,
+        longitude,
+        file: req.file
+      });
+      return res.status(200).json({
+        success: true,
+        message: data.message,
+        data
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        code: error.code,
+        message: error.message
+      });
+    }
+  },
+
+  // Lấy danh sách yêu cầu điểm danh dự phòng của chính sinh viên đang đăng nhập
+  async getMyFallbackRequests(req, res) {
+    try {
+      const studentId = req.user.studentProfile?.id;
+      if (!studentId) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ sinh viên.' });
+      }
+      const list = await fallbackAttendanceService.listFallbackRequests({
+        role: 'student',
+        studentId,
+        status: req.query.status || 'all',
+        sessionId: req.query.sessionId || null
+      });
+      return res.status(200).json({
+        success: true,
+        data: list
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

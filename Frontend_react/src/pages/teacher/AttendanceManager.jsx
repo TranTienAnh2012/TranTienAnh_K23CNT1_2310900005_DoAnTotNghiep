@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { teacherService } from '../../services/teacherService';
 import Notification from '../../components/common/Notification';
 import TeacherFaceAttendanceModal from './TeacherFaceAttendanceModal';
+import FallbackApprovalPanel from '../../components/attendance/FallbackApprovalPanel';
+import toast from '../../utils/notify';
 import {
   CheckCircle2,
   Clock,
@@ -25,11 +27,13 @@ import {
 export default function AttendanceManager() {
   const [searchParams] = useSearchParams();
   const initialSessionId = searchParams.get('sessionId');
+  const highlightFallbackId = searchParams.get('fallbackRequestId');
 
   const [schedule, setSchedule] = useState([]);
   const [selectedSessionId, setSelectedSessionId] = useState(initialSessionId || '');
   const [sessionData, setSessionData] = useState(null);
   const [attendees, setAttendees] = useState([]);
+  const [fallbackRequests, setFallbackRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -87,6 +91,41 @@ export default function AttendanceManager() {
       setLoading(false);
     }
   };
+
+  const loadFallbackRequests = async () => {
+    try {
+      const res = await teacherService.getFallbackRequests();
+      if (res?.success) {
+        setFallbackRequests(Array.isArray(res.data) ? res.data : []);
+      }
+    } catch (err) {
+      console.warn('Lỗi tải yêu cầu điểm danh sự cố camera:', err?.message);
+    }
+  };
+
+  const handleReviewFallback = async (requestId, payload) => {
+    try {
+      const res = await teacherService.reviewFallbackRequest(requestId, payload);
+      if (res?.success) {
+        toast.success(res.message || 'Đã xử lý yêu cầu điểm danh dự phòng!');
+        await Promise.all([
+          loadFallbackRequests(),
+          selectedSessionId ? loadAttendance(selectedSessionId) : Promise.resolve()
+        ]);
+      } else {
+        toast.error(res?.message || 'Không thể xử lý yêu cầu.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Lỗi khi duyệt yêu cầu.');
+      loadFallbackRequests();
+    }
+  };
+
+  useEffect(() => {
+    loadFallbackRequests();
+    const timer = setInterval(loadFallbackRequests, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (selectedSessionId) {
@@ -146,6 +185,17 @@ export default function AttendanceManager() {
           onRefresh={() => loadAttendance(selectedSessionId)}
         />
       )}
+
+      {/* Khu duyệt yêu cầu điểm danh sự cố Camera của Sinh viên (GV hoặc Admin duyệt) */}
+      <FallbackApprovalPanel
+        title="Duyệt điểm danh sự cố Camera của Sinh viên"
+        subtitle="Sinh viên đứng đúng vị trí GPS gửi ảnh minh chứng + lý do khi camera lỗi. Khi bạn duyệt, hệ thống tự động ghi nhận Đúng giờ / Đi muộn theo đúng mốc giờ sinh viên đã gửi và báo qua Firebase."
+        requests={fallbackRequests}
+        highlightId={highlightFallbackId}
+        role="teacher"
+        onRefresh={loadFallbackRequests}
+        onReview={handleReviewFallback}
+      />
 
       {/* Header & Bộ chọn buổi học */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">

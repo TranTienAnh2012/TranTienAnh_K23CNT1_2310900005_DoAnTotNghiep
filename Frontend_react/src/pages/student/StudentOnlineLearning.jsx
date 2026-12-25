@@ -20,6 +20,12 @@ import {
 import toast from '../../utils/notify';
 import { studentService } from '../../services/studentService';
 import ProctoredQuizRoom from '../../components/online/ProctoredQuizRoom';
+import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../utils/cameraHelper';
 
 function formatStudySec(sec = 0) {
   const s = Math.max(0, Number(sec) || 0);
@@ -70,9 +76,11 @@ function LessonStudyModal({ lesson, onClose, onUpdated }) {
   const streamRef = useRef(null);
   const minSeconds = Math.max(60, (lesson.thoi_luong_toi_thieu_phut || 10) * 60);
 
+  const isMountedRef = useRef(true);
+
   const stopCamera = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
     }
   }, []);
@@ -80,27 +88,38 @@ function LessonStudyModal({ lesson, onClose, onUpdated }) {
   const startCamera = useCallback(async () => {
     try {
       setVerifyError('');
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode: 'user',
+        isCancelled: () => !isMountedRef.current
       });
+      if (!stream) return;
+      if (!isMountedRef.current) {
+        stopMediaStream(stream);
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
+        await attachStreamToVideo(videoRef.current, stream);
       }
-    } catch {
-      setVerifyError('Không thể bật Camera. Vui lòng cấp quyền Camera để xác thực hiện diện Face AI.');
+    } catch (err) {
+      if (!isMountedRef.current) return;
+      setVerifyError(getCameraErrorMessage(err));
     }
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     if (!verifiedThisSession || needRecheck) {
       startCamera();
     } else {
       stopCamera();
     }
-    return () => stopCamera();
+    return () => {
+      isMountedRef.current = false;
+      stopCamera();
+    };
   }, [verifiedThisSession, needRecheck, startCamera, stopCamera]);
 
   const handleVerifyPresence = async () => {

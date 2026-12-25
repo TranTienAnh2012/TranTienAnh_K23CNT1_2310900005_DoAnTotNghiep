@@ -9,6 +9,12 @@ import {
   DEFAULT_ALLOWED_RADIUS
 } from '../../utils/gpsHelper';
 import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../utils/cameraHelper';
+import {
   Camera,
   ScanFace,
   CheckCircle2,
@@ -261,12 +267,9 @@ export default function ExamCheckin() {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
     }
     if (overlayCanvasRef.current) {
       const ctx = overlayCanvasRef.current.getContext('2d');
@@ -516,35 +519,29 @@ export default function ExamCheckin() {
     animationFrameRef.current = requestAnimationFrame(render);
   };
 
-  const fallbackClientDetection = (video) => {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const boxW = vw * 0.42;
-    const boxH = boxW * 1.25;
-    const boxX = (vw - boxW) / 2;
-    const boxY = (vh - boxH) / 2;
+  const FACE_AI_URL = (import.meta.env.VITE_FACE_AI_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
-    targetBoxRef.current = { x: boxX, y: boxY, w: boxW, h: boxH };
-    targetLandmarksRef.current = {
-      right_eye: { x: boxX + boxW * 0.32, y: boxY + boxH * 0.38 },
-      left_eye: { x: boxX + boxW * 0.68, y: boxY + boxH * 0.38 },
-      nose_tip: { x: boxX + boxW * 0.5, y: boxY + boxH * 0.55 },
-      mouth_right: { x: boxX + boxW * 0.36, y: boxY + boxH * 0.74 },
-      mouth_left: { x: boxX + boxW * 0.64, y: boxY + boxH * 0.74 }
-    };
-
-    const pose = { icon: '🎯', text: 'Nhìn thẳng (Chuẩn)' };
+  const handleFaceAiOffline = () => {
+    targetBoxRef.current = null;
+    currentBoxRef.current = null;
+    targetLandmarksRef.current = null;
+    currentLandmarksRef.current = null;
+    stableFaceCountRef.current = 0;
+    const pose = { icon: '⚠️', text: 'Mất kết nối Face AI (:8000)' };
     lastPoseInfoRef.current = pose;
     setCurrentPoseInfo(pose);
-    setFaceDetected(true);
+    setFaceDetected(false);
+    setAutoStatusText('Không kết nối được Face AI (:8000) — đang thử kết nối lại...');
   };
 
   const startDetectionLoop = () => {
     let isDetecting = false;
+    let offlineSkipUntil = 0;
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
 
     detectionIntervalRef.current = setInterval(async () => {
       if (!streamRef.current || !videoRef.current || isDetecting) return;
+      if (Date.now() < offlineSkipUntil) return;
       const video = videoRef.current;
       if (video.readyState < 2 || video.videoWidth === 0) return;
 
@@ -562,10 +559,10 @@ export default function ExamCheckin() {
         formData.append('file', blob, 'frame.jpg');
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 600);
+        const timeoutId = setTimeout(() => controller.abort(), 800);
 
         try {
-          const res = await fetch('http://localhost:8000/detect-pose', {
+          const res = await fetch(`${FACE_AI_URL}/detect-pose`, {
             method: 'POST',
             body: formData,
             signal: controller.signal
@@ -638,10 +635,13 @@ export default function ExamCheckin() {
               setCurrentPoseInfo({ icon: '👤', text: 'Chờ khuôn mặt...' });
             }
           } else {
-            fallbackClientDetection(video);
+            offlineSkipUntil = Date.now() + 2000;
+            handleFaceAiOffline();
           }
         } catch {
-          fallbackClientDetection(video);
+          clearTimeout(timeoutId);
+          offlineSkipUntil = Date.now() + 2000;
+          handleFaceAiOffline();
         }
       } catch (err) {
         console.warn('Detection error:', err);
@@ -665,34 +665,23 @@ export default function ExamCheckin() {
     setAutoStatusText('Đang khởi động camera xác minh danh tính thí sinh...');
 
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ truy cập Webcam');
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-        audio: false
+      const stream = await openCameraStream({
+        width: 1280,
+        height: 720,
+        facingMode: 'user'
       });
+      if (!stream) return;
 
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current
-            .play()
-            .then(() => {
-              setIsCameraActive(true);
-              setCameraLoading(false);
-              startDetectionLoop();
-              startHUDAnimation();
-            })
-            .catch(() => {
-              setCameraLoading(false);
-            });
-        };
+        await attachStreamToVideo(videoRef.current, stream);
+        setIsCameraActive(true);
+        setCameraLoading(false);
+        startDetectionLoop();
+        startHUDAnimation();
       }
     } catch (err) {
-      setErrorMsg('Không thể mở camera. Vui lòng cấp quyền truy cập camera trong trình duyệt.');
+      setErrorMsg(getCameraErrorMessage(err));
       setCameraLoading(false);
       setIsCameraActive(false);
     }
@@ -1281,7 +1270,7 @@ export default function ExamCheckin() {
                   />
                   <canvas
                     ref={overlayCanvasRef}
-                    className={`absolute inset-0 w-full h-full pointer-events-none z-10 ${isCameraActive ? 'block' : 'hidden'}`}
+                    className={`absolute inset-0 w-full h-full object-cover pointer-events-none z-10 ${isCameraActive ? 'block' : 'hidden'}`}
                   />
 
                   {!isCameraActive && !cameraLoading && (

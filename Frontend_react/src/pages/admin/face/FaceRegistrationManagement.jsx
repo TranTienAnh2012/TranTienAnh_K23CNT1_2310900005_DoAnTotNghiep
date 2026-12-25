@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Notification from '../../../components/common/Notification';
 import {
+  openCameraStream,
+  stopMediaStream,
+  attachStreamToVideo,
+  getCameraErrorMessage
+} from '../../../utils/cameraHelper';
+import {
   Camera,
   Target,
   ArrowLeft,
@@ -293,17 +299,15 @@ export default function FaceRegistrationManagement() {
     try {
       setCameraLoading(true);
       setNotice(null);
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Trình duyệt không hỗ trợ truy cập Camera.');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-        audio: false,
+      const stream = await openCameraStream({
+        width: 640,
+        height: 480,
+        facingMode: 'user'
       });
+      if (!stream) return;
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        await attachStreamToVideo(videoRef.current, stream);
         setIsCameraActive(true);
       }
       startProcessingLoop();
@@ -311,7 +315,7 @@ export default function FaceRegistrationManagement() {
       console.error('Camera startup error:', err);
       setNotice({
         type: 'error',
-        message: 'Không thể mở Camera: ' + err.message + '. Quản trị viên có thể dùng tab "Tải Ảnh Lên".',
+        message: getCameraErrorMessage(err) + ' (Hoặc dùng tab "Tải Ảnh Lên").',
       });
       setIsCameraActive(false);
     } finally {
@@ -320,12 +324,9 @@ export default function FaceRegistrationManagement() {
   };
 
   const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+    if (streamRef.current || videoRef.current) {
+      stopMediaStream(streamRef.current, videoRef.current);
       streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
     }
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
