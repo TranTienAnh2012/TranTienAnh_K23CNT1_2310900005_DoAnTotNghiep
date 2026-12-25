@@ -1,0 +1,362 @@
+[
+  {
+    "_id": {
+      "$oid": "6b1648cee59a3b2510c3f7a3"
+    },
+    "mysql_attempt_id": 1,
+    "mysql_assignment_id": 1,
+    "mysql_student_id": 2,
+    "event_type": "TAB_SWITCH",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Smoke tab 1",
+    "created_at": {
+      "$date": "2026-12-07T05:49:02.467Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b1648cee59a3b2510c3f7a4"
+    },
+    "mysql_attempt_id": 1,
+    "mysql_assignment_id": 1,
+    "mysql_student_id": 2,
+    "event_type": "MULTI_FACE",
+    "severity": "Critical",
+    "penalty": 18,
+    "similarity_score": null,
+    "face_count": 2,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Smoke multi face",
+    "created_at": {
+      "$date": "2026-12-07T05:49:02.473Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f20016fa2692a4454f1e"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "START_VERIFIED",
+    "severity": "Info",
+    "penalty": 0,
+    "similarity_score": 0.7906,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Xác thực Face AI đầu giờ thành công (độ khớp 79%)",
+    "created_at": {
+      "$date": "2026-12-07T17:50:56.657Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f21c16fa2692a4454f1f"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "MULTI_FACE",
+    "severity": "Critical",
+    "penalty": 18,
+    "similarity_score": null,
+    "face_count": 2,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_MULTI_FACE_1796665884741.jpg",
+    "description": "Phát hiện 2 khuôn mặt trong khung hình camera",
+    "created_at": {
+      "$date": "2026-12-07T17:51:24.745Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f23216fa2692a4454f20"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "IDENTITY_OK",
+    "severity": "Info",
+    "penalty": 0,
+    "similarity_score": 0.6932,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Kiểm tra định kỳ khớp chính chủ (69%)",
+    "created_at": {
+      "$date": "2026-12-07T17:51:46.729Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f24316fa2692a4454f21"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796665923238.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:52:03.239Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f24a16fa2692a4454f22"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796665930245.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:52:10.250Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f25f16fa2692a4454f23"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796665951263.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:52:31.264Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f26416fa2692a4454f24"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "IDENTITY_OK",
+    "severity": "Info",
+    "penalty": 0,
+    "similarity_score": 0.7387,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Kiểm tra định kỳ khớp chính chủ (74%)",
+    "created_at": {
+      "$date": "2026-12-07T17:52:36.728Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f27016fa2692a4454f25"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796665968751.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:52:48.753Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f27716fa2692a4454f26"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796665975729.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:52:55.730Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f29616fa2692a4454f27"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "FACE_MISMATCH",
+    "severity": "Critical",
+    "penalty": 25,
+    "similarity_score": 0,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_FACE_MISMATCH_1796666006735.jpg",
+    "description": "Cảnh báo: Khuôn mặt không khớp chủ tài khoản (độ khớp chỉ 0%)",
+    "created_at": {
+      "$date": "2026-12-07T17:53:26.737Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f29716fa2692a4454f28"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796666007248.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:53:27.249Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f29e16fa2692a4454f29"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796666014241.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:53:34.243Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f2a516fa2692a4454f2a"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796666021252.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:53:41.253Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f2ac16fa2692a4454f2b"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "NO_FACE",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": 0,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_NO_FACE_1796666028229.jpg",
+    "description": "Không thấy khuôn mặt thí sinh trước camera",
+    "created_at": {
+      "$date": "2026-12-07T17:53:48.232Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f2c016fa2692a4454f2c"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "TAB_SWITCH",
+    "severity": "Warning",
+    "penalty": 10,
+    "similarity_score": null,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": "/uploads/proctoring/proctor_a3_TAB_SWITCH_1796666048814.jpg",
+    "description": "Chuyển sang tab/cửa sổ khác khi đang làm bài",
+    "created_at": {
+      "$date": "2026-12-07T17:54:08.815Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b16f2c816fa2692a4454f2d"
+    },
+    "mysql_attempt_id": 3,
+    "mysql_assignment_id": 3,
+    "mysql_student_id": 1,
+    "event_type": "IDENTITY_OK",
+    "severity": "Info",
+    "penalty": 0,
+    "similarity_score": 0.6746,
+    "face_count": null,
+    "pose": null,
+    "evidence_url": null,
+    "description": "Kiểm tra định kỳ khớp chính chủ (67%)",
+    "created_at": {
+      "$date": "2026-12-07T17:54:17Z"
+    },
+    "__v": 0
+  }
+]

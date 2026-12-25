@@ -1,0 +1,359 @@
+[
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16676"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16675"
+    },
+    "doc_key": "seed_01_thong_tin_tuyen_sinh_ntu_2026",
+    "chunk_index": 0,
+    "section_heading": "Thông tin Tuyển sinh Đại học Nguyễn Trãi (NTU) năm 2026",
+    "content": "# Thông tin Tuyển sinh Đại học Nguyễn Trãi (NTU) năm 2026",
+    "char_count": 57,
+    "vector_id": "seed_01_thong_tin_tuyen_sinh_ntu_2026_chunk_0",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.054Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.250Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16677"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16675"
+    },
+    "doc_key": "seed_01_thong_tin_tuyen_sinh_ntu_2026",
+    "chunk_index": 1,
+    "section_heading": "1. Giới thiệu chung về Trường Đại học Nguyễn Trãi",
+    "content": "## 1. Giới thiệu chung về Trường Đại học Nguyễn Trãi\nTrường Đại học Nguyễn Trãi (NTU) định hướng mô hình **Đại học ứng dụng (70% thực hành — 30% lý thuyết)**, gắn kết chặt chẽ với hệ sinh thái doanh nghiệp công nghệ, tài chính, kiến trúc và truyền thông tại Hà Nội. Hệ thống quản lý đào tạo thông minh **SmartEdu** hỗ trợ sinh viên từ lúc nhập học, đăng ký tín chỉ, điểm danh Face AI + GPS đến theo dõi kết quả học tập và học phí trực tuyến.",
+    "char_count": 441,
+    "vector_id": "seed_01_thong_tin_tuyen_sinh_ntu_2026_chunk_1",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.054Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.261Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16678"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16675"
+    },
+    "doc_key": "seed_01_thong_tin_tuyen_sinh_ntu_2026",
+    "chunk_index": 2,
+    "section_heading": "2. Phương thức xét tuyển Đại học chính quy 2026",
+    "content": "## 2. Phương thức xét tuyển Đại học chính quy 2026\nThí sinh có thể đăng ký xét tuyển bằng một hoặc nhiều phương thức song song:\n- **Phương thức 1 (Xét học bạ THPT):** Xét tổng điểm trung bình 3 môn theo tổ hợp xét tuyển lớp 12 hoặc 3 học kỳ (HK1, HK2 lớp 11 và HK1 lớp 12) đạt từ **18.0 điểm** trở lên.\n- **Phương thức 2 (Xét điểm thi tốt nghiệp THPT 2026):** Xét theo ngưỡng đảm bảo chất lượng đầu vào của trường và tổ hợp môn phù hợp với từng ngành.\n- **Phương thức 3 (Xét điểm Đánh giá năng lực / Đánh giá tư duy):** Chấp nhận kết quả kỳ thi ĐGNL của ĐHQG Hà Nội, ĐHQG TP.HCM hoặc ĐGTD của ĐH Bách khoa Hà Nội.\n- **Phương thức 4 (Xét tuyển thẳng & Ưu tiên xét tuyển):** Theo quy định hiện hành của Bộ GD&ĐT và quy chế tuyển sinh của Trường Đại học Nguyễn Trãi.",
+    "char_count": 763,
+    "vector_id": "seed_01_thong_tin_tuyen_sinh_ntu_2026_chunk_2",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.054Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.263Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16679"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16675"
+    },
+    "doc_key": "seed_01_thong_tin_tuyen_sinh_ntu_2026",
+    "chunk_index": 3,
+    "section_heading": "3. Các nhóm ngành đào tạo trọng điểm",
+    "content": "## 3. Các nhóm ngành đào tạo trọng điểm\n- **Khoa Công nghệ Thông tin & Trí tuệ Nhân tạo:** Công nghệ Thông tin, Kỹ thuật Phần mềm, Trí tuệ Nhân tạo & Khoa học Dữ liệu (tổ hợp A00, A01, D01, C01).\n- **Khoa Kinh tế & Quản trị:** Quản trị Kinh doanh, Tài chính – Ngân hàng, Kế toán, Marketing Số & Thương mại Điện tử (tổ hợp A00, A01, D01, D07).\n- **Khoa Kiến trúc & Mỹ thuật Ứng dụng:** Kiến trúc, Thiết kế Đồ họa, Thiết kế Nội thất (có thể xét kèm môn Năng khiếu vẽ hoặc tổ hợp tiêu chuẩn).\n- **Khoa Ngoại ngữ & Truyền thông:** Ngôn ngữ Anh, Ngôn ngữ Nhật, Ngôn ngữ Hàn Quốc, Truyền thông Đa phương tiện.",
+    "char_count": 603,
+    "vector_id": "seed_01_thong_tin_tuyen_sinh_ntu_2026_chunk_3",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.054Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.264Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f1667a"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16675"
+    },
+    "doc_key": "seed_01_thong_tin_tuyen_sinh_ntu_2026",
+    "chunk_index": 4,
+    "section_heading": "4. Hồ sơ và Kênh đăng ký Tư vấn Tuyển sinh",
+    "content": "## 4. Hồ sơ và Kênh đăng ký Tư vấn Tuyển sinh\n- Thí sinh có thể điền trực tiếp biểu mẫu **Đăng ký Tư vấn Tuyển sinh** tại trang `/tuyensinh` hoặc `/tuyensinh/dang-ky` trên hệ thống SmartEdu.\n- Phòng Tuyển sinh sẽ liên hệ hỗ trợ tư vấn chọn ngành, hướng dẫn chuẩn bị học bạ THPT, CCCD và hồ sơ ưu tiên trong vòng 24 giờ làm việc.",
+    "char_count": 328,
+    "vector_id": "seed_01_thong_tin_tuyen_sinh_ntu_2026_chunk_4",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.054Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.265Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f1667c"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f1667b"
+    },
+    "doc_key": "seed_02_quy_che_dao_tao_tin_chi_va_diem",
+    "chunk_index": 0,
+    "section_heading": "Quy chế Đào tạo Tín chỉ, Chấm điểm & Cảnh báo Học vụ NTU",
+    "content": "# Quy chế Đào tạo Tín chỉ, Chấm điểm & Cảnh báo Học vụ NTU",
+    "char_count": 58,
+    "vector_id": "seed_02_quy_che_dao_tao_tin_chi_va_diem_chunk_0",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.062Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.266Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f1667d"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f1667b"
+    },
+    "doc_key": "seed_02_quy_che_dao_tao_tin_chi_va_diem",
+    "chunk_index": 1,
+    "section_heading": "Điều 1. Cấu trúc điểm học phần và thang điểm",
+    "content": "## Điều 1. Cấu trúc điểm học phần và thang điểm\nĐiểm tổng kết học phần (thang 10) được tính theo trọng số của từng môn học:\n- **Điểm chuyên cần (10%):** Đánh giá dựa trên tỷ lệ tham dự buổi học ghi nhận qua hệ thống điểm danh Face AI + GPS hoặc xác nhận của giảng viên.\n- **Điểm kiểm tra giữa kỳ / Bài tập lớn (30%):** Đánh giá tiến độ thực hành, bài kiểm tra định kỳ hoặc đồ án môn học.\n- **Điểm thi kết thúc học phần (60%):** Thi tập trung tại phòng thi có giám sát Check-in Face AI + GPS.\n\n### Quy đổi thang điểm 10 sang điểm chữ và thang điểm 4 (GPA)\n- Từ **8.5 – 10.0**: Điểm **A** (4.0) — Xuất sắc / Giỏi\n- Từ **7.8 – 8.4**: Điểm **B+** (3.5) — Khá giỏi\n- Từ **7.0 – 7.7**: Điểm **B** (3.0) — Khá\n- Từ **6.3 – 6.9**: Điểm **C+** (2.5) — Trung bình khá\n- Từ **5.5 – 6.2**: Điểm **C** (2.0) — Trung bình\n- Từ **4.8 – 5.4**: Điểm **D+** (1.5) — Trung bình yếu\n- Từ **4.0 – 4.7**: Điểm **D** (1.0) — Đạt tối thiểu\n- Dưới **4.0**: Điểm **F** (0.0) — Không đạt, sinh viên phải đăng ký học lại học phần.",
+    "char_count": 1002,
+    "vector_id": "seed_02_quy_che_dao_tao_tin_chi_va_diem_chunk_1",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.062Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.267Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f1667e"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f1667b"
+    },
+    "doc_key": "seed_02_quy_che_dao_tao_tin_chi_va_diem",
+    "chunk_index": 2,
+    "section_heading": "Điều 2. Điều kiện dự thi kết thúc học phần",
+    "content": "## Điều 2. Điều kiện dự thi kết thúc học phần\n- Sinh viên phải tham dự tối thiểu **80% số buổi học** (không vắng quá 20% tổng số buổi của lớp học phần).\n- Hoàn thành nghĩa vụ học phí đúng hạn theo thông báo của Phòng Tài chính – Kế toán.\n- Không vi phạm kỷ luật phòng thi hoặc bị đình chỉ học tập trong học kỳ.",
+    "char_count": 310,
+    "vector_id": "seed_02_quy_che_dao_tao_tin_chi_va_diem_chunk_2",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.062Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.267Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f1667f"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f1667b"
+    },
+    "doc_key": "seed_02_quy_che_dao_tao_tin_chi_va_diem",
+    "chunk_index": 3,
+    "section_heading": "Điều 3. Quy định về Cảnh báo Học vụ",
+    "content": "## Điều 3. Quy định về Cảnh báo Học vụ\nHệ thống SmartEdu và Ban Chủ nhiệm Khoa xét cảnh báo học vụ sau mỗi học kỳ chính nếu sinh viên rơi vào một trong các trường hợp:\n- **Cảnh báo mức 1:** Điểm trung bình học kỳ (GPA kỳ) dưới **0.80** (học kỳ đầu) hoặc dưới **1.00** (các học kỳ tiếp theo), hoặc tổng số tín chỉ không đạt trong học kỳ vượt quá 50% khối lượng đăng ký.\n- **Cảnh báo mức 2:** Bị cảnh báo học vụ 2 học kỳ liên tiếp hoặc điểm trung bình tích lũy (CPA) dưới **1.20** (năm 1), dưới **1.40** (năm 2), dưới **1.60** (năm 3).\n- Sinh viên nhận cảnh báo cần liên hệ cố vấn học tập / Quản lý Khoa để lập kế hoạch học cải thiện và đăng ký lại môn nợ.",
+    "char_count": 654,
+    "vector_id": "seed_02_quy_che_dao_tao_tin_chi_va_diem_chunk_3",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.062Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.268Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16681"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16680"
+    },
+    "doc_key": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi",
+    "chunk_index": 0,
+    "section_heading": "Hướng dẫn Điểm danh Face AI + GPS & Check-in Phòng thi SmartEdu",
+    "content": "# Hướng dẫn Điểm danh Face AI + GPS & Check-in Phòng thi SmartEdu",
+    "char_count": 65,
+    "vector_id": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi_chunk_0",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.067Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.269Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16682"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16680"
+    },
+    "doc_key": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi",
+    "chunk_index": 1,
+    "section_heading": "1. Quy trình Điểm danh Buổi học (Face AI Biometric Terminal)",
+    "content": "## 1. Quy trình Điểm danh Buổi học (Face AI Biometric Terminal)\nĐể đảm bảo tính minh bạch và chống điểm danh hộ, hệ thống SmartEdu áp dụng quy trình bảo mật 3 lớp:\n1. **Xác định đúng lớp và ca học hôm nay:** Sinh viên đăng nhập vào mục **Điểm danh FaceAI + GPS** (`/student/checkin`). Hệ thống chỉ hiển thị các buổi học đúng ngày hiện tại thuộc các lớp học phần sinh viên đã đăng ký. Lịch học cũ hoặc ca học chưa đến giờ sẽ tự động khóa.\n2. **Giảng viên mở ca bằng khuôn mặt:** Trước khi sinh viên điểm danh, Giảng viên phụ trách lớp học phần phải xác thực khuôn mặt Face AI để mở ca học (được phép mở sớm trước giờ học tối đa **30 phút**).\n3. **Sinh viên xác thực 2 lớp (GPS + Face AI):**\n   - **Lớp 1 — Định vị GPS giảng đường:** Vị trí thiết bị phải nằm trong bán kính cho phép xung quanh cơ sở trường (mặc định **<= 150 mét**).\n   - **Lớp 2 — Nhận diện khuôn mặt Face AI:** Đối soát khuôn mặt trực tiếp qua camera với vector sinh trắc học đã đăng ký.\n   - **Quy định tính Đúng giờ / Đi muộn:** Điểm danh trong **15 phút đầu** kể từ giờ bắt đầu ca học được tính **Đúng giờ (Present)**; sau 15 phút tính **Đi muộn (Late)**; khi hết giờ học hệ thống tự động đóng cổng (`DaDong`).",
+    "char_count": 1180,
+    "vector_id": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi_chunk_1",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.067Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.270Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16683"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16680"
+    },
+    "doc_key": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi",
+    "chunk_index": 2,
+    "section_heading": "2. Quy trình Check-in Phòng thi Học phần",
+    "content": "## 2. Quy trình Check-in Phòng thi Học phần\n- Sinh viên truy cập mục **Check-in phòng thi** (`/student/exam-checkin`) để xem đúng phòng thi, **Số báo danh (SBD)** và **Vị trí ngồi** của các ca thi trong ngày.\n- Thí sinh có mặt tại khu vực phòng thi trước giờ phát đề tối thiểu **15 phút**.\n- Khi Giám thị phòng thi bấm **Mở cổng phòng thi**, sinh viên nhấp chọn đúng phòng thi đang mở để kích hoạt Camera xác thực **Face AI + GPS**.\n- Ảnh chụp và độ tương đồng khuôn mặt được truyền trực tiếp về bảng **Giám sát phòng thi** của Giám thị. Trường hợp không khớp khuôn mặt, hệ thống đánh dấu nghi vấn để giám thị kiểm tra trực tiếp thẻ sinh viên/CCCD.",
+    "char_count": 648,
+    "vector_id": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi_chunk_2",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.067Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.271Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16684"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16680"
+    },
+    "doc_key": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi",
+    "chunk_index": 3,
+    "section_heading": "3. Xử lý sự cố khi không nhận diện được khuôn mặt",
+    "content": "## 3. Xử lý sự cố khi không nhận diện được khuôn mặt\n- Nếu tài khoản chưa đăng ký khuôn mặt, sinh viên liên hệ Quản trị viên (hoặc vào phân hệ Đăng ký khuôn mặt Face AI) để quét đủ 5 góc mặt chuẩn.\n- Giảng viên cần đăng ký khuôn mặt tại mục **Đăng ký khuôn mặt AI** (`/teacher/face-registration`) trước khi mở ca dạy.\n- Trường hợp thiết bị sinh viên bị hỏng camera trong giờ học, Giảng viên có thể hỗ trợ điểm danh trực tiếp cho sinh viên ngay trên màn hình **Duyệt điểm danh**.",
+    "char_count": 478,
+    "vector_id": "seed_03_huong_dan_diem_danh_face_ai_gps_va_phong_thi_chunk_3",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.067Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.272Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16686"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16685"
+    },
+    "doc_key": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv",
+    "chunk_index": 0,
+    "section_heading": "Chính sách Học phí, Học bổng Khuyến khích & Hỗ trợ Sinh viên NTU",
+    "content": "# Chính sách Học phí, Học bổng Khuyến khích & Hỗ trợ Sinh viên NTU",
+    "char_count": 66,
+    "vector_id": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv_chunk_0",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.071Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.273Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16687"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16685"
+    },
+    "doc_key": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv",
+    "chunk_index": 1,
+    "section_heading": "1. Cách tính học phí theo tín chỉ",
+    "content": "## 1. Cách tính học phí theo tín chỉ\nHọc phí mỗi học kỳ của sinh viên Trường Đại học Nguyễn Trãi được tính dựa trên **tổng số tín chỉ đăng ký** nhân với **đơn giá tín chỉ** của từng ngành đào tạo (cập nhật minh bạch trong mục **Xem học phí & công nợ** tại `/student/tuition`):\n- Khối ngành Kinh tế – Quản trị – Ngoại ngữ: đơn giá tham khảo khoảng **650.000 – 780.000 VNĐ / tín chỉ**.\n- Khối ngành Công nghệ Thông tin – Kỹ thuật Phần mềm – AI – Kiến trúc: đơn giá tham khảo khoảng **750.000 – 890.000 VNĐ / tín chỉ**.\n- Sinh viên có thể tra cứu chi tiết từng khoản thu, số tiền miễn giảm, số tiền đã nộp, số tiền còn nợ và **in hóa đơn điện tử** trực tiếp trên SmartEdu.",
+    "char_count": 669,
+    "vector_id": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv_chunk_1",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.071Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.273Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16688"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16685"
+    },
+    "doc_key": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv",
+    "chunk_index": 2,
+    "section_heading": "2. Chính sách Học bổng Khuyến khích Học tập",
+    "content": "## 2. Chính sách Học bổng Khuyến khích Học tập\nXét cấp theo từng học kỳ cho sinh viên hoàn thành tối thiểu 15 tín chỉ/kỳ, không có môn dưới điểm C và không vi phạm kỷ luật:\n- **Học bổng loại Xuất sắc:** GPA học kỳ đạt từ **3.60 trở lên** và điểm rèn luyện đạt từ **90 điểm trở lên** — mức thưởng hỗ trợ tương đương **100% học phí học kỳ** (hoặc định mức quỹ học bổng của từng năm học).\n- **Học bổng loại Giỏi:** GPA học kỳ đạt từ **3.20 đến 3.59** và điểm rèn luyện đạt từ **80 điểm trở lên** — mức hỗ trợ **50% – 70% học phí học kỳ**.\n- **Học bổng loại Khá:** GPA học kỳ đạt từ **2.80 đến 3.19** và điểm rèn luyện đạt từ **70 điểm trở lên** — mức hỗ trợ **30% học phí học kỳ**.\n- **Học bổng Tuyển sinh đầu vào 2026:** Dành cho tân sinh viên có điểm thi tốt nghiệp THPT cao, đạt giải học sinh giỏi cấp tỉnh/quốc gia hoặc có chứng chỉ IELTS từ 6.5 trở lên (giảm từ 25% đến 100% học phí năm nhất).",
+    "char_count": 895,
+    "vector_id": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv_chunk_2",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.071Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.274Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe0fd400575f135f16689"
+    },
+    "document_id": {
+      "$oid": "6b0fe0fd400575f135f16685"
+    },
+    "doc_key": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv",
+    "chunk_index": 3,
+    "section_heading": "3. Miễn giảm học phí & Hỗ trợ tài chính",
+    "content": "## 3. Miễn giảm học phí & Hỗ trợ tài chính\n- Sinh viên thuộc diện chính sách (con thương binh, hộ nghèo/cận nghèo, vùng đặc biệt khó khăn) nộp hồ sơ minh chứng tại Phòng Công tác Sinh viên để được áp dụng mức miễn giảm theo quy định Nhà nước.\n- Hỗ trợ xác nhận giấy vay vốn ngân hàng chính sách xã hội và cho phép gia hạn đóng học phí khi có đơn trình bày lý do chính đáng được Khoa và Phòng Tài chính phê duyệt.",
+    "char_count": 412,
+    "vector_id": "seed_04_chinh_sach_hoc_phi_hoc_bong_va_ho_tro_sv_chunk_3",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:12:29.071Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.275Z"
+    }
+  }
+]

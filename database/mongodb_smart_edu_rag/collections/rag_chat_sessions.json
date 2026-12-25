@@ -1,0 +1,240 @@
+[
+  {
+    "_id": {
+      "$oid": "6b0fe189fa6d39b79d0ec845"
+    },
+    "session_uuid": "f1c43897-a547-4b22-b408-c77d0f8942a4",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:14:49.279Z"
+    },
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.279Z"
+    },
+    "user_id": null,
+    "user_role": "guest",
+    "username": null
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe189fa6d39b79d0ec846"
+    },
+    "session_uuid": "34865981-efe3-4b97-b203-a2cb7fe8149d",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:14:49.281Z"
+    },
+    "title": "Trường có những Khoa và ngành đào tạo nào?",
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.281Z"
+    },
+    "user_id": null,
+    "user_role": "guest",
+    "username": null
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe189fa6d39b79d0ec847"
+    },
+    "session_uuid": "e05abeb9-08d3-43de-9fc2-091be861f483",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:14:49.282Z"
+    },
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.282Z"
+    },
+    "user_id": null,
+    "user_role": "guest",
+    "username": null
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe189fa6d39b79d0ec848"
+    },
+    "session_uuid": "631b8c40-68a8-4f3e-95a2-9c47147d1c62",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:14:49.283Z"
+    },
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.283Z"
+    },
+    "user_id": null,
+    "user_role": "guest",
+    "username": null
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe189fa6d39b79d0ec849"
+    },
+    "session_uuid": "642ea002-e92d-4a42-89f9-7d5e8616df60",
+    "__v": 0,
+    "created_at": {
+      "$date": "2026-12-02T09:14:49.285Z"
+    },
+    "title": "Học phí theo tín chỉ và điều kiện nhận học bổng Xuất sắc?",
+    "updated_at": {
+      "$date": "2026-12-02T09:14:49.285Z"
+    },
+    "user_id": null,
+    "user_role": "guest",
+    "username": null
+  },
+  {
+    "_id": {
+      "$oid": "6b0fe1f50754674a05819aa2"
+    },
+    "session_uuid": "cfd21ce6-ec28-40a1-b448-c0aaea95c4a5",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Quy định điểm danh Face AI + GPS đi muộn sau bao nhiêu phút?",
+    "created_at": {
+      "$date": "2026-12-02T09:16:37.783Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-02T09:16:39.418Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b13fb1d8a5e0410de5b6c40"
+    },
+    "session_uuid": "94612920-5bd6-4c35-ae0e-6a006cc00933",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Trường có những Khoa và ngành đào tạo nào?",
+    "created_at": {
+      "$date": "2026-12-05T11:53:01.365Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-05T13:36:38.189Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b1409fe07bf4f9c0b16cb61"
+    },
+    "session_uuid": "4dae08a8-2385-41f0-bf1d-ed31510a8f91",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "created_at": {
+      "$date": "2026-12-05T12:56:30.138Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-05T12:56:51.666Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b14cf69b61e9d40c5b097fe"
+    },
+    "session_uuid": "3932b84f-fbea-4f0b-a739-a8a0e01a6f86",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "điểm tốt nghiệp của tôi thấp quá có được sử dụng học bạ để xét tuyển không",
+    "created_at": {
+      "$date": "2026-12-06T02:58:49.826Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-06T08:53:57.319Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b14dac4a5d7e964cc789b92"
+    },
+    "session_uuid": "318a61dd-d34f-4183-b6db-227706e75e70",
+    "user_id": 3,
+    "username": "sv01",
+    "user_role": "student",
+    "title": "các điểm học tập mới cập nhất là các điểm của các môn nào",
+    "created_at": {
+      "$date": "2026-12-06T03:47:16.479Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-06T03:49:11.306Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b156b524b55ff7679806d47"
+    },
+    "session_uuid": "391fd0cd-4b98-4623-8fe3-c120166522f9",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Học phí theo tín chỉ và điều kiện nhận học bổng Xuất sắc?",
+    "created_at": {
+      "$date": "2026-12-06T14:04:02.608Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-06T14:04:09.516Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b2292f7ac9a86831b342fd9"
+    },
+    "session_uuid": "5a630024-f8e5-456f-8572-27262a5841d5",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "created_at": {
+      "$date": "2026-12-16T13:32:39.384Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-16T13:32:46.069Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b2603917b79e6d5afc8f1c5"
+    },
+    "session_uuid": "47b6c12a-d358-467f-84e0-c1d7444b6404",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Truong Dai hoc Nguyen Trai co nhung nganh dao tao nao?",
+    "created_at": {
+      "$date": "2026-12-19T04:09:53.510Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-19T04:10:06.081Z"
+    },
+    "__v": 0
+  },
+  {
+    "_id": {
+      "$oid": "6b2624371b4b75684a1d4215"
+    },
+    "session_uuid": "a16c5921-ac2a-4c9b-a922-a2a6a3090cd8",
+    "user_id": null,
+    "username": null,
+    "user_role": "guest",
+    "title": "Các phương thức xét tuyển Đại học Nguyễn Trãi 2026 gồm những gì?",
+    "created_at": {
+      "$date": "2026-12-19T06:29:11.632Z"
+    },
+    "updated_at": {
+      "$date": "2026-12-19T06:29:13.514Z"
+    },
+    "__v": 0
+  }
+]

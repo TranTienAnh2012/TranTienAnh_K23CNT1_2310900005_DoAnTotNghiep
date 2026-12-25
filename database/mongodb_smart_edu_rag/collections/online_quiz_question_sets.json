@@ -1,0 +1,1529 @@
+[
+  {
+    "_id": {
+      "$oid": "6b1648ce8724dcb009ea1fa7"
+    },
+    "mysql_assignment_id": 1,
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-07T05:49:02.431Z"
+    },
+    "questions": [
+      {
+        "question_id": "sq1",
+        "type": "SingleChoice",
+        "content": "2+2=?",
+        "options": [
+          {
+            "key": "A",
+            "text": "4"
+          },
+          {
+            "key": "B",
+            "text": "5"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 5,
+        "explanation": "",
+        "order": 1
+      },
+      {
+        "question_id": "sq2",
+        "type": "MultipleChoice",
+        "content": "Even?",
+        "options": [
+          {
+            "key": "A",
+            "text": "2"
+          },
+          {
+            "key": "B",
+            "text": "4"
+          },
+          {
+            "key": "C",
+            "text": "3"
+          }
+        ],
+        "correct_answers": [
+          "A",
+          "B"
+        ],
+        "points": 5,
+        "explanation": "",
+        "order": 2
+      }
+    ],
+    "updatedAt": {
+      "$date": "2026-12-07T05:49:02.431Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6b16f1a08724dcb009ea1fac"
+    },
+    "mysql_assignment_id": 3,
+    "__v": 0,
+    "createdAt": {
+      "$date": "2026-12-07T17:49:20.457Z"
+    },
+    "questions": [
+      {
+        "question_id": "fast_mxdkcec6_1",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #1] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 1
+      },
+      {
+        "question_id": "fast_mxdkcec6_2",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #2] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 2
+      },
+      {
+        "question_id": "fast_mxdkcec6_3",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #3] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 3
+      },
+      {
+        "question_id": "fast_mxdkcec6_4",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #4] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 4
+      },
+      {
+        "question_id": "fast_mxdkcec6_5",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #5] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 5
+      },
+      {
+        "question_id": "fast_mxdkcec6_6",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #6] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 6
+      },
+      {
+        "question_id": "fast_mxdkcec6_7",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #7] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 7
+      },
+      {
+        "question_id": "fast_mxdkcec6_8",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #8] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 8
+      },
+      {
+        "question_id": "fast_mxdkcec6_9",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #9] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 9
+      },
+      {
+        "question_id": "fast_mxdkcec6_10",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #10] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 10
+      },
+      {
+        "question_id": "fast_mxdkcec6_11",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #11] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 11
+      },
+      {
+        "question_id": "fast_mxdkcec6_12",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #12] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 12
+      },
+      {
+        "question_id": "fast_mxdkcec6_13",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #13] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 13
+      },
+      {
+        "question_id": "fast_mxdkcec6_14",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #14] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 14
+      },
+      {
+        "question_id": "fast_mxdkcec6_15",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #15] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 15
+      },
+      {
+        "question_id": "fast_mxdkcec6_16",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #16] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 16
+      },
+      {
+        "question_id": "fast_mxdkcec6_17",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #17] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 17
+      },
+      {
+        "question_id": "fast_mxdkcec6_18",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #18] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 18
+      },
+      {
+        "question_id": "fast_mxdkcec6_19",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #19] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 19
+      },
+      {
+        "question_id": "fast_mxdkcec6_20",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #20] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 20
+      },
+      {
+        "question_id": "fast_mxdkcec6_21",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #21] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 21
+      },
+      {
+        "question_id": "fast_mxdkcec6_22",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #22] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 22
+      },
+      {
+        "question_id": "fast_mxdkcec6_23",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #23] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 23
+      },
+      {
+        "question_id": "fast_mxdkcec6_24",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #24] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 24
+      },
+      {
+        "question_id": "fast_mxdkcec6_25",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #25] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 25
+      },
+      {
+        "question_id": "fast_mxdkcec6_26",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #26] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 26
+      },
+      {
+        "question_id": "fast_mxdkcec6_27",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #27] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 27
+      },
+      {
+        "question_id": "fast_mxdkcec6_28",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #28] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 28
+      },
+      {
+        "question_id": "fast_mxdkcec6_29",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #29] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 29
+      },
+      {
+        "question_id": "fast_mxdkcec6_30",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #30] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 30
+      },
+      {
+        "question_id": "fast_mxdkcec6_31",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #31] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 31
+      },
+      {
+        "question_id": "fast_mxdkcec6_32",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #32] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 32
+      },
+      {
+        "question_id": "fast_mxdkcec6_33",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #33] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 33
+      },
+      {
+        "question_id": "fast_mxdkcec6_34",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #34] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 34
+      },
+      {
+        "question_id": "fast_mxdkcec6_35",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #35] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 35
+      },
+      {
+        "question_id": "fast_mxdkcec6_36",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #36] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 36
+      },
+      {
+        "question_id": "fast_mxdkcec6_37",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #37] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 37
+      },
+      {
+        "question_id": "fast_mxdkcec6_38",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #38] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 38
+      },
+      {
+        "question_id": "fast_mxdkcec6_39",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #39] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 39
+      },
+      {
+        "question_id": "fast_mxdkcec6_40",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #40] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 40
+      },
+      {
+        "question_id": "fast_mxdkcec6_41",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #41] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 41
+      },
+      {
+        "question_id": "fast_mxdkcec6_42",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #42] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 42
+      },
+      {
+        "question_id": "fast_mxdkcec6_43",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #43] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 43
+      },
+      {
+        "question_id": "fast_mxdkcec6_44",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #44] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 44
+      },
+      {
+        "question_id": "fast_mxdkcec6_45",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #45] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 45
+      },
+      {
+        "question_id": "fast_mxdkcec6_46",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #46] Trong kiến trúc phân tầng SOLID, nguyên lý Single Responsibility Principle (SRP) yêu cầu mỗi module nên có:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Một lý do duy nhất để thay đổi"
+          },
+          {
+            "key": "B",
+            "text": "Nhiều cơ sở dữ liệu cùng lúc"
+          },
+          {
+            "key": "C",
+            "text": "Ít nhất 5 hàm xử lý chung"
+          },
+          {
+            "key": "D",
+            "text": "Không cần viết unit test"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 46
+      },
+      {
+        "question_id": "fast_mxdkcec6_47",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #47] Trong thiết kế hệ thống Polyglot Persistence, MongoDB thường được ưu tiên lưu loại dữ liệu nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Dữ liệu tài chính cần khóa giao dịch ACID chặt"
+          },
+          {
+            "key": "B",
+            "text": "Log thời gian thực, nháp bài làm và tài liệu JSON linh hoạt"
+          },
+          {
+            "key": "C",
+            "text": "Bảng lương nhân sự cố định"
+          },
+          {
+            "key": "D",
+            "text": "Số dư ngân hàng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 47
+      },
+      {
+        "question_id": "fast_mxdkcec6_48",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #48] Giao thức HTTP trả về mã trạng thái nào khi người dùng chưa đăng nhập hoặc token hết hạn?",
+        "options": [
+          {
+            "key": "A",
+            "text": "200 OK"
+          },
+          {
+            "key": "B",
+            "text": "201 Created"
+          },
+          {
+            "key": "C",
+            "text": "401 Unauthorized"
+          },
+          {
+            "key": "D",
+            "text": "404 Not Found"
+          }
+        ],
+        "correct_answers": [
+          "C"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 48
+      },
+      {
+        "question_id": "fast_mxdkcec6_49",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #49] Thuật toán Cosine Similarity trong nhận diện khuôn mặt Face AI dùng để đo:",
+        "options": [
+          {
+            "key": "A",
+            "text": "Độ phân giải màn hình"
+          },
+          {
+            "key": "B",
+            "text": "Góc tương đồng giữa 2 vector đặc trưng khuôn mặt"
+          },
+          {
+            "key": "C",
+            "text": "Dung lượng ổ cứng máy chủ"
+          },
+          {
+            "key": "D",
+            "text": "Tốc độ đường truyền mạng"
+          }
+        ],
+        "correct_answers": [
+          "B"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 49
+      },
+      {
+        "question_id": "fast_mxdkcec6_50",
+        "type": "SingleChoice",
+        "content": "[Kiến thức chuyên ngành #50] Chỉ mục (Index) trong MySQL và MongoDB giúp cải thiện chủ yếu thao tác nào?",
+        "options": [
+          {
+            "key": "A",
+            "text": "Tốc độ truy vấn tìm kiếm dữ liệu"
+          },
+          {
+            "key": "B",
+            "text": "Giảm dung lượng đĩa về 0"
+          },
+          {
+            "key": "C",
+            "text": "Mã hóa mật khẩu người dùng"
+          },
+          {
+            "key": "D",
+            "text": "Nén hình ảnh JPEG"
+          }
+        ],
+        "correct_answers": [
+          "A"
+        ],
+        "points": 1,
+        "explanation": "",
+        "order": 50
+      }
+    ],
+    "updatedAt": {
+      "$date": "2026-12-07T17:49:20.457Z"
+    }
+  }
+]
