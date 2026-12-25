@@ -99,8 +99,12 @@ router.patch('/courses/:courseId/students/:studentId/eligibility', courseControl
 
 // 10. Quản lý Ca thi & Thí sinh
 router.get('/exams', examController.getAllExams);
+router.get('/exams/subject-readiness', examController.getSubjectsReadiness);
 router.post('/exams', examController.createExam);
+router.post('/exams/bulk-reschedule', examController.bulkRescheduleExams);
 router.put('/exams/:id', examController.updateExam);
+router.post('/exams/:id/reschedule', examController.rescheduleExam);
+router.get('/exams/:id/reschedule-history', examController.getExamRescheduleHistory);
 router.delete('/exams/:id', examController.deleteExam);
 router.get('/exams/:examId/candidates', examController.getExamCandidates);
 router.post('/exams/:examId/candidates', examController.assignCandidate);

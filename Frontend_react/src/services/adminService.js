@@ -97,8 +97,12 @@ export const adminService = {
 
   // Exams
   getExams: () => api.get('/admin/exams'),
+  getExamSubjectReadiness: (params) => api.get('/admin/exams/subject-readiness', { params }),
   createExam: (data) => api.post('/admin/exams', data),
   updateExam: (id, data) => api.put(`/admin/exams/${id}`, data),
+  rescheduleExam: (id, data) => api.post(`/admin/exams/${id}/reschedule`, data),
+  bulkRescheduleExams: (data) => api.post('/admin/exams/bulk-reschedule', data),
+  getExamRescheduleHistory: (id) => api.get(`/admin/exams/${id}/reschedule-history`),
   deleteExam: (id) => api.delete(`/admin/exams/${id}`),
   getExamCandidates: (examId) => api.get(`/admin/exams/${examId}/candidates`),
   assignCandidate: (examId, data) => api.post(`/admin/exams/${examId}/candidates`, data),

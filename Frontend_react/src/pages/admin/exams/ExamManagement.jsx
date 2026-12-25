@@ -13,6 +13,7 @@ import Notification from '../../../components/common/Notification';
 import ExamDetailModal from './ExamDetailModal';
 import ExamEditModal from './ExamEditModal';
 import ExamDeleteModal from './ExamDeleteModal';
+import ExamRescheduleModal from './ExamRescheduleModal';
 import {
   Plus,
   Users,
@@ -21,6 +22,7 @@ import {
   Eye,
   Calendar,
   CalendarDays,
+  CalendarClock,
   Clock,
   MapPin,
   CalendarCheck,
@@ -28,6 +30,8 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Search,
   UserCheck,
   AlertTriangle,
@@ -39,7 +43,9 @@ import {
   X,
   ArrowRight,
   ShieldCheck,
-  Building2
+  Building2,
+  GraduationCap,
+  BookOpenCheck
 } from 'lucide-react';
 
 // 5 khung ca thi chuẩn dùng chung cho Lưới lịch tuần & Form tạo nhanh
@@ -101,7 +107,7 @@ const parseLocalYmdToDate = (ymd) => {
 
 const getMondayYmd = (ymd) => {
   const d = parseLocalYmdToDate(ymd);
-  const day = d.getDay(); // 0=Sun, 1=Mon
+  const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return toLocalYmd(d);
@@ -140,6 +146,18 @@ export default function ExamManagement() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
 
+  // Subject exam-readiness tracking (Theo dõi tiến độ môn học gần xong mới được tạo lịch thi)
+  const [readinessList, setReadinessList] = useState([]);
+  const [readinessSummary, setReadinessSummary] = useState({
+    min_required_pct: 75,
+    eligible_count: 0,
+    in_progress_count: 0,
+    not_started_count: 0
+  });
+  const [modalReadinessList, setModalReadinessList] = useState([]);
+  const [readinessPanelOpen, setReadinessPanelOpen] = useState(true);
+  const [readinessTab, setReadinessTab] = useState('eligible'); // 'eligible' | 'in_progress' | 'opened'
+
   // View & Filter controls
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
   const [selectedSemesterId, setSelectedSemesterId] = useState('all');
@@ -159,6 +177,13 @@ export default function ExamManagement() {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [createContextSlot, setCreateContextSlot] = useState(null);
   const [submittingExam, setSubmittingExam] = useState(false);
+
+  // Reschedule modal state
+  const [rescheduleState, setRescheduleState] = useState({
+    isOpen: false,
+    mode: 'single',
+    exam: null
+  });
 
   // Search filters inside modals
   const [subjectSearch, setSubjectSearch] = useState('');
@@ -192,6 +217,34 @@ export default function ExamManagement() {
 
   const initializedSemRef = useRef(false);
 
+  const loadReadiness = async (semId) => {
+    try {
+      const params = semId && semId !== 'all' ? { hoc_ky_id: semId } : {};
+      const res = await adminService.getExamSubjectReadiness(params);
+      if (res?.success) {
+        setReadinessList(res.data || []);
+        if (res.summary) setReadinessSummary(res.summary);
+      }
+    } catch (err) {
+      console.warn('Không tải được tiến độ môn học:', err.message);
+    }
+  };
+
+  const loadModalReadiness = async (semId) => {
+    try {
+      const params = semId && semId !== 'all' ? { hoc_ky_id: semId } : {};
+      const res = await adminService.getExamSubjectReadiness(params);
+      if (res?.success) {
+        const list = res.data || [];
+        setModalReadinessList(list);
+        return list;
+      }
+    } catch (err) {
+      console.warn('Không tải được tiến độ môn học trong modal:', err.message);
+    }
+    return [];
+  };
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -207,13 +260,10 @@ export default function ExamManagement() {
       if (eRes.success) setExams(loadedExams);
 
       if (sRes.success) {
-        const subList = sRes.data || [];
-        setSubjects(subList);
-        if (subList.length > 0) {
-          setExamForm((p) => (p.mon_hoc_id ? p : { ...p, mon_hoc_id: subList[0].id }));
-        }
+        setSubjects(sRes.data || []);
       }
 
+      let activeSemId = selectedSemesterId;
       if (semRes.success) {
         const semList = semRes.data || [];
         setSemesters(semList);
@@ -221,7 +271,8 @@ export default function ExamManagement() {
           initializedSemRef.current = true;
           const activeSem = findActiveSemester(semList) || semList[0];
           if (activeSem) {
-            setSelectedSemesterId(String(activeSem.id));
+            activeSemId = String(activeSem.id);
+            setSelectedSemesterId(activeSemId);
             setExamForm((p) => ({ ...p, hoc_ky_id: p.hoc_ky_id || activeSem.id }));
           }
         }
@@ -236,6 +287,8 @@ export default function ExamManagement() {
           setAssignForm((p) => (p.sinh_vien_id ? p : { ...p, sinh_vien_id: stList[0].id }));
         }
       }
+
+      await loadReadiness(activeSemId);
     } catch (err) {
       setNotice({ type: 'error', message: err.message || 'Không thể tải dữ liệu ca thi.' });
     } finally {
@@ -246,6 +299,28 @@ export default function ExamManagement() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Re-fetch subject readiness when semester filter changes
+  useEffect(() => {
+    if (initializedSemRef.current) {
+      loadReadiness(selectedSemesterId);
+    }
+  }, [selectedSemesterId]);
+
+  // Re-fetch modal readiness when modal semester changes
+  useEffect(() => {
+    if (!isExamModalOpen || !examForm.hoc_ky_id) return;
+    loadModalReadiness(examForm.hoc_ky_id).then((list) => {
+      setExamForm((prev) => {
+        const stillEligible = list.some(
+          (item) => String(item.mon_hoc_id) === String(prev.mon_hoc_id) && item.is_eligible
+        );
+        if (stillEligible) return prev;
+        const firstEligible = list.find((item) => item.is_eligible);
+        return { ...prev, mon_hoc_id: firstEligible ? firstEligible.mon_hoc_id : '' };
+      });
+    });
+  }, [isExamModalOpen, examForm.hoc_ky_id]);
 
   const getExamStatus = (exam) => {
     if (exam.is_expired || exam.lifecycle_status === 'ENDED') {
@@ -332,7 +407,7 @@ export default function ExamManagement() {
     });
   }, [exams, selectedSemesterId, statusFilter, searchQuery]);
 
-  // KPI metrics (based on semester-filtered exams so numbers stay meaningful)
+  // KPI metrics
   const kpiStats = useMemo(() => {
     const base =
       selectedSemesterId === 'all'
@@ -362,6 +437,35 @@ export default function ExamManagement() {
     };
   }, [exams, selectedSemesterId]);
 
+  // Filtered readiness cards for the Readiness Tracker panel
+  const visibleReadinessCards = useMemo(() => {
+    const opened = readinessList.filter((r) => r.class_count > 0);
+    if (readinessTab === 'eligible') return opened.filter((r) => r.is_eligible);
+    if (readinessTab === 'in_progress') return opened.filter((r) => !r.is_eligible);
+    return opened;
+  }, [readinessList, readinessTab]);
+
+  // Modal eligible vs locked subjects
+  const modalSubjectGroups = useMemo(() => {
+    const q = subjectSearch.trim().toLowerCase();
+    const list = modalReadinessList.filter((item) => {
+      if (!q) return true;
+      return `${item.ma_mon || ''} ${item.ten_mon || ''} ${item.ten_khoa || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+    return {
+      eligible: list.filter((i) => i.is_eligible),
+      inProgress: list.filter((i) => !i.is_eligible && i.class_count > 0),
+      notOpened: list.filter((i) => i.class_count === 0)
+    };
+  }, [modalReadinessList, subjectSearch]);
+
+  const selectedSubjectReadiness = useMemo(() => {
+    if (!examForm.mon_hoc_id) return null;
+    return modalReadinessList.find((r) => String(r.mon_hoc_id) === String(examForm.mon_hoc_id)) || null;
+  }, [modalReadinessList, examForm.mon_hoc_id]);
+
   // Current 7 days of the selected week
   const weekDays = useMemo(() => {
     return WEEK_DAYS.map((d) => {
@@ -375,7 +479,7 @@ export default function ExamManagement() {
     });
   }, [weekAnchorYmd, todayYmd]);
 
-  // Group filtered exams into week grid map: `${ymd}__${shiftId}` -> exam[]
+  // Group filtered exams into week grid map
   const weekExamMap = useMemo(() => {
     const daySet = new Set(weekDays.map((d) => d.ymd));
     const map = {};
@@ -398,7 +502,6 @@ export default function ExamManagement() {
     return { map, countInWeek };
   }, [filteredExams, weekDays]);
 
-  // Nearest exam date to jump to if current week is empty
   const nearestExamYmd = useMemo(() => {
     if (filteredExams.length === 0) return null;
     const sortedAsc = [...filteredExams]
@@ -410,7 +513,6 @@ export default function ExamManagement() {
     return latest ? toLocalYmd(latest.ngay_thi) : null;
   }, [filteredExams, todayYmd]);
 
-  // Existing + standard rooms for datalist
   const roomSuggestions = useMemo(() => {
     const set = new Set(DEFAULT_ROOM_SUGGESTIONS);
     exams.forEach((e) => {
@@ -454,15 +556,6 @@ export default function ExamManagement() {
 
     return conflicts;
   }, [exams, examForm.ngay_thi, examForm.gio_bat_dau, examForm.gio_ket_thuc, examForm.phong_thi, examForm.giang_vien_id]);
-
-  // Filtered options inside Create & Assign modals
-  const filteredSubjectsForForm = useMemo(() => {
-    const q = subjectSearch.trim().toLowerCase();
-    if (!q) return subjects;
-    return subjects.filter((s) =>
-      `${s.ma_mon || ''} ${s.ten_mon || ''}`.toLowerCase().includes(q)
-    );
-  }, [subjects, subjectSearch]);
 
   const filteredTeachersForForm = useMemo(() => {
     const q = teacherSearch.trim().toLowerCase();
@@ -512,25 +605,26 @@ export default function ExamManagement() {
 
   const openCreateExamModal = (prefill = null) => {
     const defaultSemId =
-      selectedSemesterId !== 'all'
+      prefill?.hoc_ky_id ||
+      (selectedSemesterId !== 'all'
         ? selectedSemesterId
-        : findActiveSemester(semesters)?.id || semesters[0]?.id || '';
+        : findActiveSemester(semesters)?.id || semesters[0]?.id || '');
 
     const chosenSem = semesters.find((s) => String(s.id) === String(defaultSemId));
     let targetDate = prefill?.ngay_thi || todayYmd;
-    if (!prefill?.ngay_thi && chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc) {
+    if (chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc) {
       const sStart = toLocalYmd(chosenSem.ngay_bat_dau);
       const sEnd = toLocalYmd(chosenSem.ngay_ket_thuc);
-      if (targetDate < sStart || targetDate > sEnd) {
-        targetDate = sStart;
-      }
+      if (targetDate < sStart) targetDate = sStart;
+      if (targetDate > sEnd) targetDate = sEnd;
     }
 
-    setCreateContextSlot(prefill || null);
+    const firstEligible = readinessList.find((r) => r.is_eligible);
+    setCreateContextSlot(prefill?.fromCalendar ? prefill : null);
     setSubjectSearch('');
     setTeacherSearch('');
     setExamForm({
-      mon_hoc_id: examForm.mon_hoc_id || subjects[0]?.id || '',
+      mon_hoc_id: prefill?.mon_hoc_id || firstEligible?.mon_hoc_id || '',
       hoc_ky_id: defaultSemId,
       giang_vien_id: '',
       ngay_thi: targetDate,
@@ -539,6 +633,14 @@ export default function ExamManagement() {
       phong_thi: ''
     });
     setIsExamModalOpen(true);
+  };
+
+  const openSingleReschedule = (exam) => {
+    setRescheduleState({ isOpen: true, mode: 'single', exam });
+  };
+
+  const openBulkReschedule = () => {
+    setRescheduleState({ isOpen: true, mode: 'bulk', exam: null });
   };
 
   const openAssignModal = () => {
@@ -575,7 +677,14 @@ export default function ExamManagement() {
   const handleCreateExam = async (e) => {
     e.preventDefault();
     if (!examForm.mon_hoc_id || !examForm.hoc_ky_id || !examForm.ngay_thi || !examForm.phong_thi.trim()) {
-      setNotice({ type: 'error', message: 'Vui lòng điền đầy đủ môn thi, học kỳ, ngày thi và phòng thi.' });
+      setNotice({ type: 'error', message: 'Vui lòng điền đầy đủ môn thi đủ điều kiện, học kỳ, ngày thi và phòng thi.' });
+      return;
+    }
+    if (selectedSubjectReadiness && !selectedSubjectReadiness.is_eligible) {
+      setNotice({
+        type: 'error',
+        message: `Môn "${selectedSubjectReadiness.ten_mon}" mới đạt ${selectedSubjectReadiness.completion_pct}%, chưa đủ ${readinessSummary.min_required_pct}% để tạo lịch thi.`
+      });
       return;
     }
     if (timeToMinutes(examForm.gio_ket_thuc) <= timeToMinutes(examForm.gio_bat_dau)) {
@@ -636,8 +745,12 @@ export default function ExamManagement() {
   };
 
   const durationMinutes = Math.max(0, timeToMinutes(examForm.gio_ket_thuc) - timeToMinutes(examForm.gio_bat_dau));
+  const examEarlierThanLastSession =
+    selectedSubjectReadiness?.last_session_date &&
+    examForm.ngay_thi &&
+    examForm.ngay_thi < selectedSubjectReadiness.last_session_date;
 
-  // DataView columns (Tailwind-styled)
+  // DataView columns
   const columns = [
     {
       header: 'ID',
@@ -652,9 +765,19 @@ export default function ExamManagement() {
       render: (row) => (
         <div>
           <div className="font-bold text-slate-900 text-sm">{row.ten_mon}</div>
-          {row.ma_mon && (
-            <span className="text-[11px] font-mono font-semibold text-slate-500">{row.ma_mon}</span>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+            {row.ma_mon && (
+              <span className="text-[11px] font-mono font-semibold text-slate-500">{row.ma_mon}</span>
+            )}
+            {Number(row.reschedule_count || 0) > 0 && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold"
+                title={row.last_reschedule_reason ? `Đã dời từ ${formatYmdVi(row.last_old_date)}: ${row.last_reschedule_reason}` : 'Ca thi đã được dời lịch'}
+              >
+                <CalendarClock size={10} /> Đã dời ({row.reschedule_count})
+              </span>
+            )}
+          </div>
         </div>
       )
     },
@@ -769,25 +892,32 @@ export default function ExamManagement() {
             </button>
             <button
               type="button"
+              onClick={() => openSingleReschedule(row)}
+              className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+              title="Dời ngày / lịch thi và gửi thông báo"
+            >
+              <CalendarClock size={13} /> Dời lịch
+            </button>
+            <button
+              type="button"
               disabled={st.isExpired}
               onClick={() => !st.isExpired && handleToggleExamActive(row.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+              className={`px-2 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
                 st.isExpired
                   ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                   : row.is_active
                     ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer'
                     : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer'
               }`}
-              title={st.isExpired ? 'Đã hết giờ thi' : row.is_active ? 'Khóa cổng check-in' : 'Mở cổng check-in'}
+              title={st.isExpired ? 'Đã hết giờ thi (dùng Dời lịch để đổi sang ngày mới)' : row.is_active ? 'Khóa cổng check-in' : 'Mở cổng check-in'}
             >
               {row.is_active && !st.isExpired ? <Lock size={13} /> : <Unlock size={13} />}
-              {st.isExpired ? 'Hết giờ' : row.is_active ? 'Khóa' : 'Mở'}
             </button>
             <button
               type="button"
               onClick={() => setDetailExam(row)}
               className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
-              title="Xem chi tiết"
+              title="Xem chi tiết & Lịch sử dời lịch"
             >
               <Eye size={14} />
             </button>
@@ -830,13 +960,9 @@ export default function ExamManagement() {
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
                 {st.label}
               </span>
-              {!st.isExpired && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                    row.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {row.is_active ? 'Cổng mở' : 'Cổng khóa'}
+              {Number(row.reschedule_count || 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  <CalendarClock size={11} /> Đã dời ({row.reschedule_count})
                 </span>
               )}
             </div>
@@ -866,6 +992,13 @@ export default function ExamManagement() {
             className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Users size={14} /> Thí sinh
+          </button>
+          <button
+            type="button"
+            onClick={() => openSingleReschedule(row)}
+            className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <CalendarClock size={14} /> Dời lịch
           </button>
           <button
             type="button"
@@ -921,9 +1054,16 @@ export default function ExamManagement() {
       >
         <div>
           <div className="flex items-start justify-between gap-2 mb-3">
-            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-              {row.ma_mon || `#${row.id}`}
-            </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                {row.ma_mon || `#${row.id}`}
+              </span>
+              {Number(row.reschedule_count || 0) > 0 && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                  <CalendarClock size={10} /> Đã dời
+                </span>
+              )}
+            </div>
             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
               {st.label}
             </span>
@@ -972,18 +1112,10 @@ export default function ExamManagement() {
             </button>
             <button
               type="button"
-              disabled={st.isExpired}
-              onClick={() => !st.isExpired && handleToggleExamActive(row.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
-                st.isExpired
-                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                  : row.is_active
-                    ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer'
-                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer'
-              }`}
+              onClick={() => openSingleReschedule(row)}
+              className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
-              {row.is_active && !st.isExpired ? <Lock size={13} /> : <Unlock size={13} />}
-              {st.isExpired ? 'Hết giờ' : row.is_active ? 'Khóa' : 'Mở'}
+              <CalendarClock size={13} /> Dời lịch
             </button>
           </div>
           <div className="flex items-center gap-1">
@@ -1030,7 +1162,7 @@ export default function ExamManagement() {
         />
       )}
 
-      {/* Header + View Switcher + Primary CTA */}
+      {/* Header + View Switcher + Primary CTAs */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-[#1B4498] text-white flex items-center justify-center shadow-sm shadow-[#1B4498]/25 shrink-0">
@@ -1041,7 +1173,7 @@ export default function ExamManagement() {
               Quản lý Lịch thi & Ca thi
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Xếp lịch thi trực quan theo tuần, cảnh báo trùng phòng & giám thị, điều phối cổng điểm danh Face AI
+              Theo dõi tiến độ môn học (≥ {readinessSummary.min_required_pct}% mới tạo lịch thi), xếp lịch tuần và dời ngày/lịch thi linh hoạt
             </p>
           </div>
         </div>
@@ -1077,6 +1209,15 @@ export default function ExamManagement() {
 
           <button
             type="button"
+            onClick={openBulkReschedule}
+            className="inline-flex items-center gap-2 py-2.5 px-3.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer"
+          >
+            <CalendarClock size={16} />
+            <span>Dời lịch hàng loạt</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => openCreateExamModal(null)}
             className="inline-flex items-center gap-2 py-2.5 px-4 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer"
           >
@@ -1090,10 +1231,28 @@ export default function ExamManagement() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
           <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Môn sẵn sàng thi</p>
+            <p className="text-2xl font-black text-[#1B4498] mt-1">
+              {readinessSummary.eligible_count}
+              <span className="text-sm font-semibold text-slate-400">
+                /{readinessSummary.eligible_count + readinessSummary.in_progress_count}
+              </span>
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Đạt ≥ {readinessSummary.min_required_pct}% tiến độ buổi học
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-100 flex items-center justify-center shrink-0">
+            <BookOpenCheck size={20} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
+          <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tổng số ca thi</p>
             <p className="text-2xl font-black text-slate-900 mt-1">{kpiStats.total}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {selectedSemesterId === 'all' ? 'Toàn bộ học kỳ' : 'Trong học kỳ đang chọn'}
+              {kpiStats.upcomingOrLive} ca sắp & đang diễn ra
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
@@ -1114,17 +1273,6 @@ export default function ExamManagement() {
 
         <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1B4498]">Sắp / Đang thi</p>
-            <p className="text-2xl font-black text-[#1B4498] mt-1">{kpiStats.upcomingOrLive}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Ca thi còn hiệu lực</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-100 flex items-center justify-center shrink-0">
-            <Clock size={20} />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
-          <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Check-in Thí sinh</p>
             <p className="text-2xl font-black text-slate-900 mt-1">
               {kpiStats.checkedInTotal}
@@ -1138,6 +1286,202 @@ export default function ExamManagement() {
             <ShieldCheck size={20} />
           </div>
         </div>
+      </div>
+
+      {/* SUBJECT READINESS TRACKER PANEL (Theo dõi tiến độ môn học gần xong mới cho tạo lịch thi) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setReadinessPanelOpen((p) => !p)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') setReadinessPanelOpen((p) => !p);
+          }}
+          className="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 cursor-pointer select-none"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-200/80 flex items-center justify-center shrink-0">
+              <GraduationCap size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  Theo dõi tiến độ Môn học sẵn sàng xếp lịch thi
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {readinessSummary.eligible_count} đủ điều kiện (≥ {readinessSummary.min_required_pct}%)
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  {readinessSummary.in_progress_count} đang học (chưa đủ)
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Quy chế đào tạo: Chỉ môn học đã hoàn thành từ {readinessSummary.min_required_pct}% tiến độ buổi học trở lên (học gần xong) mới được phép tạo lịch thi.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">
+              {readinessPanelOpen ? 'Thu gọn' : 'Mở rộng'}
+            </span>
+            {readinessPanelOpen ? <ChevronUp size={17} className="text-slate-500" /> : <ChevronDown size={17} className="text-slate-500" />}
+          </div>
+        </div>
+
+        {readinessPanelOpen && (
+          <div className="p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[
+                  { id: 'eligible', label: `Sẵn sàng xếp lịch thi (${readinessSummary.eligible_count})` },
+                  { id: 'in_progress', label: `Đang học — Chưa đủ (${readinessSummary.in_progress_count})` },
+                  { id: 'opened', label: `Tất cả môn đang mở lớp (${readinessSummary.eligible_count + readinessSummary.in_progress_count})` }
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setReadinessTab(t.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                      readinessTab === t.id
+                        ? 'bg-[#1B4498] text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {visibleReadinessCards.length === 0 ? (
+              <div className="py-6 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+                {readinessTab === 'eligible'
+                  ? `Hiện chưa có môn học nào trong học kỳ đạt ngưỡng ≥ ${readinessSummary.min_required_pct}% tiến độ buổi học.`
+                  : 'Không có môn học nào trong nhóm này.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                {visibleReadinessCards.map((item) => {
+                  const isCompleted = item.readiness_status === 'COMPLETED';
+                  const isEligible = item.is_eligible;
+                  return (
+                    <div
+                      key={item.mon_hoc_id}
+                      className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-all ${
+                        isEligible
+                          ? 'bg-white border-blue-200/80 hover:border-[#1B4498] shadow-sm'
+                          : 'bg-slate-50/70 border-slate-200/80'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            {item.ma_mon}
+                          </span>
+                          {isCompleted ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 size={10} /> Hoàn thành
+                            </span>
+                          ) : isEligible ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200">
+                              Gần xong • Sẵn sàng
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              <Lock size={10} /> Chưa đủ {item.min_required_pct}%
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                            {item.ten_mon}
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+                            <span>{item.class_count} lớp HP</span>
+                            <span>•</span>
+                            <span>{item.enrolled_students} SV</span>
+                            {item.existing_exam_count > 0 && (
+                              <>
+                                <span>•</span>
+                                <span className="font-semibold text-emerald-700">
+                                  Đã xếp {item.existing_exam_count} ca
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
+                            <span className="text-slate-600">
+                              Tiến độ: {item.total_completed_sessions}/{item.total_target_sessions} buổi
+                            </span>
+                            <span
+                              className={`font-bold ${
+                                isCompleted
+                                  ? 'text-emerald-700'
+                                  : isEligible
+                                    ? 'text-[#1B4498]'
+                                    : 'text-amber-700'
+                              }`}
+                            >
+                              {item.completion_pct}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                isCompleted
+                                  ? 'bg-emerald-500'
+                                  : isEligible
+                                    ? 'bg-[#1B4498]'
+                                    : 'bg-amber-400'
+                              }`}
+                              style={{ width: `${item.completion_pct}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                            <span>
+                              {item.last_session_date
+                                ? `Buổi cuối: ${formatYmdVi(item.last_session_date)}`
+                                : 'Chưa có ngày học'}
+                            </span>
+                            {item.remaining_sessions > 0 && (
+                              <span>Còn {item.remaining_sessions} buổi</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {isEligible ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCreateExamModal({
+                              mon_hoc_id: item.mon_hoc_id,
+                              hoc_ky_id: selectedSemesterId !== 'all' ? selectedSemesterId : item.classes[0]?.hoc_ky_id,
+                              ngay_thi: item.suggested_exam_date
+                            })
+                          }
+                          className="w-full py-2 px-3 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Plus size={14} /> Tạo lịch thi môn này
+                        </button>
+                      ) : (
+                        <div className="w-full py-1.5 px-2.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-500 text-center flex items-center justify-center gap-1">
+                          <Lock size={11} /> Cần hoàn thành thêm để mở tạo lịch
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Unified Smart Filter Toolbar */}
@@ -1286,7 +1630,7 @@ export default function ExamManagement() {
               )}
 
               <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                Bấm vào ô trống trên lịch để xếp ca thi nhanh
+                Bấm ô trống để xếp lịch • Bấm biểu tượng đồng hồ trên thẻ để dời lịch
               </span>
             </div>
           </div>
@@ -1389,7 +1733,7 @@ export default function ExamManagement() {
                                   >
                                     {/* Card Top: Code + Gate Status */}
                                     <div className="flex items-center justify-between gap-1 mb-1">
-                                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 truncate max-w-[78px]">
+                                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 truncate max-w-[74px]">
                                         {ex.ma_mon || `#${ex.id}`}
                                       </span>
                                       {st.isExpired ? (
@@ -1407,6 +1751,15 @@ export default function ExamManagement() {
                                         </span>
                                       )}
                                     </div>
+
+                                    {Number(ex.reschedule_count || 0) > 0 && (
+                                      <div
+                                        className="mb-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9.5px] font-bold"
+                                        title={ex.last_reschedule_reason ? `Đã dời từ ${formatYmdVi(ex.last_old_date)}: ${ex.last_reschedule_reason}` : 'Ca thi đã dời lịch'}
+                                      >
+                                        <CalendarClock size={9.5} /> Đã dời lịch ({ex.reschedule_count})
+                                      </div>
+                                    )}
 
                                     {/* Subject Name */}
                                     <button
@@ -1466,7 +1819,16 @@ export default function ExamManagement() {
                                         className="flex-1 py-1 px-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                                         title="Quản lý & Xếp thí sinh"
                                       >
-                                        <Users size={11} /> Thí sinh
+                                        <Users size={11} /> SV
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => openSingleReschedule(ex)}
+                                        className="p-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 cursor-pointer transition-colors"
+                                        title="Dời ngày / lịch thi"
+                                      >
+                                        <CalendarClock size={12} />
                                       </button>
 
                                       {!st.isExpired && (
@@ -1510,6 +1872,7 @@ export default function ExamManagement() {
                                 type="button"
                                 onClick={() =>
                                   openCreateExamModal({
+                                    fromCalendar: true,
                                     ngay_thi: day.ymd,
                                     gio_bat_dau: shift.start,
                                     gio_ket_thuc: shift.end,
@@ -1716,7 +2079,7 @@ export default function ExamManagement() {
         </div>
       )}
 
-      {/* Modal Tạo Ca Thi Mới (Nâng cấp chuyên nghiệp) */}
+      {/* Modal Tạo Ca Thi Mới (Chỉ cho chọn môn đã học gần xong >= 75%) */}
       <Modal
         isOpen={isExamModalOpen}
         onClose={() => setIsExamModalOpen(false)}
@@ -1747,42 +2110,8 @@ export default function ExamManagement() {
             </div>
           )}
 
-          {/* Subject (with quick search) + Semester */}
+          {/* Semester + Eligible Subject */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Môn thi <span className="text-rose-500">*</span>
-                </label>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  {filteredSubjectsForForm.length} môn
-                </span>
-              </div>
-              <div className="relative">
-                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={subjectSearch}
-                  onChange={(e) => setSubjectSearch(e.target.value)}
-                  placeholder="Lọc nhanh mã môn hoặc tên môn..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1B4498]"
-                />
-              </div>
-              <select
-                required
-                value={examForm.mon_hoc_id}
-                onChange={(e) => setExamForm({ ...examForm, mon_hoc_id: e.target.value })}
-                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium"
-              >
-                <option value="">-- Chọn môn học --</option>
-                {filteredSubjectsForForm.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.ma_mon ? `[${s.ma_mon}] ` : ''}{s.ten_mon}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Học kỳ <span className="text-rose-500">*</span>
@@ -1800,7 +2129,106 @@ export default function ExamManagement() {
                 ))}
               </select>
             </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Môn thi đủ điều kiện <span className="text-rose-500">*</span>
+                </label>
+                <span className="text-[11px] font-bold text-emerald-700">
+                  {modalSubjectGroups.eligible.length} môn đủ ≥ {readinessSummary.min_required_pct}%
+                </span>
+              </div>
+              <div className="relative">
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={subjectSearch}
+                  onChange={(e) => setSubjectSearch(e.target.value)}
+                  placeholder="Lọc nhanh mã môn hoặc tên môn..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1B4498]"
+                />
+              </div>
+              <select
+                required
+                value={examForm.mon_hoc_id}
+                onChange={(e) => {
+                  const chosenId = e.target.value;
+                  const meta = modalReadinessList.find((r) => String(r.mon_hoc_id) === String(chosenId));
+                  setExamForm((prev) => ({
+                    ...prev,
+                    mon_hoc_id: chosenId,
+                    ngay_thi: !createContextSlot && meta?.suggested_exam_date ? meta.suggested_exam_date : prev.ngay_thi
+                  }));
+                }}
+                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium"
+              >
+                <option value="">
+                  {modalSubjectGroups.eligible.length > 0
+                    ? '-- Chọn môn học đã gần xong --'
+                    : '-- Học kỳ này chưa có môn đạt ≥ 75% --'}
+                </option>
+                {modalSubjectGroups.eligible.length > 0 && (
+                  <optgroup label={`✅ Đủ điều kiện xếp lịch thi (≥ ${readinessSummary.min_required_pct}% tiến độ)`}>
+                    {modalSubjectGroups.eligible.map((item) => (
+                      <option key={item.mon_hoc_id} value={item.mon_hoc_id}>
+                        [{item.ma_mon}] {item.ten_mon} ({item.completion_pct}% • {item.total_completed_sessions}/{item.total_target_sessions} buổi)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {modalSubjectGroups.inProgress.length > 0 && (
+                  <optgroup label={`🔒 Đang học — Chưa đủ ${readinessSummary.min_required_pct}% (Bị khóa)`}>
+                    {modalSubjectGroups.inProgress.map((item) => (
+                      <option key={item.mon_hoc_id} value={item.mon_hoc_id} disabled>
+                        [{item.ma_mon}] {item.ten_mon} — Mới học {item.completion_pct}% ({item.total_completed_sessions}/{item.total_target_sessions} buổi)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
           </div>
+
+          {/* Selected Subject Readiness Proof Banner */}
+          {selectedSubjectReadiness ? (
+            <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                <div>
+                  <span className="font-bold text-emerald-900">
+                    Đủ điều kiện xếp lịch thi ({selectedSubjectReadiness.completion_pct}% — {selectedSubjectReadiness.total_completed_sessions}/{selectedSubjectReadiness.total_target_sessions} buổi)
+                  </span>
+                  <div className="text-[11px] text-emerald-800/80">
+                    {selectedSubjectReadiness.class_count} lớp học phần • {selectedSubjectReadiness.enrolled_students} SV theo học
+                    {selectedSubjectReadiness.last_session_date && (
+                      <> • Buổi học cuối: <strong>{formatYmdVi(selectedSubjectReadiness.last_session_date)}</strong></>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {selectedSubjectReadiness.suggested_exam_date && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExamForm((p) => ({ ...p, ngay_thi: selectedSubjectReadiness.suggested_exam_date }))
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer"
+                >
+                  Gợi ý: {formatYmdVi(selectedSubjectReadiness.suggested_exam_date)}
+                </button>
+              )}
+            </div>
+          ) : (
+            modalSubjectGroups.eligible.length === 0 && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 flex items-start gap-2">
+                <Lock size={15} className="shrink-0 mt-0.5 text-amber-700" />
+                <span>
+                  Học kỳ này chưa có môn học nào hoàn thành tối thiểu <strong>{readinessSummary.min_required_pct}%</strong> tiến độ buổi học. Hệ thống tạm khóa tạo lịch thi cho các môn chưa học gần xong.
+                </span>
+              </div>
+            )
+          )}
 
           {/* Date + Room */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1852,6 +2280,15 @@ export default function ExamManagement() {
               </div>
             </div>
           </div>
+
+          {examEarlierThanLastSession && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 flex items-center gap-2">
+              <AlertTriangle size={14} className="shrink-0" />
+              <span>
+                Lưu ý: Ngày thi ({formatYmdVi(examForm.ngay_thi)}) đang sớm hơn buổi học cuối dự kiến của môn ({formatYmdVi(selectedSubjectReadiness.last_session_date)}).
+              </span>
+            </div>
+          )}
 
           {/* Quick Shift Presets + Native Time Pickers */}
           <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-3.5 space-y-3">
@@ -1981,8 +2418,8 @@ export default function ExamManagement() {
             </button>
             <button
               type="submit"
-              disabled={submittingExam}
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
+              disabled={submittingExam || !examForm.mon_hoc_id}
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
             >
               <Plus size={16} />
               {submittingExam ? 'Đang tạo ca thi...' : 'Lưu & Tạo Ca thi'}
@@ -2081,12 +2518,32 @@ export default function ExamManagement() {
         </form>
       </Modal>
 
+      {/* Modal Dời ngày / Dời lịch thi (Đơn lẻ & Hàng loạt) */}
+      <ExamRescheduleModal
+        isOpen={rescheduleState.isOpen}
+        mode={rescheduleState.mode}
+        exam={rescheduleState.exam}
+        exams={exams}
+        semesters={semesters}
+        teachers={teachers}
+        selectedSemesterId={selectedSemesterId}
+        onClose={() => setRescheduleState({ isOpen: false, mode: 'single', exam: null })}
+        onSuccess={(msg, jumpDate) => {
+          setNotice({ type: 'success', message: msg || 'Dời lịch thi thành công!' });
+          if (jumpDate) {
+            setWeekAnchorYmd(getMondayYmd(jumpDate));
+          }
+          loadData();
+        }}
+      />
+
       {/* 3 Popups: Details, Edit, Delete */}
       <ExamDetailModal
         isOpen={Boolean(detailExam)}
         exam={detailExam}
         onClose={() => setDetailExam(null)}
         onEdit={(ex) => setEditExam(ex)}
+        onReschedule={(ex) => openSingleReschedule(ex)}
       />
 
       <ExamEditModal
