@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
 
@@ -22,9 +23,9 @@ export default function ExamDeleteModal({ isOpen, onClose, exam, onSuccess }) {
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 animate-fade-in"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -78,6 +79,7 @@ export default function ExamDeleteModal({ isOpen, onClose, exam, onSuccess }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

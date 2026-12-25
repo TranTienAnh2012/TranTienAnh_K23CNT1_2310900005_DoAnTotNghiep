@@ -139,20 +139,20 @@ export default function ExamSupervision() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5 tracking-tight">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center border border-purple-200 shadow-sm shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] flex items-center justify-center border border-blue-200/80 shadow-sm shrink-0">
               <FileCheck2 size={22} />
             </div>
-            Giám Sát Phòng Thi & Điểm Danh AI
+            Điểm Danh Ca Thi (Face AI + GPS)
           </h1>
           <p className="text-slate-500 text-sm mt-1">
-            Theo dõi trạng thái check-in thí sinh theo thời gian thực và phát hiện cảnh báo nhận diện sai mặt
+            Mở/đóng cổng check-in phòng thi, đối chiếu ảnh nhận diện Face AI và xác nhận thí sinh vào phòng thi
           </p>
         </div>
 
         {/* Dropdown chọn Ca thi */}
         <div className="w-full lg:w-[26rem]">
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-            Chọn Ca Thi Được Phân Công Giám Thị
+            Chọn Ca Thi Được Phân Công Điểm Danh
           </label>
           <div className="relative">
             {exams.length === 0 ? (
@@ -489,7 +489,7 @@ export default function ExamSupervision() {
                 <th className="py-2.5 px-2.5">Xác Thực FaceAI</th>
                 <th className="py-2.5 px-2.5">Thời Gian</th>
                 <th className="py-2.5 px-2.5">Trạng Thái</th>
-                <th className="py-2.5 px-3 text-center md:sticky md:right-0 bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Xử Lý Giám Thị</th>
+                <th className="py-2.5 px-3 text-center md:sticky md:right-0 bg-slate-50/95 md:shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] z-10">Xác Nhận Điểm Danh</th>
               </tr>
             </thead>
 

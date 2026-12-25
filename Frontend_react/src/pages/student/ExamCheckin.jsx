@@ -1152,7 +1152,7 @@ export default function ExamCheckin() {
             <ul className="list-disc pl-5 text-[11px] text-slate-600 space-y-1 leading-relaxed">
               <li>Thí sinh kiểm tra đúng <strong>Phòng thi, Số báo danh và Vị trí ngồi</strong>, sau đó nhấp vào phòng thi đang mở cổng để khởi động Camera xác thực.</li>
               <li>Có mặt tại khu vực phòng thi trước giờ phát đề tối thiểu 15 phút để đảm bảo tín hiệu GPS nằm trong bán kính cho phép.</li>
-              <li>Ảnh chụp xác thực được truyền trực tiếp về bảng Giám sát của Giám thị; trường hợp không khớp khuôn mặt hệ thống sẽ đánh dấu cảnh báo để giám thị kiểm tra thẻ sinh viên.</li>
+              <li>Ảnh chụp xác thực được truyền trực tiếp về bảng Điểm danh ca thi của Cán bộ coi thi; trường hợp không khớp khuôn mặt hệ thống sẽ đánh dấu cảnh báo để cán bộ coi thi kiểm tra thẻ sinh viên.</li>
             </ul>
           </div>
         </div>
@@ -1519,7 +1519,7 @@ export default function ExamCheckin() {
                 Thẻ Vào Phòng Thi Điện Tử
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Đã ghi nhận danh tính thí sinh trên bảng giám sát của Giám thị
+                Đã ghi nhận danh tính thí sinh trên bảng điểm danh ca thi của Cán bộ coi thi
               </p>
             </div>
 

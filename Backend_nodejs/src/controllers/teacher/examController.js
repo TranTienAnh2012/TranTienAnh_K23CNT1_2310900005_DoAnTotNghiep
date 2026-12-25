@@ -213,7 +213,7 @@ const teacherExamController = {
       if (!examRows[0].giang_vien_id || Number(examRows[0].giang_vien_id) !== Number(teacherId)) {
         return res.status(403).json({
           success: false,
-          message: 'Bạn không được phân công giám sát phòng thi này.'
+          message: 'Bạn không được phân công điểm danh phòng thi này.'
         });
       }
 

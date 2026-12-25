@@ -95,7 +95,7 @@ const examController = {
             noiDung: `Thầy/Cô được phân công coi thi ca thi lúc ${gio_bat_dau} ngày ${ngay_thi} tại ${phong_thi}.`,
             loaiThongBao: 'EXAM_PROCTOR',
             mucDoUuTien: 'HIGH',
-            duongDanDieuHuong: '/teacher/schedule',
+            duongDanDieuHuong: '/teacher/exams',
             duLieuPhu: { examId: result.insertId }
           });
         }

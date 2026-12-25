@@ -1,10 +1,11 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, CalendarCheck, Clock, MapPin, Users, CheckCircle2, UserCheck } from 'lucide-react';
 
 export default function ExamDetailModal({ isOpen, onClose, exam, onEdit }) {
   if (!isOpen || !exam) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center z-[9999] p-3 sm:p-4 animate-fade-in"
       onClick={onClose}
@@ -115,6 +116,7 @@ export default function ExamDetailModal({ isOpen, onClose, exam, onEdit }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

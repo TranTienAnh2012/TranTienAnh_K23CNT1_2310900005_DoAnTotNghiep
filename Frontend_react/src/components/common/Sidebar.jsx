@@ -197,7 +197,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
       items: [
         { to: '/teacher/grades', label: 'Nhập & Quản lý điểm', icon: Award },
         { to: '/teacher/attendance', label: 'Duyệt điểm danh', icon: CheckCircle2 },
-        { to: '/teacher/exams', label: 'Giám sát ca thi', icon: FileCheck2 }
+        { to: '/teacher/exams', label: 'Điểm danh ca thi', icon: FileCheck2 }
       ]
     },
     {

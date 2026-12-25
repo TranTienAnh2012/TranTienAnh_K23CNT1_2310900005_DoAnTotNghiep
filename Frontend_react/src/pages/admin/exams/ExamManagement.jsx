@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { adminService } from '../../../services/adminService';
 import {
+  toLocalYmd,
+  getTodayLocalYmd,
   formatYmdVi,
   formatSemesterOptionLabel,
   findActiveSemester
@@ -18,12 +20,116 @@ import {
   Unlock,
   Eye,
   Calendar,
+  CalendarDays,
   Clock,
   MapPin,
   CalendarCheck,
   Edit2,
-  Trash2
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  UserCheck,
+  AlertTriangle,
+  Table as TableIcon,
+  LayoutGrid,
+  Sparkles,
+  RotateCcw,
+  CheckCircle2,
+  X,
+  ArrowRight,
+  ShieldCheck,
+  Building2
 } from 'lucide-react';
+
+// 5 khung ca thi chuẩn dùng chung cho Lưới lịch tuần & Form tạo nhanh
+export const EXAM_SHIFTS = [
+  { id: 'ca1', name: 'Ca 1', sub: 'Sáng sớm', range: '07:30 - 09:00', start: '07:30', end: '09:00', matchMin: 0, matchMax: 554 },
+  { id: 'ca2', name: 'Ca 2', sub: 'Cuối sáng', range: '09:30 - 11:00', start: '09:30', end: '11:00', matchMin: 555, matchMax: 749 },
+  { id: 'ca3', name: 'Ca 3', sub: 'Đầu chiều', range: '13:30 - 15:00', start: '13:30', end: '15:00', matchMin: 750, matchMax: 914 },
+  { id: 'ca4', name: 'Ca 4', sub: 'Cuối chiều', range: '15:30 - 17:00', start: '15:30', end: '17:00', matchMin: 915, matchMax: 1064 },
+  { id: 'ca5', name: 'Ca tối', sub: 'Buổi tối', range: '18:00 - 19:30', start: '18:00', end: '19:30', matchMin: 1065, matchMax: 1440 }
+];
+
+const WEEK_DAYS = [
+  { offset: 0, label: 'Thứ 2', short: 'T2' },
+  { offset: 1, label: 'Thứ 3', short: 'T3' },
+  { offset: 2, label: 'Thứ 4', short: 'T4' },
+  { offset: 3, label: 'Thứ 5', short: 'T5' },
+  { offset: 4, label: 'Thứ 6', short: 'T6' },
+  { offset: 5, label: 'Thứ 7', short: 'T7' },
+  { offset: 6, label: 'Chủ Nhật', short: 'CN' }
+];
+
+const DEFAULT_ROOM_SUGGESTIONS = [
+  'P.Thi 301',
+  'P.Thi 302',
+  'P.Thi 401',
+  'P.Thi 402',
+  'P.Thi 501',
+  'Lab 301',
+  'Lab 302',
+  'Hội trường A'
+];
+
+const timeToMinutes = (t) => {
+  if (!t) return 0;
+  const parts = String(t).split(':').map(Number);
+  return (parts[0] || 0) * 60 + (parts[1] || 0);
+};
+
+const toTimeInput = (t, fallback = '07:30') => {
+  if (!t) return fallback;
+  const m = String(t).match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return fallback;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+};
+
+const toSqlTime = (t, fallback = '07:30:00') => {
+  if (!t) return fallback;
+  const m = String(t).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return fallback;
+  return `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+};
+
+const parseLocalYmdToDate = (ymd) => {
+  if (!ymd) return new Date();
+  const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return new Date();
+  return new Date(y, m - 1, d);
+};
+
+const getMondayYmd = (ymd) => {
+  const d = parseLocalYmdToDate(ymd);
+  const day = d.getDay(); // 0=Sun, 1=Mon
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return toLocalYmd(d);
+};
+
+const shiftYmd = (ymd, days) => {
+  const d = parseLocalYmdToDate(ymd);
+  d.setDate(d.getDate() + days);
+  return toLocalYmd(d);
+};
+
+const formatShortDayMonth = (ymd) => {
+  if (!ymd) return '';
+  const [, m, d] = String(ymd).slice(0, 10).split('-');
+  return `${d}/${m}`;
+};
+
+const getVietnameseWeekday = (ymd) => {
+  const d = parseLocalYmdToDate(ymd);
+  const names = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  return names[d.getDay()] || '';
+};
+
+const getShiftIdForExam = (exam) => {
+  const mins = timeToMinutes(exam?.gio_bat_dau);
+  const found = EXAM_SHIFTS.find((s) => mins >= s.matchMin && mins <= s.matchMax);
+  return found ? found.id : EXAM_SHIFTS[0].id;
+};
 
 export default function ExamManagement() {
   const [exams, setExams] = useState([]);
@@ -31,49 +137,63 @@ export default function ExamManagement() {
   const [semesters, setSemesters] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  // Selected exam for candidates
+  // View & Filter controls
+  const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
+  const [selectedSemesterId, setSelectedSemesterId] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'open' | 'upcoming' | 'expired'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [weekAnchorYmd, setWeekAnchorYmd] = useState(() => getMondayYmd(getTodayLocalYmd()));
+
+  // Selected exam for candidates panel
   const [selectedExam, setSelectedExam] = useState(null);
   const [candidates, setCandidates] = useState([]);
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const candidatesSectionRef = useRef(null);
 
   // Modals
   const [isExamModalOpen, setIsExamModalOpen] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [createContextSlot, setCreateContextSlot] = useState(null);
+  const [submittingExam, setSubmittingExam] = useState(false);
+
+  // Search filters inside modals
+  const [subjectSearch, setSubjectSearch] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
 
   // 3 Popups: Details, Edit, Delete
   const [detailExam, setDetailExam] = useState(null);
   const [editExam, setEditExam] = useState(null);
   const [deleteExam, setDeleteExam] = useState(null);
 
-  const formatLocalYmd = (dateInput) => {
-    if (!dateInput) return '';
-    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateInput)) {
-      return dateInput.substring(0, 10);
-    }
-    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
-    if (Number.isNaN(d.getTime())) return '';
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
+  const todayYmd = getTodayLocalYmd();
 
-  // Forms
+  // Create exam form
   const [examForm, setExamForm] = useState({
     mon_hoc_id: '',
     hoc_ky_id: '',
     giang_vien_id: '',
-    ngay_thi: formatLocalYmd(new Date()),
-    gio_bat_dau: '',
-    gio_ket_thuc: '',
+    ngay_thi: todayYmd,
+    gio_bat_dau: '07:30',
+    gio_ket_thuc: '09:00',
     phong_thi: ''
   });
 
+  // Assign candidate form
   const [assignForm, setAssignForm] = useState({
     sinh_vien_id: '',
     so_bao_danh: '',
     vi_tri_ngoi: ''
   });
 
+  const initializedSemRef = useRef(false);
+
   const loadData = async () => {
+    setLoading(true);
     try {
       const [eRes, sRes, semRes, stRes, tRes] = await Promise.all([
         adminService.getExams(),
@@ -82,40 +202,71 @@ export default function ExamManagement() {
         adminService.getStudents(),
         adminService.getTeachers()
       ]);
-      if (eRes.success) setExams(eRes.data);
+
+      const loadedExams = eRes.success ? eRes.data || [] : [];
+      if (eRes.success) setExams(loadedExams);
+
       if (sRes.success) {
-        setSubjects(sRes.data);
-        if (sRes.data.length > 0 && !examForm.mon_hoc_id) {
-          setExamForm((p) => ({ ...p, mon_hoc_id: sRes.data[0].id }));
+        const subList = sRes.data || [];
+        setSubjects(subList);
+        if (subList.length > 0) {
+          setExamForm((p) => (p.mon_hoc_id ? p : { ...p, mon_hoc_id: subList[0].id }));
         }
       }
+
       if (semRes.success) {
-        setSemesters(semRes.data);
-        if (semRes.data.length > 0 && !examForm.hoc_ky_id) {
-          const activeSem = findActiveSemester(semRes.data);
-          setExamForm((p) => ({ ...p, hoc_ky_id: activeSem?.id || semRes.data[0].id }));
+        const semList = semRes.data || [];
+        setSemesters(semList);
+        if (semList.length > 0 && !initializedSemRef.current) {
+          initializedSemRef.current = true;
+          const activeSem = findActiveSemester(semList) || semList[0];
+          if (activeSem) {
+            setSelectedSemesterId(String(activeSem.id));
+            setExamForm((p) => ({ ...p, hoc_ky_id: p.hoc_ky_id || activeSem.id }));
+          }
         }
       }
-      if (tRes.success) {
-        setTeachers(tRes.data);
-      }
+
+      if (tRes.success) setTeachers(tRes.data || []);
+
       if (stRes.success) {
-        setStudents(stRes.data);
-        if (stRes.data.length > 0 && !assignForm.sinh_vien_id) {
-          setAssignForm((p) => ({ ...p, sinh_vien_id: stRes.data[0].id }));
+        const stList = stRes.data || [];
+        setStudents(stList);
+        if (stList.length > 0) {
+          setAssignForm((p) => (p.sinh_vien_id ? p : { ...p, sinh_vien_id: stList[0].id }));
         }
       }
     } catch (err) {
-      setNotice({ type: 'error', message: err.message });
+      setNotice({ type: 'error', message: err.message || 'Không thể tải dữ liệu ca thi.' });
+    } finally {
+      setLoading(false);
     }
   };
 
+  useEffect(() => {
+    loadData();
+  }, []);
+
   const getExamStatus = (exam) => {
     if (exam.is_expired || exam.lifecycle_status === 'ENDED') {
-      return { label: 'Đã hết giờ thi', color: '#64748b', bg: '#f1f5f9', isExpired: true };
+      return {
+        key: 'expired',
+        label: 'Đã hết giờ thi',
+        shortLabel: 'Hết giờ',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+        isExpired: true
+      };
     }
-    if (!exam.ngay_thi) return { label: 'Chưa rõ', color: '#64748b', bg: '#f1f5f9', isExpired: false };
-    const dateStr = formatLocalYmd(exam.ngay_thi);
+    if (!exam.ngay_thi) {
+      return {
+        key: 'upcoming',
+        label: 'Chưa rõ',
+        shortLabel: 'Chưa rõ',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+        isExpired: false
+      };
+    }
+    const dateStr = toLocalYmd(exam.ngay_thi);
     const [yy, mm, dd] = dateStr.split('-').map(Number);
     const [sh, sm] = String(exam.gio_bat_dau || '00:00').split(':').map(Number);
     const [eh, em] = String(exam.gio_ket_thuc || '23:59').split(':').map(Number);
@@ -124,39 +275,333 @@ export default function ExamManagement() {
     const now = new Date();
 
     if (now < start) {
-      return { label: 'Sắp diễn ra', color: '#2563eb', bg: '#eff6ff', isExpired: false };
-    } else if (now >= start && now <= end) {
-      return { label: 'Đang thi', color: '#059669', bg: '#ecfdf5', isExpired: false };
-    } else {
-      return { label: 'Đã hết giờ thi', color: '#64748b', bg: '#f1f5f9', isExpired: true };
+      return {
+        key: 'upcoming',
+        label: 'Sắp diễn ra',
+        shortLabel: 'Sắp thi',
+        badgeClass: 'bg-blue-50 text-[#1B4498] border-blue-200',
+        isExpired: false
+      };
+    }
+    if (now >= start && now <= end) {
+      return {
+        key: 'live',
+        label: 'Đang diễn ra',
+        shortLabel: 'Đang thi',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        isExpired: false
+      };
+    }
+    return {
+      key: 'expired',
+      label: 'Đã hết giờ thi',
+      shortLabel: 'Hết giờ',
+      badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+      isExpired: true
+    };
+  };
+
+  // Filtered exams (shared across KPI, Calendar, and DataView)
+  const filteredExams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return exams.filter((ex) => {
+      if (selectedSemesterId !== 'all' && String(ex.hoc_ky_id) !== String(selectedSemesterId)) {
+        return false;
+      }
+      const st = getExamStatus(ex);
+      if (statusFilter === 'open' && (!ex.is_active || st.isExpired)) return false;
+      if (statusFilter === 'upcoming' && st.isExpired) return false;
+      if (statusFilter === 'expired' && !st.isExpired) return false;
+
+      if (q) {
+        const haystack = [
+          ex.ten_mon,
+          ex.ma_mon,
+          ex.phong_thi,
+          ex.ten_giam_thi,
+          ex.ma_giam_thi,
+          ex.ten_hoc_ky,
+          `#${ex.id}`
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [exams, selectedSemesterId, statusFilter, searchQuery]);
+
+  // KPI metrics (based on semester-filtered exams so numbers stay meaningful)
+  const kpiStats = useMemo(() => {
+    const base =
+      selectedSemesterId === 'all'
+        ? exams
+        : exams.filter((ex) => String(ex.hoc_ky_id) === String(selectedSemesterId));
+
+    let openGates = 0;
+    let upcomingOrLive = 0;
+    let totalCandidates = 0;
+    let checkedInTotal = 0;
+
+    base.forEach((ex) => {
+      const st = getExamStatus(ex);
+      if (!st.isExpired) upcomingOrLive += 1;
+      if (ex.is_active && !st.isExpired) openGates += 1;
+      totalCandidates += Number(ex.total_candidates || 0);
+      checkedInTotal += Number(ex.checked_in_count || 0);
+    });
+
+    return {
+      total: base.length,
+      openGates,
+      upcomingOrLive,
+      totalCandidates,
+      checkedInTotal,
+      checkinPct: totalCandidates > 0 ? Math.round((checkedInTotal / totalCandidates) * 100) : 0
+    };
+  }, [exams, selectedSemesterId]);
+
+  // Current 7 days of the selected week
+  const weekDays = useMemo(() => {
+    return WEEK_DAYS.map((d) => {
+      const ymd = shiftYmd(weekAnchorYmd, d.offset);
+      return {
+        ...d,
+        ymd,
+        shortDate: formatShortDayMonth(ymd),
+        isToday: ymd === todayYmd
+      };
+    });
+  }, [weekAnchorYmd, todayYmd]);
+
+  // Group filtered exams into week grid map: `${ymd}__${shiftId}` -> exam[]
+  const weekExamMap = useMemo(() => {
+    const daySet = new Set(weekDays.map((d) => d.ymd));
+    const map = {};
+    let countInWeek = 0;
+
+    filteredExams.forEach((ex) => {
+      const ymd = toLocalYmd(ex.ngay_thi);
+      if (!daySet.has(ymd)) return;
+      countInWeek += 1;
+      const shiftId = getShiftIdForExam(ex);
+      const key = `${ymd}__${shiftId}`;
+      if (!map[key]) map[key] = [];
+      map[key].push(ex);
+    });
+
+    Object.keys(map).forEach((k) => {
+      map[k].sort((a, b) => String(a.gio_bat_dau || '').localeCompare(String(b.gio_bat_dau || '')));
+    });
+
+    return { map, countInWeek };
+  }, [filteredExams, weekDays]);
+
+  // Nearest exam date to jump to if current week is empty
+  const nearestExamYmd = useMemo(() => {
+    if (filteredExams.length === 0) return null;
+    const sortedAsc = [...filteredExams]
+      .filter((e) => e.ngay_thi)
+      .sort((a, b) => toLocalYmd(a.ngay_thi).localeCompare(toLocalYmd(b.ngay_thi)));
+    const upcoming = sortedAsc.find((e) => toLocalYmd(e.ngay_thi) >= todayYmd);
+    if (upcoming) return toLocalYmd(upcoming.ngay_thi);
+    const latest = sortedAsc[sortedAsc.length - 1];
+    return latest ? toLocalYmd(latest.ngay_thi) : null;
+  }, [filteredExams, todayYmd]);
+
+  // Existing + standard rooms for datalist
+  const roomSuggestions = useMemo(() => {
+    const set = new Set(DEFAULT_ROOM_SUGGESTIONS);
+    exams.forEach((e) => {
+      if (e.phong_thi) set.add(String(e.phong_thi).trim());
+    });
+    return Array.from(set);
+  }, [exams]);
+
+  // Conflict checker for Create Exam Modal
+  const createConflicts = useMemo(() => {
+    if (!examForm.ngay_thi || !examForm.gio_bat_dau || !examForm.gio_ket_thuc) return [];
+    const startA = timeToMinutes(examForm.gio_bat_dau);
+    const endA = timeToMinutes(examForm.gio_ket_thuc);
+    if (endA <= startA) return [];
+
+    const roomA = String(examForm.phong_thi || '').trim().toLowerCase();
+    const teacherA = examForm.giang_vien_id ? String(examForm.giang_vien_id) : '';
+    const conflicts = [];
+
+    exams.forEach((ex) => {
+      if (toLocalYmd(ex.ngay_thi) !== examForm.ngay_thi) return;
+      const startB = timeToMinutes(ex.gio_bat_dau);
+      const endB = timeToMinutes(ex.gio_ket_thuc);
+      const overlaps = startA < endB && endA > startB;
+      if (!overlaps) return;
+
+      const roomB = String(ex.phong_thi || '').trim().toLowerCase();
+      if (roomA && roomB && roomA === roomB) {
+        conflicts.push({
+          type: 'room',
+          text: `Trùng phòng ${ex.phong_thi} với môn "${ex.ten_mon}" (${toTimeInput(ex.gio_bat_dau)} – ${toTimeInput(ex.gio_ket_thuc)})`
+        });
+      }
+      if (teacherA && ex.giang_vien_id && String(ex.giang_vien_id) === teacherA) {
+        conflicts.push({
+          type: 'teacher',
+          text: `Trùng cán bộ coi thi ${ex.ten_giam_thi || ''} với môn "${ex.ten_mon}" tại ${ex.phong_thi} (${toTimeInput(ex.gio_bat_dau)} – ${toTimeInput(ex.gio_ket_thuc)})`
+        });
+      }
+    });
+
+    return conflicts;
+  }, [exams, examForm.ngay_thi, examForm.gio_bat_dau, examForm.gio_ket_thuc, examForm.phong_thi, examForm.giang_vien_id]);
+
+  // Filtered options inside Create & Assign modals
+  const filteredSubjectsForForm = useMemo(() => {
+    const q = subjectSearch.trim().toLowerCase();
+    if (!q) return subjects;
+    return subjects.filter((s) =>
+      `${s.ma_mon || ''} ${s.ten_mon || ''}`.toLowerCase().includes(q)
+    );
+  }, [subjects, subjectSearch]);
+
+  const filteredTeachersForForm = useMemo(() => {
+    const q = teacherSearch.trim().toLowerCase();
+    if (!q) return teachers;
+    return teachers.filter((t) =>
+      `${t.ma_gv || ''} ${t.ho_ten || ''}`.toLowerCase().includes(q)
+    );
+  }, [teachers, teacherSearch]);
+
+  const assignedStudentIds = useMemo(() => {
+    return new Set(candidates.map((c) => String(c.sinh_vien_id)));
+  }, [candidates]);
+
+  const filteredStudentsForAssign = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter((st) =>
+      `${st.ma_sv || ''} ${st.ho_ten || ''} ${st.ten_lop || ''}`.toLowerCase().includes(q)
+    );
+  }, [students, studentSearch]);
+
+  const filteredCandidates = useMemo(() => {
+    const q = candidateSearch.trim().toLowerCase();
+    if (!q) return candidates;
+    return candidates.filter((c) =>
+      `${c.so_bao_danh || ''} ${c.ma_sv || ''} ${c.ho_ten || ''} ${c.ten_lop || ''}`.toLowerCase().includes(q)
+    );
+  }, [candidates, candidateSearch]);
+
+  // Handlers
+  const handleSemesterFilterChange = (val) => {
+    setSelectedSemesterId(val);
+    if (val !== 'all') {
+      const sem = semesters.find((s) => String(s.id) === String(val));
+      if (sem?.ngay_bat_dau && sem?.ngay_ket_thuc) {
+        const startYmd = toLocalYmd(sem.ngay_bat_dau);
+        const endYmd = toLocalYmd(sem.ngay_ket_thuc);
+        if (weekAnchorYmd < startYmd || weekAnchorYmd > endYmd) {
+          const semExam = exams
+            .filter((e) => String(e.hoc_ky_id) === String(val) && e.ngay_thi)
+            .sort((a, b) => toLocalYmd(a.ngay_thi).localeCompare(toLocalYmd(b.ngay_thi)))[0];
+          setWeekAnchorYmd(getMondayYmd(semExam ? toLocalYmd(semExam.ngay_thi) : startYmd));
+        }
+      }
     }
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const openCreateExamModal = (prefill = null) => {
+    const defaultSemId =
+      selectedSemesterId !== 'all'
+        ? selectedSemesterId
+        : findActiveSemester(semesters)?.id || semesters[0]?.id || '';
+
+    const chosenSem = semesters.find((s) => String(s.id) === String(defaultSemId));
+    let targetDate = prefill?.ngay_thi || todayYmd;
+    if (!prefill?.ngay_thi && chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc) {
+      const sStart = toLocalYmd(chosenSem.ngay_bat_dau);
+      const sEnd = toLocalYmd(chosenSem.ngay_ket_thuc);
+      if (targetDate < sStart || targetDate > sEnd) {
+        targetDate = sStart;
+      }
+    }
+
+    setCreateContextSlot(prefill || null);
+    setSubjectSearch('');
+    setTeacherSearch('');
+    setExamForm({
+      mon_hoc_id: examForm.mon_hoc_id || subjects[0]?.id || '',
+      hoc_ky_id: defaultSemId,
+      giang_vien_id: '',
+      ngay_thi: targetDate,
+      gio_bat_dau: prefill?.gio_bat_dau || '07:30',
+      gio_ket_thuc: prefill?.gio_ket_thuc || '09:00',
+      phong_thi: ''
+    });
+    setIsExamModalOpen(true);
+  };
+
+  const openAssignModal = () => {
+    const nextIdx = candidates.length + 1;
+    const suggestedSbd = `SBD${String(nextIdx).padStart(3, '0')}`;
+    const suggestedSeat = `Bàn ${String(nextIdx).padStart(2, '0')}`;
+    const firstAvailable = students.find((st) => !assignedStudentIds.has(String(st.id))) || students[0];
+    setStudentSearch('');
+    setAssignForm({
+      sinh_vien_id: firstAvailable?.id || '',
+      so_bao_danh: suggestedSbd,
+      vi_tri_ngoi: suggestedSeat
+    });
+    setIsAssignModalOpen(true);
+  };
 
   const handleSelectExam = async (exam) => {
     setSelectedExam(exam);
+    setCandidateSearch('');
+    setLoadingCandidates(true);
     try {
       const res = await adminService.getExamCandidates(exam.id);
-      if (res.success) setCandidates(res.data);
+      if (res.success) setCandidates(res.data || []);
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
+    } finally {
+      setLoadingCandidates(false);
+      setTimeout(() => {
+        candidatesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
     }
   };
 
   const handleCreateExam = async (e) => {
     e.preventDefault();
+    if (!examForm.mon_hoc_id || !examForm.hoc_ky_id || !examForm.ngay_thi || !examForm.phong_thi.trim()) {
+      setNotice({ type: 'error', message: 'Vui lòng điền đầy đủ môn thi, học kỳ, ngày thi và phòng thi.' });
+      return;
+    }
+    if (timeToMinutes(examForm.gio_ket_thuc) <= timeToMinutes(examForm.gio_bat_dau)) {
+      setNotice({ type: 'error', message: 'Giờ kết thúc phải lớn hơn giờ bắt đầu.' });
+      return;
+    }
+
+    setSubmittingExam(true);
     try {
-      const res = await adminService.createExam(examForm);
+      const payload = {
+        ...examForm,
+        phong_thi: examForm.phong_thi.trim(),
+        gio_bat_dau: toSqlTime(examForm.gio_bat_dau, '07:30:00'),
+        gio_ket_thuc: toSqlTime(examForm.gio_ket_thuc, '09:00:00')
+      };
+      const res = await adminService.createExam(payload);
       if (res.success) {
-        setNotice({ type: 'success', message: res.message });
+        setNotice({ type: 'success', message: res.message || 'Tạo ca thi mới thành công!' });
         setIsExamModalOpen(false);
-        loadData();
+        setWeekAnchorYmd(getMondayYmd(payload.ngay_thi));
+        await loadData();
       }
     } catch (err) {
-      setNotice({ type: 'error', message: err.message });
+      setNotice({ type: 'error', message: err.message || 'Lỗi tạo ca thi.' });
+    } finally {
+      setSubmittingExam(false);
     }
   };
 
@@ -168,7 +613,7 @@ export default function ExamManagement() {
       if (res.success) {
         setNotice({ type: 'success', message: res.message });
         setIsAssignModalOpen(false);
-        handleSelectExam(selectedExam);
+        await Promise.all([handleSelectExam(selectedExam), loadData()]);
       }
     } catch (err) {
       setNotice({ type: 'error', message: err.message });
@@ -190,84 +635,117 @@ export default function ExamManagement() {
     }
   };
 
+  const durationMinutes = Math.max(0, timeToMinutes(examForm.gio_ket_thuc) - timeToMinutes(examForm.gio_bat_dau));
+
+  // DataView columns (Tailwind-styled)
   const columns = [
     {
       header: 'ID',
       accessor: 'id',
       render: (row) => (
-        <span style={{ fontWeight: 600, color: '#64748b', fontFamily: 'monospace' }}>
-          #{row.id}
-        </span>
+        <span className="font-mono text-xs font-bold text-slate-500">#{row.id}</span>
       )
     },
     {
       header: 'Môn thi',
       accessor: 'ten_mon',
       render: (row) => (
-        <span style={{ fontWeight: 600, color: '#1e293b' }}>{row.ten_mon}</span>
+        <div>
+          <div className="font-bold text-slate-900 text-sm">{row.ten_mon}</div>
+          {row.ma_mon && (
+            <span className="text-[11px] font-mono font-semibold text-slate-500">{row.ma_mon}</span>
+          )}
+        </div>
       )
     },
     {
       header: 'Học kỳ',
       accessor: 'ten_hoc_ky',
       render: (row) => (
-        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{row.ten_hoc_ky}</span>
+        <span className="text-xs font-medium text-slate-600">{row.ten_hoc_ky}</span>
       )
     },
     {
-      header: 'Ngày thi',
+      header: 'Ngày & Giờ thi',
       accessor: 'ngay_thi',
       render: (row) => (
-        <span style={{ fontWeight: 600, color: '#0f172a' }}>
-          {new Date(row.ngay_thi).toLocaleDateString('vi-VN')}
-        </span>
-      )
-    },
-    {
-      header: 'Thời gian',
-      render: (row) => (
-        <span style={{ fontSize: '0.85rem', color: '#475569' }}>
-          {row.gio_bat_dau} - {row.gio_ket_thuc}
-        </span>
+        <div className="space-y-0.5 whitespace-nowrap">
+          <div className="text-xs font-semibold text-slate-800 flex items-center gap-1">
+            <Calendar size={12} className="text-[#1B4498]" />
+            {formatYmdVi(toLocalYmd(row.ngay_thi))}
+          </div>
+          <div className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
+            <Clock size={11} />
+            {toTimeInput(row.gio_bat_dau)} – {toTimeInput(row.gio_ket_thuc)}
+          </div>
+        </div>
       )
     },
     {
       header: 'Phòng thi',
       accessor: 'phong_thi',
       render: (row) => (
-        <span style={{ fontSize: '0.85rem', color: '#475569' }}>{row.phong_thi}</span>
-      )
-    },
-    {
-      header: 'Giám thị',
-      accessor: 'ten_giam_thi',
-      render: (row) => (
-        <span style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 500 }}>
-          {row.ten_giam_thi || 'Chưa phân công'}
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200">
+          <MapPin size={12} className="text-[#1B4498]" />
+          {row.phong_thi}
         </span>
       )
     },
     {
-      header: 'Tiến độ Check-In',
+      header: 'Cán bộ coi thi',
+      accessor: 'ten_giam_thi',
+      render: (row) =>
+        row.ten_giam_thi ? (
+          <div className="text-xs font-semibold text-slate-700">{row.ten_giam_thi}</div>
+        ) : (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
+            Chưa phân công
+          </span>
+        )
+    },
+    {
+      header: 'Trạng thái & Cổng',
+      accessor: 'is_active',
       render: (row) => {
-        const total = row.total_candidates || 0;
-        const checked = row.checked_in_count || 0;
-        const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+        const st = getExamStatus(row);
         return (
-          <div style={{ minWidth: '120px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '3px' }}>
-              <span style={{ fontWeight: 600, color: '#0f172a' }}>{checked}/{total} thí sinh</span>
-              <span style={{ color: percent === 100 ? '#059669' : '#2563eb', fontWeight: 600 }}>{percent}%</span>
+          <div className="flex flex-col gap-1">
+            <span className={`inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
+              {st.label}
+            </span>
+            {!st.isExpired && (
+              <span
+                className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  row.is_active
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-500 border border-slate-200'
+                }`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${row.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                {row.is_active ? 'Cổng đang mở' : 'Cổng đang khóa'}
+              </span>
+            )}
+          </div>
+        );
+      }
+    },
+    {
+      header: 'Thí sinh',
+      accessor: 'checked_in_count',
+      render: (row) => {
+        const checked = Number(row.checked_in_count || 0);
+        const total = Number(row.total_candidates || 0);
+        const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+        return (
+          <div className="w-24">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span>{checked}/{total}</span>
+              <span className="text-slate-400">{pct}%</span>
             </div>
-            <div style={{ width: '100%', height: '6px', background: '#f1f5f9', borderRadius: '9999px', overflow: 'hidden' }}>
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                style={{
-                  width: `${percent}%`,
-                  height: '100%',
-                  background: percent === 100 ? '#059669' : '#2563eb',
-                  borderRadius: '9999px',
-                  transition: 'width 0.3s'
-                }}
+                className="h-full bg-[#1B4498] rounded-full transition-all"
+                style={{ width: `${pct}%` }}
               />
             </div>
           </div>
@@ -275,381 +753,275 @@ export default function ExamManagement() {
       }
     },
     {
-      header: 'Trạng thái',
-      render: (row) => {
-        const st = getExamStatus(row);
-        return (
-          <span
-            style={{
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              padding: '3px 8px',
-              borderRadius: '9999px',
-              background: st.bg,
-              color: st.color
-            }}
-          >
-            {st.label}
-          </span>
-        );
-      }
-    },
-    {
-      header: 'Cổng Check-In',
-      render: (row) => {
-        const st = getExamStatus(row);
-        if (st.isExpired) {
-          return (
-            <span
-              title="Ca thi đã hết giờ kết thúc thực tế"
-              style={{
-                background: '#f1f5f9',
-                color: '#64748b',
-                padding: '4px 10px',
-                borderRadius: '9999px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                border: '1px solid #cbd5e1'
-              }}
-            >
-              <Lock size={12} />
-              Đã đóng (Hết giờ)
-            </span>
-          );
-        }
-        return (
-          <button
-            onClick={() => handleToggleExamActive(row.id)}
-            style={{
-              border: 'none',
-              background: row.is_active ? '#ecfdf5' : '#fef2f2',
-              color: row.is_active ? '#059669' : '#dc2626',
-              padding: '4px 10px',
-              borderRadius: '9999px',
-              cursor: 'pointer',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            {row.is_active ? <Unlock size={12} /> : <Lock size={12} />}
-            {row.is_active ? 'Đang mở' : 'Đã khóa'}
-          </button>
-        );
-      }
-    },
-    {
       header: 'Thao tác',
-      render: (row) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button
-            onClick={() => handleSelectExam(row)}
-            title="Xem danh sách thí sinh"
-            style={{
-              border: 'none',
-              background: '#eff6ff',
-              color: '#2563eb',
-              padding: '6px 10px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Users size={13} /> Thí sinh
-          </button>
-          <button
-            onClick={() => setDetailExam(row)}
-            title="Chi tiết"
-            style={{ border: 'none', background: '#f1f5f9', color: '#334155', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Eye size={14} />
-          </button>
-          <button
-            onClick={() => setEditExam(row)}
-            title="Chỉnh sửa"
-            style={{ border: 'none', background: '#eff6ff', color: '#2563eb', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Edit2 size={14} />
-          </button>
-          <button
-            onClick={() => setDeleteExam(row)}
-            title="Xóa ca thi"
-            style={{ border: 'none', background: '#fef2f2', color: '#dc2626', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
-      )
+      accessor: 'actions',
+      render: (row) => {
+        const st = getExamStatus(row);
+        return (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleSelectExam(row)}
+              className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+              title="Xem & Xếp thí sinh"
+            >
+              <Users size={13} /> Thí sinh
+            </button>
+            <button
+              type="button"
+              disabled={st.isExpired}
+              onClick={() => !st.isExpired && handleToggleExamActive(row.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+                st.isExpired
+                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : row.is_active
+                    ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer'
+              }`}
+              title={st.isExpired ? 'Đã hết giờ thi' : row.is_active ? 'Khóa cổng check-in' : 'Mở cổng check-in'}
+            >
+              {row.is_active && !st.isExpired ? <Lock size={13} /> : <Unlock size={13} />}
+              {st.isExpired ? 'Hết giờ' : row.is_active ? 'Khóa' : 'Mở'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDetailExam(row)}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+              title="Xem chi tiết"
+            >
+              <Eye size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditExam(row)}
+              className="p-1.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-[#1B4498] cursor-pointer"
+              title="Chỉnh sửa ca thi"
+            >
+              <Edit2 size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteExam(row)}
+              className="p-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 cursor-pointer"
+              title="Xóa ca thi"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        );
+      }
     }
   ];
 
-  const renderListItem = (item) => (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '14px 18px',
-        background: '#ffffff',
-        borderRadius: '12px',
-        border: '1px solid #e2e8f0',
-        gap: '16px',
-        flexWrap: 'wrap'
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: '220px' }}>
-        <div
-          style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
-            background: '#eff6ff',
-            color: '#2563eb',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          <CalendarCheck size={20} />
-        </div>
-        <div>
-          <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.95rem' }}>{item.ten_mon}</div>
-          <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-            Ngày: <strong style={{ color: '#2563eb' }}>{new Date(item.ngay_thi).toLocaleDateString('vi-VN')}</strong> • {item.phong_thi}
+  const renderListItem = (row) => {
+    const st = getExamStatus(row);
+    return (
+      <div
+        key={row.id}
+        className="flex flex-wrap items-center justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200/90 hover:border-blue-300 transition-colors"
+      >
+        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-100 flex items-center justify-center shrink-0">
+            <CalendarCheck size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-slate-900 text-sm">{row.ten_mon}</span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
+                {st.label}
+              </span>
+              {!st.isExpired && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                    row.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {row.is_active ? 'Cổng mở' : 'Cổng khóa'}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+              <span className="flex items-center gap-1">
+                <Calendar size={13} /> {formatYmdVi(toLocalYmd(row.ngay_thi))}
+              </span>
+              <span className="flex items-center gap-1 font-mono">
+                <Clock size={13} /> {toTimeInput(row.gio_bat_dau)} – {toTimeInput(row.gio_ket_thuc)}
+              </span>
+              <span className="flex items-center gap-1 font-semibold text-slate-700">
+                <MapPin size={13} /> {row.phong_thi}
+              </span>
+              <span className="flex items-center gap-1">
+                <UserCheck size={13} /> {row.ten_giam_thi || 'Chưa phân công'}
+              </span>
+              <span className="flex items-center gap-1 font-semibold text-[#1B4498]">
+                <Users size={13} /> {row.checked_in_count || 0}/{row.total_candidates || 0} SV
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-        <div style={{ fontSize: '0.85rem', color: '#475569' }}>
-          <div>{item.gio_bat_dau} &rarr; {item.gio_ket_thuc}</div>
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{item.ten_hoc_ky}</div>
-        </div>
-
-        <span
-          style={{
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            padding: '4px 10px',
-            borderRadius: '6px',
-            background: '#eff6ff',
-            color: '#2563eb'
-          }}
-        >
-          {item.checked_in_count || 0}/{item.total_candidates || 0} check-in
-        </span>
-
-        {getExamStatus(item).isExpired ? (
-          <span
-            style={{
-              background: '#f1f5f9',
-              color: '#64748b',
-              padding: '4px 10px',
-              borderRadius: '9999px',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              border: '1px solid #cbd5e1'
-            }}
-          >
-            <Lock size={12} />
-            Hết giờ
-          </span>
-        ) : (
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
-            onClick={() => handleToggleExamActive(item.id)}
-            style={{
-              border: 'none',
-              background: item.is_active ? '#ecfdf5' : '#fef2f2',
-              color: item.is_active ? '#059669' : '#dc2626',
-              padding: '4px 10px',
-              borderRadius: '9999px',
-              cursor: 'pointer',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            {item.is_active ? <Unlock size={12} /> : <Lock size={12} />}
-            {item.is_active ? 'Cổng mở' : 'Đã khóa'}
-          </button>
-        )}
-
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <button
-            onClick={() => handleSelectExam(item)}
-            style={{
-              border: 'none',
-              background: '#eff6ff',
-              color: '#2563eb',
-              padding: '6px 10px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
+            type="button"
+            onClick={() => handleSelectExam(row)}
+            className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Users size={14} /> Thí sinh
           </button>
           <button
-            onClick={() => setDetailExam(item)}
-            style={{ border: 'none', background: '#f1f5f9', color: '#334155', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            type="button"
+            disabled={st.isExpired}
+            onClick={() => !st.isExpired && handleToggleExamActive(row.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
+              st.isExpired
+                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                : row.is_active
+                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer'
+            }`}
+          >
+            {row.is_active && !st.isExpired ? <Lock size={14} /> : <Unlock size={14} />}
+            {st.isExpired ? 'Hết giờ' : row.is_active ? 'Khóa cổng' : 'Mở cổng'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDetailExam(row)}
+            className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
           >
             <Eye size={14} />
           </button>
           <button
-            onClick={() => setEditExam(item)}
-            style={{ border: 'none', background: '#eff6ff', color: '#2563eb', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            type="button"
+            onClick={() => setEditExam(row)}
+            className="p-2 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-[#1B4498] cursor-pointer"
           >
             <Edit2 size={14} />
           </button>
           <button
-            onClick={() => setDeleteExam(item)}
-            style={{ border: 'none', background: '#fef2f2', color: '#dc2626', padding: '6px 8px', borderRadius: '6px', cursor: 'pointer' }}
+            type="button"
+            onClick={() => setDeleteExam(row)}
+            className="p-2 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 cursor-pointer"
           >
             <Trash2 size={14} />
           </button>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
-  const renderBoxItem = (item) => (
-    <div
-      style={{
-        background: '#ffffff',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        padding: '20px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
-      }}
-    >
-      <div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
-          <div
-            style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              background: '#eff6ff',
-              color: '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <CalendarCheck size={22} />
-          </div>
+  const renderBoxItem = (row) => {
+    const st = getExamStatus(row);
+    const checked = Number(row.checked_in_count || 0);
+    const total = Number(row.total_candidates || 0);
+    const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
 
-          <span
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: '6px',
-              background: '#eff6ff',
-              color: '#2563eb'
-            }}
-          >
-            {item.checked_in_count || 0}/{item.total_candidates || 0} check-in
-          </span>
-        </div>
-
-        <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
-          {item.ten_mon}
-        </div>
-        <div style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: '12px' }}>
-          Ngày: <span style={{ fontWeight: 600, color: '#0f172a' }}>{new Date(item.ngay_thi).toLocaleDateString('vi-VN')}</span>
-        </div>
-
-        <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <div>
-            <strong style={{ color: '#64748b' }}>Giờ:</strong> {item.gio_bat_dau} - {item.gio_ket_thuc}
-          </div>
-          <div>
-            <strong style={{ color: '#64748b' }}>Phòng:</strong> {item.phong_thi}
-          </div>
-          <div>
-            <strong style={{ color: '#64748b' }}>Kỳ:</strong> {item.ten_hoc_ky}
-          </div>
-        </div>
-      </div>
-
+    return (
       <div
-        style={{
-          marginTop: '16px',
-          paddingTop: '12px',
-          borderTop: '1px solid #f1f5f9',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}
+        key={row.id}
+        className="bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md hover:border-blue-200 transition-all"
       >
-        <button
-          onClick={() => handleSelectExam(item)}
-          style={{
-            border: 'none',
-            background: '#eff6ff',
-            color: '#2563eb',
-            padding: '5px 10px',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontSize: '0.78rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          <Users size={13} /> Thí sinh
-        </button>
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+              {row.ma_mon || `#${row.id}`}
+            </span>
+            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
+              {st.label}
+            </span>
+          </div>
+          <h4 className="text-base font-bold text-slate-900 leading-snug mb-1">{row.ten_mon}</h4>
+          <p className="text-xs text-slate-500 mb-3">{row.ten_hoc_ky}</p>
 
-        <div style={{ display: 'flex', gap: '4px' }}>
-          <button
-            onClick={() => setDetailExam(item)}
-            style={{ border: 'none', background: '#f1f5f9', color: '#334155', padding: '5px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Eye size={13} />
-          </button>
-          <button
-            onClick={() => setEditExam(item)}
-            style={{ border: 'none', background: '#eff6ff', color: '#2563eb', padding: '5px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Edit2 size={13} />
-          </button>
-          <button
-            onClick={() => setDeleteExam(item)}
-            style={{ border: 'none', background: '#fef2f2', color: '#dc2626', padding: '5px 8px', borderRadius: '6px', cursor: 'pointer' }}
-          >
-            <Trash2 size={13} />
-          </button>
+          <div className="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs text-slate-600 border border-slate-100">
+            <div className="flex items-center gap-2">
+              <Calendar size={13} className="text-[#1B4498] shrink-0" />
+              <span className="font-semibold text-slate-800">{formatYmdVi(toLocalYmd(row.ngay_thi))}</span>
+              <span className="text-slate-400">•</span>
+              <span className="font-mono">{toTimeInput(row.gio_bat_dau)} – {toTimeInput(row.gio_ket_thuc)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin size={13} className="text-[#1B4498] shrink-0" />
+              <span className="font-semibold text-slate-800">{row.phong_thi}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <UserCheck size={13} className="text-slate-400 shrink-0" />
+              <span className={row.ten_giam_thi ? 'text-slate-700 font-medium' : 'text-amber-600 font-semibold'}>
+                {row.ten_giam_thi || 'Chưa phân công cán bộ coi thi'}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <div className="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+              <span>Tiến độ Check-in Face AI</span>
+              <span className="text-[#1B4498] font-bold">{checked}/{total} SV ({pct}%)</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-[#1B4498] rounded-full" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleSelectExam(row)}
+              className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Users size={13} /> Thí sinh
+            </button>
+            <button
+              type="button"
+              disabled={st.isExpired}
+              onClick={() => !st.isExpired && handleToggleExamActive(row.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
+                st.isExpired
+                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : row.is_active
+                    ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer'
+              }`}
+            >
+              {row.is_active && !st.isExpired ? <Lock size={13} /> : <Unlock size={13} />}
+              {st.isExpired ? 'Hết giờ' : row.is_active ? 'Khóa' : 'Mở'}
+            </button>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setDetailExam(row)}
+              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+              title="Xem chi tiết"
+            >
+              <Eye size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditExam(row)}
+              className="p-1.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-[#1B4498] cursor-pointer"
+              title="Chỉnh sửa"
+            >
+              <Edit2 size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteExam(row)}
+              className="p-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 cursor-pointer"
+              title="Xóa"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
+
+  const weekEndYmd = shiftYmd(weekAnchorYmd, 6);
+  const hasActiveFilters = statusFilter !== 'all' || searchQuery.trim() !== '';
 
   return (
-    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto">
+    <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5 animate-fade-in">
       {notice && (
         <Notification
           type={notice.type}
@@ -658,134 +1030,768 @@ export default function ExamManagement() {
         />
       )}
 
-      <DataView
-        title="Quản lý Ca thi & Thí sinh"
-        subtitle="Tổ chức các ca thi học phần, phân phòng và điều phối check-in thí sinh bằng Face AI"
-        data={exams}
-        columns={columns}
-        renderListItem={renderListItem}
-        renderBoxItem={renderBoxItem}
-        searchKeys={['ten_mon', 'phong_thi', 'ten_hoc_ky']}
-        searchPlaceholder="Tìm kiếm ca thi theo môn, phòng thi, học kỳ..."
-        actions={
-          <button
-            onClick={() => setIsExamModalOpen(true)}
-            className="inline-flex items-center gap-2 py-2 px-3.5 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
-          >
-            <Plus size={16} /> <span>Tạo Ca thi mới</span>
-          </button>
-        }
-      />
+      {/* Header + View Switcher + Primary CTA */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[#1B4498] text-white flex items-center justify-center shadow-sm shadow-[#1B4498]/25 shrink-0">
+            <CalendarDays size={22} />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              Quản lý Lịch thi & Ca thi
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Xếp lịch thi trực quan theo tuần, cảnh báo trùng phòng & giám thị, điều phối cổng điểm danh Face AI
+            </p>
+          </div>
+        </div>
 
-      {/* Selected Exam Candidates Panel */}
-      {selectedExam && (
-        <div className="mt-6 sm:mt-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6">
-          <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
-            <div>
-              <h3 className="m-0 text-base sm:text-lg text-slate-900 font-bold">
-                Thí sinh Ca thi: {selectedExam.ten_mon}
-              </h3>
-              <p className="m-0 text-xs sm:text-sm text-slate-500">
-                Phòng: {selectedExam.phong_thi} • Ngày thi: {new Date(selectedExam.ngay_thi).toLocaleDateString('vi-VN')}
-              </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Segmented View Toggle */}
+          <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                viewMode === 'calendar'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid size={15} />
+              Lịch thi tuần
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-white text-[#1B4498] shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <TableIcon size={15} />
+              Danh sách Ca thi
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openCreateExamModal(null)}
+            className="inline-flex items-center gap-2 py-2.5 px-4 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer"
+          >
+            <Plus size={16} />
+            <span>Tạo Ca thi mới</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tổng số ca thi</p>
+            <p className="text-2xl font-black text-slate-900 mt-1">{kpiStats.total}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {selectedSemesterId === 'all' ? 'Toàn bộ học kỳ' : 'Trong học kỳ đang chọn'}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <CalendarCheck size={20} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Cổng đang mở</p>
+            <p className="text-2xl font-black text-emerald-700 mt-1">{kpiStats.openGates}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Cho phép SV check-in AI</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+            <Unlock size={20} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1B4498]">Sắp / Đang thi</p>
+            <p className="text-2xl font-black text-[#1B4498] mt-1">{kpiStats.upcomingOrLive}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Ca thi còn hiệu lực</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-100 flex items-center justify-center shrink-0">
+            <Clock size={20} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Check-in Thí sinh</p>
+            <p className="text-2xl font-black text-slate-900 mt-1">
+              {kpiStats.checkedInTotal}
+              <span className="text-sm font-semibold text-slate-400">/{kpiStats.totalCandidates}</span>
+            </p>
+            <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">
+              Đạt {kpiStats.checkinPct}% tổng lượt xếp thi
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+            <ShieldCheck size={20} />
+          </div>
+        </div>
+      </div>
+
+      {/* Unified Smart Filter Toolbar */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Left: Semester + Search */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+            <div className="sm:w-72 shrink-0">
+              <select
+                value={selectedSemesterId}
+                onChange={(e) => handleSemesterFilterChange(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] cursor-pointer"
+              >
+                <option value="all">Tất cả Học kỳ ({exams.length} ca thi)</option>
+                {semesters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {formatSemesterOptionLabel(s)}
+                  </option>
+                ))}
+              </select>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              <button
-                onClick={() => setIsAssignModalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Plus size={15} /> Xếp Thí sinh
-              </button>
-              <button
-                onClick={() => setSelectedExam(null)}
-                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
-              >
-                Đóng
-              </button>
+
+            <div className="relative flex-1 max-w-md">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm nhanh theo môn thi, mã môn, phòng thi, cán bộ coi thi..."
+                className="w-full pl-9 pr-8 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
           </div>
 
-          {candidates.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
-              Chưa có thí sinh nào được xếp vào ca thi này. Bấm "Xếp Thí sinh" để thêm vào danh sách.
+          {/* Right: Status Filter Pills */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {[
+              { id: 'all', label: 'Tất cả' },
+              { id: 'open', label: 'Đang mở cổng' },
+              { id: 'upcoming', label: 'Sắp & Đang thi' },
+              { id: 'expired', label: 'Đã hết giờ' }
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setStatusFilter(pill.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  statusFilter === pill.id
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setSearchQuery('');
+                }}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 inline-flex items-center gap-1 cursor-pointer"
+                title="Đặt lại bộ lọc"
+              >
+                <RotateCcw size={12} /> Xóa lọc
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Week Navigation Bar (Calendar Mode only) */}
+        {viewMode === 'calendar' && (
+          <div className="pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setWeekAnchorYmd((prev) => shiftYmd(prev, -7))}
+                  className="p-2 rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
+                  title="Tuần trước"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeekAnchorYmd(getMondayYmd(todayYmd))}
+                  className="px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-[#1B4498] rounded-lg transition-colors cursor-pointer"
+                >
+                  Tuần này
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeekAnchorYmd((prev) => shiftYmd(prev, 7))}
+                  className="p-2 rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
+                  title="Tuần sau"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+
+              <div className="px-3.5 py-2 rounded-xl bg-blue-50/70 border border-blue-100 text-xs sm:text-sm font-bold text-[#1B4498] flex items-center gap-2">
+                <Calendar size={15} />
+                <span>
+                  {formatYmdVi(weekAnchorYmd)} – {formatYmdVi(weekEndYmd)}
+                </span>
+              </div>
+
+              <input
+                type="date"
+                value={weekAnchorYmd}
+                onChange={(e) => {
+                  if (e.target.value) setWeekAnchorYmd(getMondayYmd(e.target.value));
+                }}
+                title="Chọn ngày để nhảy đến tuần tương ứng"
+                className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                <span className={`w-2 h-2 rounded-full ${weekExamMap.countInWeek > 0 ? 'bg-[#1B4498]' : 'bg-slate-400'}`} />
+                {weekExamMap.countInWeek} ca thi trong tuần
+              </span>
+
+              {weekExamMap.countInWeek === 0 && nearestExamYmd && (
+                <button
+                  type="button"
+                  onClick={() => setWeekAnchorYmd(getMondayYmd(nearestExamYmd))}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold border border-blue-200 transition-colors cursor-pointer"
+                >
+                  <Sparkles size={13} />
+                  Đến tuần có ca thi ({formatYmdVi(nearestExamYmd)})
+                  <ArrowRight size={13} />
+                </button>
+              )}
+
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                Bấm vào ô trống trên lịch để xếp ca thi nhanh
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* MAIN CONTENT: WEEKLY CALENDAR OR DATAVIEW */}
+      {viewMode === 'calendar' ? (
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          {loading && exams.length === 0 ? (
+            <div className="p-12 text-center text-slate-400">
+              <div className="inline-block animate-spin rounded-full h-7 w-7 border-4 border-[#1B4498] border-t-transparent mb-2" />
+              <p className="text-sm font-semibold">Đang tải lịch thi...</p>
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1060px] border-collapse table-fixed">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.82rem' }}>
-                    <th style={{ padding: '10px' }}>SBD</th>
-                    <th style={{ padding: '10px' }}>Mã SV</th>
-                    <th style={{ padding: '10px' }}>Họ và Tên</th>
-                    <th style={{ padding: '10px' }}>Lớp</th>
-                    <th style={{ padding: '10px' }}>Vị trí ngồi</th>
-                    <th style={{ padding: '10px' }}>Check-in</th>
+                  <tr className="border-b border-slate-200">
+                    <th className="w-32 bg-slate-50/90 p-3 text-left border-r border-slate-200 sticky left-0 z-10">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Khung Ca thi
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-medium">5 ca tiêu chuẩn</span>
+                    </th>
+                    {weekDays.map((day) => (
+                      <th
+                        key={day.ymd}
+                        className={`p-3 text-center border-r last:border-r-0 border-slate-200 transition-colors ${
+                          day.isToday
+                            ? 'bg-[#1B4498] text-white'
+                            : 'bg-slate-50/80 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-1.5">
+                          <span className="text-xs font-extrabold uppercase tracking-wide">
+                            {day.label}
+                          </span>
+                          {day.isToday && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
+                              Hôm nay
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className={`text-xs font-mono mt-0.5 ${
+                            day.isToday ? 'text-blue-100 font-bold' : 'text-slate-500'
+                          }`}
+                        >
+                          {day.shortDate}
+                        </div>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {candidates.map((c) => (
-                    <tr key={c.sinh_vien_id} style={{ borderBottom: '1px solid #f1f5f9', fontSize: '0.88rem' }}>
-                      <td style={{ padding: '12px 10px', fontWeight: 700, color: '#2563eb' }}>{c.so_bao_danh}</td>
-                      <td style={{ padding: '12px 10px', color: '#0f172a' }}>{c.ma_sv}</td>
-                      <td style={{ padding: '12px 10px', fontWeight: 600, color: '#1e293b' }}>{c.ho_ten}</td>
-                      <td style={{ padding: '12px 10px', color: '#64748b' }}>{c.ten_lop}</td>
-                      <td style={{ padding: '12px 10px', color: '#475569' }}>{c.vi_tri_ngoi || '---'}</td>
-                      <td style={{ padding: '12px 10px' }}>
-                        <span
-                          style={{
-                            fontSize: '0.75rem',
-                            padding: '3px 8px',
-                            borderRadius: '9999px',
-                            fontWeight: 600,
-                            background: c.trang_thai === 'checkin' ? '#ecfdf5' : '#fffbeb',
-                            color: c.trang_thai === 'checkin' ? '#059669' : '#b45309'
-                          }}
-                        >
-                          {c.trang_thai === 'checkin' ? 'Đã Check-in' : 'Chưa Check-in'}
-                        </span>
+
+                <tbody className="divide-y divide-slate-200">
+                  {EXAM_SHIFTS.map((shift) => (
+                    <tr key={shift.id} className="align-top">
+                      {/* Left Shift Header */}
+                      <td className="p-3 bg-slate-50/90 border-r border-slate-200 sticky left-0 z-10">
+                        <div className="font-bold text-xs text-slate-900">{shift.name}</div>
+                        <div className="text-[11px] font-mono font-semibold text-[#1B4498] mt-0.5">
+                          {shift.range}
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">{shift.sub}</div>
                       </td>
+
+                      {/* 7 Day Cells */}
+                      {weekDays.map((day) => {
+                        const cellKey = `${day.ymd}__${shift.id}`;
+                        const cellExams = weekExamMap.map[cellKey] || [];
+                        return (
+                          <td
+                            key={cellKey}
+                            className={`p-2 border-r last:border-r-0 border-slate-200/80 min-h-[124px] transition-colors ${
+                              day.isToday ? 'bg-blue-50/25' : 'bg-white'
+                            }`}
+                          >
+                            <div className="flex flex-col gap-2 min-h-[108px]">
+                              {cellExams.map((ex) => {
+                                const st = getExamStatus(ex);
+                                const checked = Number(ex.checked_in_count || 0);
+                                const total = Number(ex.total_candidates || 0);
+                                const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+                                const isSelected = selectedExam?.id === ex.id;
+
+                                const accentBorder = st.isExpired
+                                  ? 'border-l-slate-300 bg-slate-50/70'
+                                  : ex.is_active
+                                    ? 'border-l-emerald-500 bg-white'
+                                    : 'border-l-[#1B4498] bg-white';
+
+                                return (
+                                  <div
+                                    key={ex.id}
+                                    className={`group rounded-xl border border-slate-200/90 border-l-[3.5px] p-2.5 shadow-sm hover:shadow-md transition-all ${accentBorder} ${
+                                      isSelected ? 'ring-2 ring-[#1B4498]/35 border-[#1B4498]' : ''
+                                    }`}
+                                  >
+                                    {/* Card Top: Code + Gate Status */}
+                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 truncate max-w-[78px]">
+                                        {ex.ma_mon || `#${ex.id}`}
+                                      </span>
+                                      {st.isExpired ? (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200/80 text-slate-600 shrink-0">
+                                          Hết giờ
+                                        </span>
+                                      ) : ex.is_active ? (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                          Mở cổng
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-[#1B4498] border border-blue-100 shrink-0">
+                                          Đã khóa
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Subject Name */}
+                                    <button
+                                      type="button"
+                                      onClick={() => setDetailExam(ex)}
+                                      className="text-left text-xs font-bold text-slate-900 hover:text-[#1B4498] line-clamp-2 leading-snug mb-1.5 cursor-pointer w-full"
+                                      title={ex.ten_mon}
+                                    >
+                                      {ex.ten_mon}
+                                    </button>
+
+                                    {/* Metadata */}
+                                    <div className="space-y-0.5 text-[11px] text-slate-500">
+                                      <div className="flex items-center gap-1 font-mono text-slate-700 font-semibold">
+                                        <Clock size={11} className="text-slate-400 shrink-0" />
+                                        {toTimeInput(ex.gio_bat_dau)} – {toTimeInput(ex.gio_ket_thuc)}
+                                      </div>
+                                      <div className="flex items-center gap-1 truncate">
+                                        <MapPin size={11} className="text-[#1B4498] shrink-0" />
+                                        <span className="font-semibold text-slate-700 truncate">{ex.phong_thi}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1 truncate">
+                                        <UserCheck size={11} className="text-slate-400 shrink-0" />
+                                        <span
+                                          className={`truncate ${
+                                            ex.ten_giam_thi ? 'text-slate-600' : 'text-amber-600 font-semibold'
+                                          }`}
+                                        >
+                                          {ex.ten_giam_thi || 'Chưa gán CBCT'}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Candidate progress */}
+                                    <div className="mt-2 pt-1.5 border-t border-slate-100">
+                                      <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1">
+                                        <span className="inline-flex items-center gap-1">
+                                          <Users size={10} /> {checked}/{total} SV
+                                        </span>
+                                        <span>{pct}%</span>
+                                      </div>
+                                      <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                                        <div
+                                          className={`h-full rounded-full ${
+                                            ex.is_active && !st.isExpired ? 'bg-emerald-500' : 'bg-[#1B4498]'
+                                          }`}
+                                          style={{ width: `${pct}%` }}
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* Quick Action Bar */}
+                                    <div className="mt-2 flex items-center justify-between gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectExam(ex)}
+                                        className="flex-1 py-1 px-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                        title="Quản lý & Xếp thí sinh"
+                                      >
+                                        <Users size={11} /> Thí sinh
+                                      </button>
+
+                                      {!st.isExpired && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleExamActive(ex.id)}
+                                          className={`p-1 rounded-lg cursor-pointer transition-colors ${
+                                            ex.is_active
+                                              ? 'bg-rose-50 hover:bg-rose-100 text-rose-600'
+                                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                          }`}
+                                          title={ex.is_active ? 'Khóa cổng check-in' : 'Mở cổng check-in'}
+                                        >
+                                          {ex.is_active ? <Lock size={12} /> : <Unlock size={12} />}
+                                        </button>
+                                      )}
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditExam(ex)}
+                                        className="p-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-[#1B4498] cursor-pointer transition-colors"
+                                        title="Chỉnh sửa ca thi"
+                                      >
+                                        <Edit2 size={12} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeleteExam(ex)}
+                                        className="p-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer transition-colors"
+                                        title="Xóa ca thi"
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+
+                              {/* Quick Add Slot Button */}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openCreateExamModal({
+                                    ngay_thi: day.ymd,
+                                    gio_bat_dau: shift.start,
+                                    gio_ket_thuc: shift.end,
+                                    shiftName: shift.name
+                                  })
+                                }
+                                className={`w-full rounded-xl border border-dashed transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                                  cellExams.length === 0
+                                    ? 'flex-1 min-h-[100px] border-slate-200/80 text-slate-300 hover:border-[#1B4498]/50 hover:bg-blue-50/40 hover:text-[#1B4498]'
+                                    : 'py-1.5 border-slate-200 text-slate-400 hover:border-[#1B4498]/50 hover:bg-blue-50/40 hover:text-[#1B4498] text-[11px] font-semibold'
+                                }`}
+                                title={`Thêm ca thi mới vào ${day.label} (${day.shortDate}) - ${shift.name}`}
+                              >
+                                <Plus size={14} />
+                                <span className="text-[11px] font-semibold">
+                                  {cellExams.length === 0 ? 'Xếp ca thi' : 'Thêm phòng'}
+                                </span>
+                              </button>
+                            </div>
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+
+          {/* Calendar Legend Footer */}
+          <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm border-l-4 border-emerald-500 bg-white border border-slate-200" />
+                Đang mở cổng Check-in AI
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm border-l-4 border-[#1B4498] bg-white border border-slate-200" />
+                Sắp thi (Cổng đang khóa)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm border-l-4 border-slate-300 bg-slate-50 border border-slate-200" />
+                Đã hết giờ thi
+              </span>
+            </div>
+            <span className="font-medium text-slate-400">
+              Hiển thị {filteredExams.length} ca thi phù hợp bộ lọc
+            </span>
+          </div>
+        </div>
+      ) : (
+        <DataView
+          title="Danh sách Ca thi chi tiết"
+          subtitle="Chuyển đổi linh hoạt giữa Bảng, Danh sách và Thẻ lưới — đồng bộ bộ lọc học kỳ ở trên"
+          data={filteredExams}
+          columns={columns}
+          renderListItem={renderListItem}
+          renderBoxItem={renderBoxItem}
+          searchKeys={['ten_mon', 'ma_mon', 'phong_thi', 'ten_hoc_ky', 'ten_giam_thi']}
+          searchPlaceholder="Lọc nhanh trong bảng..."
+        />
+      )}
+
+      {/* Selected Exam Candidates Panel */}
+      {selectedExam && (
+        <div
+          ref={candidatesSectionRef}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+        >
+          <div className="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1B4498] border border-blue-200 flex items-center justify-center shrink-0">
+                <Users size={19} />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg text-slate-900 font-bold leading-snug">
+                  Danh sách Thí sinh: {selectedExam.ten_mon}
+                </h3>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-0.5">
+                  <span className="font-semibold text-slate-700">Phòng {selectedExam.phong_thi}</span>
+                  <span>•</span>
+                  <span>{formatYmdVi(toLocalYmd(selectedExam.ngay_thi))}</span>
+                  <span>•</span>
+                  <span className="font-mono">
+                    {toTimeInput(selectedExam.gio_bat_dau)} – {toTimeInput(selectedExam.gio_ket_thuc)}
+                  </span>
+                  <span>•</span>
+                  <span className="font-bold text-[#1B4498]">{candidates.length} thí sinh</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={candidateSearch}
+                  onChange={(e) => setCandidateSearch(e.target.value)}
+                  placeholder="Tìm SBD, Mã SV, Họ tên..."
+                  className="pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] w-52"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={openAssignModal}
+                className="px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition-colors shadow-sm"
+              >
+                <Plus size={15} /> Xếp Thí sinh
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedExam(null)}
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5">
+            {loadingCandidates ? (
+              <div className="py-10 text-center text-slate-400 text-sm">
+                Đang tải danh sách thí sinh...
+              </div>
+            ) : filteredCandidates.length === 0 ? (
+              <div className="py-10 text-center text-slate-400">
+                <Users size={34} className="mx-auto mb-2 opacity-30" />
+                <p className="text-sm font-semibold text-slate-600">
+                  {candidates.length === 0
+                    ? 'Chưa có thí sinh nào được xếp vào ca thi này.'
+                    : 'Không tìm thấy thí sinh khớp từ khóa.'}
+                </p>
+                {candidates.length === 0 && (
+                  <p className="text-xs text-slate-400 mt-1">
+                    Bấm "Xếp Thí sinh" để gán sinh viên và cấp số báo danh (SBD).
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500 uppercase text-[11px] font-bold tracking-wider">
+                      <th className="py-2.5 px-3">SBD</th>
+                      <th className="py-2.5 px-3">Mã SV</th>
+                      <th className="py-2.5 px-3">Họ và Tên</th>
+                      <th className="py-2.5 px-3">Lớp</th>
+                      <th className="py-2.5 px-3">Vị trí ngồi</th>
+                      <th className="py-2.5 px-3">Face AI</th>
+                      <th className="py-2.5 px-3">Check-in</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredCandidates.map((c) => (
+                      <tr key={c.sinh_vien_id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-3 font-mono font-bold text-[#1B4498]">
+                          {c.so_bao_danh}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-slate-700">{c.ma_sv}</td>
+                        <td className="py-3 px-3 font-semibold text-slate-900">{c.ho_ten}</td>
+                        <td className="py-3 px-3 text-slate-600">{c.ten_lop || '---'}</td>
+                        <td className="py-3 px-3">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+                            {c.vi_tri_ngoi || '---'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          {c.has_face_registered ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-100">
+                              <CheckCircle2 size={11} /> Đã có Face
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">
+                              Chưa đăng ký
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+                              c.trang_thai === 'checkin'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : c.trang_thai === 'suspicious'
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
+                          >
+                            {c.trang_thai === 'checkin'
+                              ? 'Đã Check-in'
+                              : c.trang_thai === 'suspicious'
+                                ? 'Nghi vấn'
+                                : 'Chưa Check-in'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Modal Thêm Ca Thi */}
+      {/* Modal Tạo Ca Thi Mới (Nâng cấp chuyên nghiệp) */}
       <Modal
         isOpen={isExamModalOpen}
         onClose={() => setIsExamModalOpen(false)}
         title="Tạo Ca thi mới"
+        maxWidth="max-w-2xl"
       >
         <form onSubmit={handleCreateExam} className="space-y-4">
+          {/* Selected Calendar Slot Banner */}
+          {createContextSlot && (
+            <div className="rounded-xl bg-blue-50/80 border border-blue-200/80 p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-[#1B4498] text-white flex items-center justify-center shrink-0">
+                  <Calendar size={17} />
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#1B4498]">
+                    Vị trí đã chọn trên Lịch thi tuần
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-900">
+                    {getVietnameseWeekday(examForm.ngay_thi)} ({formatYmdVi(examForm.ngay_thi)}) •{' '}
+                    {createContextSlot.shiftName || 'Ca thi'}
+                  </div>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-[#1B4498] text-white font-mono text-xs font-bold">
+                {examForm.gio_bat_dau} – {examForm.gio_ket_thuc}
+              </span>
+            </div>
+          )}
+
+          {/* Subject (with quick search) + Semester */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Môn thi <span className="text-red-500">*</span>
-              </label>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Môn thi <span className="text-rose-500">*</span>
+                </label>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {filteredSubjectsForForm.length} môn
+                </span>
+              </div>
+              <div className="relative">
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={subjectSearch}
+                  onChange={(e) => setSubjectSearch(e.target.value)}
+                  placeholder="Lọc nhanh mã môn hoặc tên môn..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1B4498]"
+                />
+              </div>
               <select
+                required
                 value={examForm.mon_hoc_id}
                 onChange={(e) => setExamForm({ ...examForm, mon_hoc_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
+                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium"
               >
-                {subjects.map((s) => (
+                <option value="">-- Chọn môn học --</option>
+                {filteredSubjectsForForm.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.ten_mon}
+                    {s.ma_mon ? `[${s.ma_mon}] ` : ''}{s.ten_mon}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Học kỳ <span className="text-red-500">*</span>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Học kỳ <span className="text-rose-500">*</span>
               </label>
               <select
+                required
                 value={examForm.hoc_ky_id}
                 onChange={(e) => setExamForm({ ...examForm, hoc_ky_id: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
+                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium sm:mt-[34px]"
               >
                 {semesters.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -796,26 +1802,27 @@ export default function ExamManagement() {
             </div>
           </div>
 
+          {/* Date + Room */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {(() => {
               const chosenSem = semesters.find((s) => String(s.id) === String(examForm.hoc_ky_id));
               return (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Ngày thi <span className="text-red-500">*</span>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Ngày thi <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="date"
                     required
-                    min={chosenSem?.ngay_bat_dau || undefined}
-                    max={chosenSem?.ngay_ket_thuc || undefined}
+                    min={chosenSem?.ngay_bat_dau ? toLocalYmd(chosenSem.ngay_bat_dau) : undefined}
+                    max={chosenSem?.ngay_ket_thuc ? toLocalYmd(chosenSem.ngay_ket_thuc) : undefined}
                     value={examForm.ngay_thi}
                     onChange={(e) => setExamForm({ ...examForm, ngay_thi: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium"
                   />
                   {chosenSem?.ngay_bat_dau && chosenSem?.ngay_ket_thuc && (
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Trong khung {chosenSem.ten_hoc_ky}: {formatYmdVi(chosenSem.ngay_bat_dau)} – {formatYmdVi(chosenSem.ngay_ket_thuc)}
+                      Khung {chosenSem.ten_hoc_ky}: {formatYmdVi(chosenSem.ngay_bat_dau)} – {formatYmdVi(chosenSem.ngay_ket_thuc)}
                     </p>
                   )}
                 </div>
@@ -823,31 +1830,124 @@ export default function ExamManagement() {
             })()}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Phòng thi <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Phòng thi <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                required
-                placeholder="vd: P.Thi 401 - Nhà B1"
-                value={examForm.phong_thi}
-                onChange={(e) => setExamForm({ ...examForm, phong_thi: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
-              />
+              <div className="relative">
+                <Building2 size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  list="smartedu-exam-rooms"
+                  placeholder="vd: P.Thi 401 - Nhà B1"
+                  value={examForm.phong_thi}
+                  onChange={(e) => setExamForm({ ...examForm, phong_thi: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 placeholder-slate-400 font-medium"
+                />
+                <datalist id="smartedu-exam-rooms">
+                  {roomSuggestions.map((r) => (
+                    <option key={r} value={r} />
+                  ))}
+                </datalist>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Cán bộ coi thi / Giám thị
-            </label>
+          {/* Quick Shift Presets + Native Time Pickers */}
+          <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Chọn nhanh Khung ca thi
+              </span>
+              {durationMinutes > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1B4498] border border-blue-100 text-[11px] font-bold">
+                  Thời lượng: {durationMinutes} phút
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {EXAM_SHIFTS.map((sh) => {
+                const isActiveShift =
+                  examForm.gio_bat_dau === sh.start && examForm.gio_ket_thuc === sh.end;
+                return (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() =>
+                      setExamForm((p) => ({
+                        ...p,
+                        gio_bat_dau: sh.start,
+                        gio_ket_thuc: sh.end
+                      }))
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+                      isActiveShift
+                        ? 'bg-[#1B4498] text-white border-[#1B4498] shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-[#1B4498]/50 hover:text-[#1B4498]'
+                    }`}
+                  >
+                    {sh.name} ({sh.start}–{sh.end})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Giờ bắt đầu <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={examForm.gio_bat_dau}
+                  onChange={(e) => setExamForm({ ...examForm, gio_bat_dau: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-mono font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Giờ kết thúc <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={examForm.gio_ket_thuc}
+                  onChange={(e) => setExamForm({ ...examForm, gio_ket_thuc: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-mono font-semibold"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Proctor / Teacher Picker */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Cán bộ coi thi / Điểm danh ca thi
+              </label>
+              <span className="text-[11px] text-slate-400">
+                {filteredTeachersForForm.length} giảng viên
+              </span>
+            </div>
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={teacherSearch}
+                onChange={(e) => setTeacherSearch(e.target.value)}
+                placeholder="Tìm nhanh theo mã GV hoặc họ tên..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1B4498]"
+              />
+            </div>
             <select
               value={examForm.giang_vien_id}
               onChange={(e) => setExamForm({ ...examForm, giang_vien_id: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800"
+              className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] text-slate-800 font-medium"
             >
-              <option value="">-- Chưa phân công giám thị --</option>
-              {teachers.map((t) => (
+              <option value="">-- Chưa phân công cán bộ coi thi --</option>
+              {filteredTeachersForForm.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.ho_ten} ({t.ma_gv})
                 </option>
@@ -855,49 +1955,37 @@ export default function ExamManagement() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Giờ bắt đầu
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="08:00:00"
-                value={examForm.gio_bat_dau}
-                onChange={(e) => setExamForm({ ...examForm, gio_bat_dau: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
-              />
+          {/* Real-time Conflict Warning */}
+          {createConflicts.length > 0 && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5 text-amber-800">
+                <AlertTriangle size={15} className="shrink-0" />
+                Phát hiện cảnh báo trùng lịch thi ({createConflicts.length})
+              </div>
+              <ul className="list-disc pl-5 space-y-1 text-amber-800">
+                {createConflicts.map((c, idx) => (
+                  <li key={idx}>{c.text}</li>
+                ))}
+              </ul>
             </div>
+          )}
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Giờ kết thúc
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="10:00:00"
-                value={examForm.gio_ket_thuc}
-                onChange={(e) => setExamForm({ ...examForm, gio_ket_thuc: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] transition-all text-slate-800 placeholder-slate-400"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-100">
+          {/* Footer Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsExamModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] rounded-lg shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+              disabled={submittingExam}
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
             >
-              Tạo Ca thi
+              <Plus size={16} />
+              {submittingExam ? 'Đang tạo ca thi...' : 'Lưu & Tạo Ca thi'}
             </button>
           </div>
         </form>
@@ -907,49 +1995,70 @@ export default function ExamManagement() {
       <Modal
         isOpen={isAssignModalOpen}
         onClose={() => setIsAssignModalOpen(false)}
-        title={`Xếp Thí sinh vào Ca thi: ${selectedExam?.ten_mon}`}
+        title={`Xếp Thí sinh vào Ca thi: ${selectedExam?.ten_mon || ''}`}
       >
-        <form onSubmit={handleAssignCandidate} className="flex flex-col gap-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Chọn Sinh viên *
-            </label>
+        <form onSubmit={handleAssignCandidate} className="space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Chọn Sinh viên <span className="text-rose-500">*</span>
+              </label>
+              <span className="text-[11px] text-slate-400">
+                {filteredStudentsForAssign.length} sinh viên
+              </span>
+            </div>
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+                placeholder="Tìm nhanh theo Mã SV, Họ tên hoặc Lớp..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1B4498]"
+              />
+            </div>
             <select
+              required
               value={assignForm.sinh_vien_id}
               onChange={(e) => setAssignForm({ ...assignForm, sinh_vien_id: e.target.value })}
-              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498]"
             >
-              {students.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.ho_ten} ({st.ma_sv}) - {st.ten_lop}
-                </option>
-              ))}
+              {filteredStudentsForAssign.map((st) => {
+                const alreadyIn = assignedStudentIds.has(String(st.id));
+                return (
+                  <option key={st.id} value={st.id}>
+                    {st.ho_ten} ({st.ma_sv}) - {st.ten_lop || 'Chưa có lớp'} {alreadyIn ? '✓ Đã xếp' : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Số báo danh (SBD) *
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Số báo danh (SBD) <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
+                placeholder="vd: SBD001"
                 value={assignForm.so_bao_danh}
                 onChange={(e) => setAssignForm({ ...assignForm, so_bao_danh: e.target.value })}
-                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498] font-mono font-semibold"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Vị trí ngồi thi
               </label>
               <input
                 type="text"
+                placeholder="vd: Bàn 01"
                 value={assignForm.vi_tri_ngoi}
                 onChange={(e) => setAssignForm({ ...assignForm, vi_tri_ngoi: e.target.value })}
-                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498]"
               />
             </div>
           </div>
@@ -958,13 +2067,13 @@ export default function ExamManagement() {
             <button
               type="button"
               onClick={() => setIsAssignModalOpen(false)}
-              className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer font-semibold text-sm"
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer font-semibold text-sm"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-sm cursor-pointer shadow-sm"
+              className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-sm cursor-pointer shadow-sm"
             >
               Xác nhận xếp chỗ
             </button>
@@ -983,6 +2092,7 @@ export default function ExamManagement() {
       <ExamEditModal
         isOpen={Boolean(editExam)}
         exam={editExam}
+        exams={exams}
         subjects={subjects}
         semesters={semesters}
         teachers={teachers}
