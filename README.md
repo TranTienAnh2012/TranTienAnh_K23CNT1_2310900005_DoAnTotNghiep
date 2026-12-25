@@ -7,7 +7,8 @@ Sinh viên thực hiện: **Trần Tiến Anh** — Lớp `K23CNT1` — MSSV `23
 
 ## Tài liệu hướng dẫn nhanh
 
-- **[Hướng dẫn Cài đặt Hệ thống & Tài khoản Đăng nhập](HUONG_DAN_CAI_DAT_VA_TAI_KHOAN.md)** *(Bắt đầu tại đây)*
+- **[Hướng dẫn Cài đặt Hệ thống & Tài khoản Đăng nhập](HUONG_DAN_CAI_DAT_VA_TAI_KHOAN.md)** *(Cài đặt môi trường, CSDL, `.env`, khởi chạy & tài khoản mẫu)*
+- **[Hướng dẫn Sử dụng Hệ thống (User Guide)](HUONG_DAN_SU_DUNG.md)** *(Hướng dẫn thao tác chi tiết cho 4 phân hệ & kịch bản Demo)*
 - **Tài liệu luồng kỹ thuật (`docs/`):**
   - [Tổng quan luồng hệ thống](docs/00_TONG_QUAN_LUONG_HE_THONG.md)
   - [Luồng Frontend ↔ Backend](docs/01_LUONG_FRONTEND_BACKEND.md)
