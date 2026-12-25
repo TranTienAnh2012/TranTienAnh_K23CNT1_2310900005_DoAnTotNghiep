@@ -37,7 +37,8 @@ export default function FallbackApprovalPanel({
   highlightId = null,
   role = 'admin', // 'admin' | 'teacher'
   onRefresh,
-  onReview
+  onReview,
+  onSelectSession = null
 }) {
   const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'teacher' | 'student' (Admin only)
   const [noteMap, setNoteMap] = useState({});
@@ -58,11 +59,15 @@ export default function FallbackApprovalPanel({
     if (processingId) return;
     try {
       setProcessingId(item.id);
-      await onReview(item.id, {
-        decision,
-        review_note: noteMap[item.id] || '',
-        close_session_on_reject: Boolean(closeOnRejectMap[item.id])
-      });
+      await onReview(
+        item.id,
+        {
+          decision,
+          review_note: noteMap[item.id] || '',
+          close_session_on_reject: Boolean(closeOnRejectMap[item.id])
+        },
+        item
+      );
     } finally {
       setProcessingId(null);
     }
@@ -286,9 +291,20 @@ export default function FallbackApprovalPanel({
                       </strong>{' '}
                       lúc {fmtTime(item.reviewed_at)}
                     </span>
-                    {item.ghi_chu_duyet && (
-                      <span className="italic text-slate-600">Ghi chú: {item.ghi_chu_duyet}</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {item.ghi_chu_duyet && (
+                        <span className="italic text-slate-600">Ghi chú: {item.ghi_chu_duyet}</span>
+                      )}
+                      {onSelectSession && item.buoi_hoc_id && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectSession(item.buoi_hoc_id)}
+                          className="text-[11px] font-bold text-[#1B4498] hover:underline cursor-pointer"
+                        >
+                          Xem buổi học này →
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

@@ -60,13 +60,27 @@ export default function AttendanceManager() {
   }, [sessionData]);
 
   useEffect(() => {
+    if (initialSessionId) {
+      setSelectedSessionId(String(initialSessionId));
+    }
+  }, [initialSessionId]);
+
+  useEffect(() => {
     async function loadSchedule() {
       try {
         const res = await teacherService.getMySchedule();
         if (res.success && res.data.length > 0) {
           setSchedule(res.data);
           if (!selectedSessionId) {
-            setSelectedSessionId(res.data[0].id);
+            // Ưu tiên chọn buổi học HÔM NAY (đang mở cổng trước, sau đó đến buổi hôm nay bất kỳ), không chọn nhầm buổi ngày mai!
+            const now = new Date();
+            const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const todayOpen = res.data.find(
+              (s) => String(s.ngay_hoc || '').substring(0, 10) === todayYmd && (s.trang_thai_diem_danh === 'DangDiemDanh' || s.is_active)
+            );
+            const todayAny = res.data.find((s) => String(s.ngay_hoc || '').substring(0, 10) === todayYmd);
+            const bestDefault = todayOpen || todayAny || res.data[0];
+            setSelectedSessionId(String(bestDefault.id));
           }
         }
       } catch (err) {
@@ -103,14 +117,18 @@ export default function AttendanceManager() {
     }
   };
 
-  const handleReviewFallback = async (requestId, payload) => {
+  const handleReviewFallback = async (requestId, payload, item = null) => {
     try {
       const res = await teacherService.reviewFallbackRequest(requestId, payload);
       if (res?.success) {
         toast.success(res.message || 'Đã xử lý yêu cầu điểm danh dự phòng!');
+        const targetSessionId = item?.buoi_hoc_id ? String(item.buoi_hoc_id) : selectedSessionId;
+        if (item?.buoi_hoc_id && String(item.buoi_hoc_id) !== String(selectedSessionId)) {
+          setSelectedSessionId(String(item.buoi_hoc_id));
+        }
         await Promise.all([
           loadFallbackRequests(),
-          selectedSessionId ? loadAttendance(selectedSessionId) : Promise.resolve()
+          targetSessionId ? loadAttendance(targetSessionId) : Promise.resolve()
         ]);
       } else {
         toast.error(res?.message || 'Không thể xử lý yêu cầu.');
@@ -195,6 +213,10 @@ export default function AttendanceManager() {
         role="teacher"
         onRefresh={loadFallbackRequests}
         onReview={handleReviewFallback}
+        onSelectSession={(sid) => {
+          setSelectedSessionId(String(sid));
+          loadAttendance(sid);
+        }}
       />
 
       {/* Header & Bộ chọn buổi học */}
