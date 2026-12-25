@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { studentService } from '../../services/studentService';
 import Notification from '../../components/common/Notification';
+import UserAvatar from '../../components/common/UserAvatar';
 import toast from '../../utils/notify';
 import {
   User,
@@ -223,17 +224,12 @@ export default function StudentResume() {
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-5">
         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left min-w-0">
           <div className="relative shrink-0">
-            {basicInfo.avatar_url ? (
-              <img
-                src={basicInfo.avatar_url}
-                alt={basicInfo.ho_ten}
-                className="w-20 h-20 rounded-2xl object-cover border-2 border-[#1B4498]/20 shadow-md"
-              />
-            ) : (
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#1B4498] to-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-md">
-                {basicInfo.ho_ten?.charAt(0) || 'SV'}
-              </div>
-            )}
+            <UserAvatar
+              src={basicInfo.avatar_url}
+              name={basicInfo.ho_ten || 'SV'}
+              className="w-20 h-20 rounded-2xl border-2 border-[#1B4498]/20 shadow-md"
+              fallbackClassName="bg-gradient-to-tr from-[#1B4498] to-blue-600 text-white font-bold text-2xl"
+            />
             <span className="absolute -bottom-1 -right-1 p-1 bg-emerald-500 rounded-full border-2 border-white text-white">
               <ShieldCheck className="w-3.5 h-3.5" />
             </span>

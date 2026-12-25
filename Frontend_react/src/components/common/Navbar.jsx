@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { LogOut, Shield, GraduationCap, BookOpen, Building2, Settings, Menu } from 'lucide-react';
 import NotificationBell from '../notifications/NotificationBell';
 import HeaderThemeSwitch from '../library/HeaderThemeSwitch';
+import UserAvatar from './UserAvatar';
 
 export default function Navbar({ onToggleMobileMenu }) {
   const { user, logout } = useAuth();
@@ -93,17 +94,12 @@ export default function Navbar({ onToggleMobileMenu }) {
               : 'border-transparent hover:bg-slate-100'
           }`}
         >
-          <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center border border-slate-200 overflow-hidden shadow-inner text-sm shrink-0">
-            {user?.profile?.avatar_url ? (
-              <img
-                src={`http://localhost:5000${user.profile.avatar_url}`}
-                alt="Avatar"
-                className="w-full h-full object-cover object-top"
-              />
-            ) : (
-              displayName.charAt(0).toUpperCase()
-            )}
-          </div>
+          <UserAvatar
+            src={user?.profile?.avatar_url}
+            name={displayName}
+            className="w-9 h-9 rounded-full border border-slate-200 shadow-inner"
+            fallbackClassName="bg-slate-100 text-slate-700 font-bold text-sm"
+          />
           <div className="hidden md:block">
             <div className="text-xs font-bold text-slate-800 max-w-[140px] truncate">{displayName}</div>
             <div className="text-[11px] font-mono text-slate-400">@{user?.username}</div>

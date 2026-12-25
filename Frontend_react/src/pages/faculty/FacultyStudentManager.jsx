@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
 import toast from '../../utils/notify';
+import UserAvatar from '../../components/common/UserAvatar';
 import { parseCohortMeta } from '../../utils/semesterUtils';
 import { Users, Search, Filter, Eye, Phone, Mail, GraduationCap, X, CheckCircle2, ShieldCheck, MapPin } from 'lucide-react';
 
@@ -150,17 +151,12 @@ export default function FacultyStudentManager() {
             <div key={sv.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  {sv.avatar_url ? (
-                    <img
-                      src={sv.avatar_url}
-                      alt={sv.ho_ten}
-                      className="w-10 h-10 rounded-xl object-cover border shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center font-bold text-sm shrink-0">
-                      {sv.ho_ten?.charAt(0)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={sv.avatar_url}
+                    name={sv.ho_ten}
+                    className="w-10 h-10 rounded-xl border border-slate-200"
+                    fallbackClassName="bg-[#1B4498]/10 text-[#1B4498] font-bold text-sm"
+                  />
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900 text-sm truncate">{sv.ho_ten}</p>
                     <p className="text-xs text-slate-500 font-mono">{sv.ma_sv} · #{idx + 1}</p>
@@ -243,17 +239,12 @@ export default function FacultyStudentManager() {
                     </td>
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-2.5">
-                        {sv.avatar_url ? (
-                          <img
-                            src={sv.avatar_url}
-                            alt={sv.ho_ten}
-                            className="w-8 h-8 rounded-lg object-cover border shrink-0"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-lg bg-[#1B4498]/10 text-[#1B4498] flex items-center justify-center font-bold text-xs shrink-0">
-                            {sv.ho_ten?.charAt(0)}
-                          </div>
-                        )}
+                        <UserAvatar
+                          src={sv.avatar_url}
+                          name={sv.ho_ten}
+                          className="w-8 h-8 rounded-lg border border-slate-200"
+                          fallbackClassName="bg-[#1B4498]/10 text-[#1B4498] font-bold text-xs"
+                        />
                         <div className="min-w-0">
                           <p className="font-semibold text-slate-900 truncate max-w-[160px]">{sv.ho_ten}</p>
                           <p className="text-[11px] text-slate-400 font-mono">{sv.ma_sv}</p>
@@ -307,9 +298,12 @@ export default function FacultyStudentManager() {
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
             <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#1B4498] text-white flex items-center justify-center font-bold text-lg shadow-md shrink-0">
-                  {selectedStudentResume.basicInfo?.ho_ten?.charAt(0)}
-                </div>
+                <UserAvatar
+                  src={selectedStudentResume.basicInfo?.avatar_url}
+                  name={selectedStudentResume.basicInfo?.ho_ten}
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-md border border-slate-200"
+                  fallbackClassName="bg-[#1B4498] text-white font-bold text-lg"
+                />
                 <div className="min-w-0">
                   <h3 className="text-base font-bold text-slate-900 truncate">
                     {selectedStudentResume.basicInfo?.ho_ten}

@@ -20,6 +20,12 @@ export default defineConfig(({ mode }) => {
       port,
       host: true,
       strictPort: true,
+      proxy: {
+        '/uploads': {
+          target: env.VITE_BACKEND_ORIGIN || 'http://localhost:5000',
+          changeOrigin: true,
+        },
+      },
       hmr: {
         protocol: 'ws',
         clientPort: port,

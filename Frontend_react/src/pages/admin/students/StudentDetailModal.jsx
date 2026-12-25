@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, CheckCircle2, AlertCircle, Calendar, Mail, BookOpen, User, Shield } from 'lucide-react';
+import UserAvatar from '../../../components/common/UserAvatar';
 
 export default function StudentDetailModal({ isOpen, onClose, student, onEdit }) {
   if (!isOpen || !student) return null;
@@ -40,17 +41,12 @@ export default function StudentDetailModal({ isOpen, onClose, student, onEdit })
         <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {/* Avatar & Key Status */}
           <div className="flex items-center gap-4 pb-5 border-b border-slate-100 mb-5">
-            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-xl font-bold text-[#1B4498] shrink-0 overflow-hidden border-2 border-slate-200 shadow-inner">
-              {student.avatar_url ? (
-                <img
-                  src={student.avatar_url}
-                  alt={student.ho_ten}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                student.ho_ten ? student.ho_ten.charAt(0) : 'S'
-              )}
-            </div>
+            <UserAvatar
+              src={student.avatar_url}
+              name={student.ho_ten || 'S'}
+              className="w-16 h-16 rounded-full border-2 border-slate-200 shadow-inner"
+              fallbackClassName="bg-slate-100 text-xl font-bold text-[#1B4498]"
+            />
             <div className="flex-1 min-w-0">
               <div className="text-lg font-bold text-slate-900 truncate">
                 {student.ho_ten}

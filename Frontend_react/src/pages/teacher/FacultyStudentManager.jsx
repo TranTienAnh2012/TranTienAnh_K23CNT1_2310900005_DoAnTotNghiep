@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { teacherService } from '../../services/teacherService';
 import { parseCohortMeta } from '../../utils/semesterUtils';
+import UserAvatar from '../../components/common/UserAvatar';
 import { 
   Users, 
   Search, 
@@ -318,20 +319,12 @@ export default function FacultyStudentManager() {
               <div key={sv.id} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
-                      {sv.avatar_url ? (
-                        <img
-                          src={sv.avatar_url.startsWith('http') ? sv.avatar_url : `http://localhost:5000${sv.avatar_url}`}
-                          alt={sv.ho_ten}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { e.target.style.display = 'none'; }}
-                        />
-                      ) : (
-                        <span className="text-xs font-bold text-slate-600 uppercase">
-                          {sv.ho_ten?.charAt(0) || 'S'}
-                        </span>
-                      )}
-                    </div>
+                    <UserAvatar
+                      src={sv.avatar_url}
+                      name={sv.ho_ten || 'S'}
+                      className="w-9 h-9 rounded-full border border-slate-200"
+                      fallbackClassName="bg-slate-100 text-xs font-bold text-slate-600"
+                    />
                     <div className="min-w-0">
                       <p className="font-bold text-slate-900 text-sm truncate">{sv.ho_ten}</p>
                       <p className="text-xs font-mono font-bold text-[#1B4498]">{sv.ma_sv} · #{idx + 1}</p>
@@ -430,20 +423,12 @@ export default function FacultyStudentManager() {
                     {/* Họ tên & Avatar */}
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
-                          {sv.avatar_url ? (
-                            <img
-                              src={sv.avatar_url.startsWith('http') ? sv.avatar_url : `http://localhost:5000${sv.avatar_url}`}
-                              alt={sv.ho_ten}
-                              className="w-full h-full object-cover"
-                              onError={(e) => { e.target.style.display = 'none'; }}
-                            />
-                          ) : (
-                            <span className="text-[11px] font-bold text-slate-600 uppercase">
-                              {sv.ho_ten?.charAt(0) || 'S'}
-                            </span>
-                          )}
-                        </div>
+                        <UserAvatar
+                          src={sv.avatar_url}
+                          name={sv.ho_ten || 'S'}
+                          className="w-7 h-7 rounded-full border border-slate-200"
+                          fallbackClassName="bg-slate-100 text-[11px] font-bold text-slate-600"
+                        />
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 truncate max-w-[150px]">{sv.ho_ten}</div>
                           <div className="text-[10px] text-slate-400 flex items-center gap-1 truncate max-w-[150px]">

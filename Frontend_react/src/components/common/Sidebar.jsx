@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import UserAvatar from './UserAvatar';
 import {
   LayoutDashboard,
   GraduationCap,
@@ -392,9 +393,14 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
               <Link
                 to={`/${rolePrefix}/profile`}
                 title={`${user?.profile?.ho_ten || user?.username} — Trang cá nhân`}
-                className="w-9 h-9 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shadow-sm cursor-pointer hover:scale-105 transition-transform"
+                className="rounded-full shadow-sm cursor-pointer hover:scale-105 transition-transform"
               >
-                {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
+                <UserAvatar
+                  src={user?.profile?.avatar_url}
+                  name={user?.profile?.ho_ten || user?.username || 'T'}
+                  className="w-9 h-9 rounded-full border border-slate-200"
+                  fallbackClassName="bg-[#1B4498] text-white font-bold text-xs"
+                />
               </Link>
               <button
                 type="button"
@@ -413,9 +419,12 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
               title="Mở Trang cá nhân"
               className="flex items-center gap-2.5 min-w-0 flex-1 rounded-xl p-1 -m-1 hover:bg-slate-200/60 transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-[#1B4498] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">
-                {(user?.profile?.ho_ten || user?.username || 'T').charAt(0).toUpperCase()}
-              </div>
+              <UserAvatar
+                src={user?.profile?.avatar_url}
+                name={user?.profile?.ho_ten || user?.username || 'T'}
+                className="w-8 h-8 rounded-full shadow-sm border border-slate-200"
+                fallbackClassName="bg-[#1B4498] text-white font-bold text-xs"
+              />
               <div className="min-w-0">
                 <div className="text-xs font-bold text-slate-800 truncate">
                   {user?.profile?.ho_ten || user?.username}
