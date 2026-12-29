@@ -9,6 +9,7 @@ Sinh viên thực hiện: **Trần Tiến Anh** — Lớp `K23CNT1` — MSSV `23
 
 - **[Hướng dẫn Cài đặt Hệ thống & Tài khoản Đăng nhập](HUONG_DAN_CAI_DAT_VA_TAI_KHOAN.md)** *(Cài đặt môi trường, CSDL, `.env`, khởi chạy & tài khoản mẫu)*
 - **[Hướng dẫn Sử dụng Hệ thống (User Guide)](HUONG_DAN_SU_DUNG.md)** *(Hướng dẫn thao tác chi tiết cho 4 phân hệ & kịch bản Demo)*
+- **[Hướng dẫn Deploy Hệ thống Production](HUONG_DAN_DEPLOY.md)** *(Triển khai VPS Ubuntu + Nginx + PM2 + SSL HTTPS, Cloud PaaS & Backup tự động)*
 - **Tài liệu luồng kỹ thuật (`docs/`):**
   - [Tổng quan luồng hệ thống](docs/00_TONG_QUAN_LUONG_HE_THONG.md)
   - [Luồng Frontend ↔ Backend](docs/01_LUONG_FRONTEND_BACKEND.md)
