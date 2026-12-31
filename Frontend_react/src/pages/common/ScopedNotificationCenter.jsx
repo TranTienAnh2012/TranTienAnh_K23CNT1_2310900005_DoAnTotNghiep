@@ -339,31 +339,33 @@ export default function ScopedNotificationCenter() {
       </div>
 
       {/* Tabs chuyển đổi Soạn gửi / Lịch sử */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto flex-nowrap">
         <button
           type="button"
           onClick={() => setActiveTab('compose')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+          className={`flex-1 md:flex-none justify-center shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
             activeTab === 'compose'
               ? 'bg-[#1B4498] text-white shadow-sm'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
           }`}
         >
           <Send className="w-3.5 h-3.5" />
-          <span>Soạn &amp; Gửi Thông Báo FCM</span>
+          <span className="sm:hidden">Soạn gửi</span>
+          <span className="hidden sm:inline">Soạn &amp; Gửi Thông Báo FCM</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('history')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+          className={`flex-1 md:flex-none justify-center shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
             activeTab === 'history'
               ? 'bg-[#1B4498] text-white shadow-sm'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
           }`}
         >
           <History className="w-3.5 h-3.5" />
-          <span>Lịch sử đã phát ({stats.totalSent})</span>
+          <span className="sm:hidden">Lịch sử ({stats.totalSent})</span>
+          <span className="hidden sm:inline">Lịch sử đã phát ({stats.totalSent})</span>
         </button>
       </div>
 
@@ -621,7 +623,7 @@ export default function ScopedNotificationCenter() {
       {activeTab === 'history' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px]">
+            <div className="relative flex-1 min-w-full sm:min-w-[220px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -641,7 +643,7 @@ export default function ScopedNotificationCenter() {
                 setFilterType(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
+              className="w-full sm:w-auto min-h-[44px] md:min-h-0 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
             >
               <option value="all">Tất cả phân loại</option>
               {TYPE_OPTIONS.map((o) => (
@@ -652,7 +654,59 @@ export default function ScopedNotificationCenter() {
             </select>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile: danh sách thẻ */}
+          <div className="md:hidden p-3 flex flex-col gap-3">
+            {historyLoading ? (
+              <div className="py-8 text-center text-[13px] text-slate-400">Đang tải lịch sử...</div>
+            ) : historyRows.length === 0 ? (
+              <div className="py-10 px-4 text-center text-[13px] text-slate-400 rounded-xl border border-dashed border-slate-200">
+                Chưa có thông báo nào được phát từ tài khoản của bạn.
+              </div>
+            ) : (
+              historyRows.map((row) => (
+                <article key={row.id} className="m-card bg-white rounded-xl border border-slate-200 p-4">
+                  <header className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{row.tieu_de}</div>
+                      <div className="text-[13px] text-slate-500 break-words">
+                        {row.nguoi_nhan_hoten}
+                        {row.nguoi_nhan_ma && <span className="font-mono"> · {row.nguoi_nhan_ma}</span>}
+                      </div>
+                    </div>
+                    {row.da_doc ? (
+                      <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Đã đọc
+                      </span>
+                    ) : (
+                      <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        Chưa đọc
+                      </span>
+                    )}
+                  </header>
+                  <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                    <dt className="text-slate-500 leading-5">Nội dung</dt>
+                    <dd className="text-slate-800 min-w-0 break-words leading-5 line-clamp-3">{row.noi_dung || '—'}</dd>
+                    <dt className="text-slate-500 leading-5">Gửi lúc</dt>
+                    <dd className="text-slate-800 min-w-0 leading-5">
+                      {row.created_at ? new Date(row.created_at).toLocaleString('vi-VN') : '—'}
+                    </dd>
+                  </dl>
+                  <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(row.id)}
+                      className="h-11 px-4 rounded-xl bg-rose-50 text-rose-700 active:bg-rose-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Xóa bản ghi</span>
+                    </button>
+                  </footer>
+                </article>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
@@ -728,7 +782,7 @@ export default function ScopedNotificationCenter() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                  className="w-11 h-11 md:w-auto md:h-auto flex items-center justify-center p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -736,7 +790,7 @@ export default function ScopedNotificationCenter() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                  className="w-11 h-11 md:w-auto md:h-auto flex items-center justify-center p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>

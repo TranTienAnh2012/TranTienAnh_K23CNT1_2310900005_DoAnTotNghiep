@@ -217,7 +217,7 @@ export default function FacultyWarningsManager() {
               placeholder="Tìm MSSV, họ tên, số QĐ..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium text-slate-700 outline-none focus:border-[#1B4498]"
+              className="w-full h-11 md:h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium text-slate-700 outline-none focus:border-[#1B4498]"
             />
           </div>
 
@@ -225,7 +225,7 @@ export default function FacultyWarningsManager() {
             <select
               value={filterFaculty}
               onChange={(e) => setFilterFaculty(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+              className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
             >
               <option value="all">Tất cả Khoa ({faculties.length})</option>
               {faculties.map((f) => (
@@ -239,7 +239,7 @@ export default function FacultyWarningsManager() {
           <select
             value={filterCohort}
             onChange={(e) => setFilterCohort(e.target.value)}
-            className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
           >
             <option value="all">Tất cả Khóa ({availableCohorts.length})</option>
             {availableCohorts.map((co) => (
@@ -252,7 +252,7 @@ export default function FacultyWarningsManager() {
           <select
             value={filterSemester}
             onChange={(e) => setFilterSemester(e.target.value)}
-            className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
           >
             <option value="all">Tất cả Học kỳ ({semesters.length})</option>
             {semesters.map((s) => (
@@ -263,7 +263,7 @@ export default function FacultyWarningsManager() {
           </select>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-500 pt-1 border-t border-slate-100">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Filter className="w-3.5 h-3.5 text-[#1B4498]" />
             Đang theo dõi: <strong className="text-amber-700">{warnings.filter((w) => w.trang_thai_khac_phuc === 'DangTheoDoi').length}</strong> • Đã khắc phục: <strong className="text-emerald-700">{warnings.filter((w) => w.trang_thai_khac_phuc === 'DaKhacPhuc').length}</strong>
@@ -275,50 +275,43 @@ export default function FacultyWarningsManager() {
       </div>
 
       {/* Mobile Card List (< md) */}
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden flex flex-col gap-3">
         {filteredWarnings.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200 shadow-sm text-sm">
+          <div className="bg-white rounded-xl p-8 text-center text-slate-400 border border-dashed border-slate-200 text-[13px]">
             Hiện không có sinh viên nào bị cảnh báo học vụ trong bộ lọc này.
           </div>
         ) : (
-          filteredWarnings.map((w, idx) => {
+          filteredWarnings.map((w) => {
             const lvl = LEVEL_META[w.muc_canh_bao] || { label: w.muc_canh_bao, badge: 'bg-rose-100 text-rose-800 border-rose-200' };
             return (
-              <div key={w.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 text-sm">{w.ho_ten}</p>
-                    <p className="text-xs text-slate-500 font-mono">
-                      {w.ma_sv} · Lớp <strong className="text-slate-700">{w.ma_lop}</strong> · #{idx + 1}
-                    </p>
+              <article key={w.id} className="m-card bg-white rounded-xl border border-slate-200 p-4">
+                <header className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{w.ho_ten}</div>
+                    <div className="text-[13px] text-slate-500">
+                      <span className="font-mono">{w.ma_sv}</span> · Lớp <strong className="text-slate-700">{w.ma_lop}</strong>
+                    </div>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${lvl.badge}`}>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${lvl.badge}`}>
                     {lvl.label}
                   </span>
-                </div>
+                </header>
 
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2 text-xs">
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase block mb-0.5">Lý do xử lý</span>
-                    <p className="text-slate-700 leading-relaxed whitespace-pre-wrap break-words">{w.ly_do || '—'}</p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
-                    <div>
-                      <span className="text-[11px] text-slate-400 block">Học kỳ</span>
-                      <span className="font-medium text-slate-700">{w.ten_hoc_ky} ({w.nam_hoc})</span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-slate-400 block">Số quyết định</span>
-                      <span className="font-mono text-slate-700">{w.so_quyet_dinh || '—'}</span>
-                    </div>
-                  </div>
-                </div>
+                <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                  <dt className="text-slate-500 leading-5">Lý do</dt>
+                  <dd className="text-slate-800 min-w-0 leading-5 whitespace-pre-wrap break-words">{w.ly_do || '—'}</dd>
+                  <dt className="text-slate-500 leading-5">Học kỳ</dt>
+                  <dd className="text-slate-800 min-w-0 leading-5">{w.ten_hoc_ky} ({w.nam_hoc})</dd>
+                  <dt className="text-slate-500 leading-5">Số QĐ</dt>
+                  <dd className="text-slate-800 min-w-0 font-mono leading-5 break-words">{w.so_quyet_dinh || '—'}</dd>
+                </dl>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
                   <select
                     value={w.trang_thai_khac_phuc}
                     onChange={(e) => handleStatusChange(w.id, e.target.value)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold outline-none cursor-pointer ${STATUS_META[w.trang_thai_khac_phuc]?.cls || 'bg-slate-100'}`}
+                    aria-label="Trạng thái khắc phục"
+                    className={`flex-1 min-w-0 h-11 px-3 rounded-xl border text-sm font-semibold outline-none cursor-pointer ${STATUS_META[w.trang_thai_khac_phuc]?.cls || 'bg-slate-100'}`}
                   >
                     <option value="DangTheoDoi">Đang theo dõi</option>
                     <option value="DaKhacPhuc">Đã khắc phục</option>
@@ -327,13 +320,14 @@ export default function FacultyWarningsManager() {
                   <button
                     type="button"
                     onClick={() => handleDeleteWarning(w)}
-                    className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                    className="w-11 h-11 shrink-0 rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 flex items-center justify-center cursor-pointer"
                     title="Thu hồi quyết định"
+                    aria-label="Thu hồi quyết định"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-[18px] h-[18px]" />
                   </button>
-                </div>
-              </div>
+                </footer>
+              </article>
             );
           })
         )}

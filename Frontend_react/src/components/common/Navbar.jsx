@@ -54,28 +54,28 @@ export default function Navbar({ onToggleMobileMenu }) {
   const displayName = user?.profile?.ho_ten || user?.username || 'Người dùng';
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-sm shrink-0">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="h-16 bg-white border-b border-slate-200 px-2.5 sm:px-5 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-2 sticky top-0 z-30 shadow-sm shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
         {/* Nút mở Sidebar Drawer cho Mobile & Tablet (< lg) */}
         {onToggleMobileMenu && (
           <button
             type="button"
             onClick={onToggleMobileMenu}
             aria-label="Mở menu điều hướng"
-            className="lg:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl text-slate-600 hover:text-[#1B4498] hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="lg:hidden min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] -ml-1 rounded-xl text-slate-600 hover:text-[#1B4498] hover:bg-blue-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            <Menu size={22} />
+            <Menu size={21} />
           </button>
         )}
 
-        <h2 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight truncate">
+        <h2 className="text-[13px] sm:text-base font-bold text-slate-800 tracking-tight truncate">
           <span className="sm:hidden">SmartEdu</span>
           <span className="hidden sm:inline">SmartEdu Management</span>
         </h2>
         {getRoleBadge(user?.role)}
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
         {/* Nút Đổi giao diện Sáng / Tối trực tiếp trên Header (dành riêng cho Giảng viên) */}
         {user?.role === 'teacher' && <HeaderThemeSwitch />}
 
@@ -88,7 +88,7 @@ export default function Navbar({ onToggleMobileMenu }) {
         <Link
           to={profilePath}
           title="Trang cá nhân"
-          className={`flex items-center gap-2.5 px-2 py-1 rounded-xl border transition-all ${
+          className={`flex items-center gap-2.5 p-0.5 sm:px-2 sm:py-1 rounded-xl border transition-all ${
             isProfileActive
               ? 'bg-blue-50 border-blue-200 text-[#1B4498]'
               : 'border-transparent hover:bg-slate-100'
@@ -97,7 +97,7 @@ export default function Navbar({ onToggleMobileMenu }) {
           <UserAvatar
             src={user?.profile?.avatar_url}
             name={displayName}
-            className="w-9 h-9 rounded-full border border-slate-200 shadow-inner"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 shadow-inner"
             fallbackClassName="bg-slate-100 text-slate-700 font-bold text-sm"
           />
           <div className="hidden md:block">
@@ -109,7 +109,7 @@ export default function Navbar({ onToggleMobileMenu }) {
         {/* Nút Cài đặt (gom Đổi mật khẩu, Test Nhận Diện Face AI, Thiết bị & Thông báo) */}
         <Link
           to={settingsPath}
-          className={`inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-sm ${
+          className={`inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[38px] px-2 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-sm ${
             isSettingsActive
               ? 'border-[#1B4498] bg-[#1B4498] text-white'
               : 'border-slate-200 bg-white text-slate-700 hover:text-[#1B4498] hover:bg-blue-50 hover:border-blue-200'
@@ -124,7 +124,7 @@ export default function Navbar({ onToggleMobileMenu }) {
         <button
           type="button"
           onClick={logout}
-          className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[38px] px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition-all shadow-sm cursor-pointer"
           title="Đăng xuất"
           aria-label="Đăng xuất"
         >

@@ -187,6 +187,8 @@ export default function SemesterManagement() {
     {
       header: 'Tên Học kỳ',
       accessor: 'ten_hoc_ky',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_hoc_ky,
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div
@@ -215,12 +217,20 @@ export default function SemesterManagement() {
     {
       header: 'Năm học',
       accessor: 'nam_hoc',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <>
+          Năm học {row.nam_hoc} • {row.total_courses ?? 0} LHP • {row.total_sessions ?? 0} buổi học
+        </>
+      ),
       render: (row) => (
         <span style={{ fontWeight: 600, color: '#0f172a' }}>{row.nam_hoc}</span>
       )
     },
     {
       header: 'Thời gian diễn ra',
+      mobile: 'meta',
+      mobileLabel: 'Thời gian',
       render: (row) => (
         <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>
           {formatYmdVi(row.ngay_bat_dau)} &rarr; {formatYmdVi(row.ngay_ket_thuc)}
@@ -230,10 +240,22 @@ export default function SemesterManagement() {
     {
       header: 'Trạng thái',
       accessor: 'is_active',
+      mobile: 'badge',
       render: (row) => renderStatusBadges(row)
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        !row.is_active && {
+          label: 'Chọn làm học kỳ hiện hành',
+          icon: Star,
+          onClick: () => handleSetActive(row),
+          primary: true
+        },
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailSemester(row), primary: !!row.is_active },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditSemester(row) },
+        { label: 'Xóa học kỳ', icon: Trash2, onClick: () => setDeleteSemester(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           {!row.is_active && (

@@ -603,20 +603,20 @@ export default function RagChatWidget() {
           style={fabInlineStyle}
           title="Bấm để mở • Giữ và kéo để di chuyển nút AI"
           aria-label="Mở hoặc kéo di chuyển Trợ lý AI SmartEdu"
-          className={`fixed z-40 group flex items-center gap-2 pl-3 pr-4 sm:pr-5 h-14 rounded-full bg-[#1B4498] hover:bg-[#15367A] text-white shadow-xl shadow-blue-950/25 border border-white/20 touch-none select-none ${
-            fabPos ? '' : 'bottom-4 right-4 sm:bottom-6 sm:right-6'
+          className={`rag-fab fixed z-40 group flex items-center justify-center gap-2 w-12 h-12 md:w-auto md:h-14 md:pl-3 md:pr-5 rounded-full bg-[#1B4498] hover:bg-[#15367A] text-white shadow-lg shadow-blue-950/25 md:shadow-xl border border-white/20 touch-none select-none ${
+            fabPos ? '' : 'right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] md:bottom-6 md:right-6'
           } ${
             draggingTarget === 'fab'
               ? 'cursor-grabbing scale-105 ring-4 ring-blue-400/40 shadow-2xl transition-none'
               : 'cursor-grab hover:scale-[1.03] active:scale-95 transition-transform duration-200'
           }`}
         >
-          <GripVertical className="w-3.5 h-3.5 text-white/60 group-hover:text-white/95 shrink-0 -mr-0.5" aria-hidden="true" />
+          <GripVertical className="hidden md:block w-3.5 h-3.5 text-white/60 group-hover:text-white/95 shrink-0 -mr-0.5" aria-hidden="true" />
           <span className="relative flex items-center justify-center">
-            <Bot className="w-6 h-6" />
+            <Bot className="w-[22px] h-[22px] md:w-6 md:h-6" />
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#E85A2A] ring-2 ring-[#1B4498]" />
           </span>
-          <span className="hidden sm:inline text-sm font-bold tracking-tight">Trợ lý AI NTU</span>
+          <span className="hidden md:inline text-sm font-bold tracking-tight">Trợ lý AI NTU</span>
         </button>
       )}
 

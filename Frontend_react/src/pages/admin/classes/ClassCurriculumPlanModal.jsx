@@ -13,6 +13,68 @@ import {
   Calendar,
   AlertCircle
 } from 'lucide-react';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
+
+// Cấu hình thẻ học phần trên điện thoại (< 768px)
+const PlanStatusBadge = ({ status }) =>
+  status === 'da_hoan_thanh' ? (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+      <CheckCircle2 className="w-3 h-3" /> Hoàn thành
+    </span>
+  ) : status === 'dang_mo' ? (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200 whitespace-nowrap">
+      <Clock className="w-3 h-3" /> Đang mở LHP
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 whitespace-nowrap">
+      Chưa mở
+    </span>
+  );
+
+const mobileCourseColumns = [
+  {
+    header: 'Tên học phần',
+    accessor: 'ten_mon',
+    mobile: 'title',
+    render: (c) => (
+      <>
+        {c.ten_mon}
+        {c.khong_tinh_tbc && (
+          <span className="ml-1.5 align-middle text-[11px] font-medium px-1.5 rounded bg-slate-100 text-slate-500">K.tính TBC</span>
+        )}
+      </>
+    )
+  },
+  { header: 'Mã HP', accessor: 'ma_mon', mobile: 'subtitle', render: (c) => <span className="font-mono">{c.ma_mon}</span> },
+  { header: 'Trạng thái', accessor: 'plan_status', mobile: 'badge', render: (c) => <PlanStatusBadge status={c.plan_status} /> },
+  { header: 'Tín chỉ', accessor: 'so_tin_chi', mobile: 'meta', render: (c) => <span className="font-semibold">{c.so_tin_chi}</span> },
+  {
+    header: 'Loại',
+    accessor: 'loai_hoc_phan',
+    mobile: 'meta',
+    render: (c) => (c.loai_hoc_phan === 'BatBuoc' ? 'Bắt buộc' : `Tự chọn${c.nhom_tu_chon ? ` (N${c.nhom_tu_chon})` : ''}`)
+  },
+  {
+    header: 'LHP đã mở',
+    accessor: 'linked_lhps',
+    mobile: 'meta',
+    render: (c) =>
+      c.linked_lhps.length > 0 ? (
+        <div className="space-y-1">
+          {c.linked_lhps.map((l) => (
+            <div key={l.id}>
+              <span className="font-mono font-bold text-[#1B4498]">{l.ma_lhp}</span>
+              <span className="text-slate-500">
+                {' '}• {l.ten_hoc_ky} ({l.nam_hoc}){l.ten_giang_vien ? ` • GV: ${l.ten_giang_vien}` : ''} • {l.class_enrolled_count} SV lớp
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <span className="text-slate-400 italic">Chưa triển khai</span>
+      )
+  }
+];
 
 export default function ClassCurriculumPlanModal({
   isOpen,
@@ -160,11 +222,11 @@ export default function ClassCurriculumPlanModal({
                 </div>
 
                 {/* Bộ lọc theo Kỳ kế hoạch */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1">
                   <button
                     type="button"
                     onClick={() => setSelectedSem('ALL')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    className={`shrink-0 px-3 h-11 md:h-auto md:py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
                       selectedSem === 'ALL'
                         ? 'bg-[#1B4498] text-white'
                         : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -177,7 +239,7 @@ export default function ClassCurriculumPlanModal({
                       key={s.hoc_ky_goi_y}
                       type="button"
                       onClick={() => setSelectedSem(s.hoc_ky_goi_y)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
+                      className={`shrink-0 px-3 h-11 md:h-auto md:py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
                         String(selectedSem) === String(s.hoc_ky_goi_y)
                           ? 'bg-[#1B4498] text-white'
                           : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -205,14 +267,18 @@ export default function ClassCurriculumPlanModal({
                           <button
                             type="button"
                             onClick={() => setOpenBatchSem(sem.hoc_ky_goi_y)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold text-[11px] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 md:px-2.5 h-11 md:h-auto md:py-1 rounded-xl md:rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold text-sm md:text-[11px] cursor-pointer"
                           >
                             <Sparkles className="w-3 h-3" /> Mở LHP Kỳ {sem.hoc_ky_goi_y}
                           </button>
                         )}
                       </div>
 
-                      <div className="overflow-x-auto">
+                      <div className="md:hidden p-3 bg-slate-50/40">
+                        <MobileCardList columns={mobileCourseColumns} data={sem.courses} keyField="ctdt_hoc_phan_id" />
+                      </div>
+
+                      <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead className="bg-white border-b border-slate-100 text-[10px] font-bold uppercase text-slate-500">
                             <tr>

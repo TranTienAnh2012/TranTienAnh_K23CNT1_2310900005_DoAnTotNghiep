@@ -15,6 +15,7 @@ import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
 import CourseSearchSelect from '../../../components/common/CourseSearchSelect';
 import FallbackApprovalPanel from '../../../components/attendance/FallbackApprovalPanel';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 import toast from '../../../utils/notify';
 import {
   Calendar,
@@ -293,6 +294,14 @@ export default function ScheduleManagement() {
   // Chế độ xem trang chính: 'calendar' (Thời khóa biểu & Lịch tuần) hoặc 'dataview' (Danh sách DataView)
   const [pageViewMode, setPageViewMode] = useState('calendar');
   const [calendarWeekDate, setCalendarWeekDate] = useState(getTodayLocalYmd());
+
+  // UI điện thoại: ngày đang chọn trong lịch tuần (2 = Thứ 2 ... 8 = Chủ Nhật), mặc định là hôm nay
+  const [mobileDayIndex, setMobileDayIndex] = useState(() => {
+    const wd = new Date().getDay();
+    return wd === 0 ? 8 : wd + 1;
+  });
+  // UI điện thoại: ngày đang chọn trong bảng xem trước lịch tuần của modal thiết kế lịch
+  const [mobilePreviewDayIndex, setMobilePreviewDayIndex] = useState(2);
 
   // Điều hướng tuần cho Lịch hiển thị trên trang chính
   const handleCalendarWeekOffset = (days) => {
@@ -933,6 +942,17 @@ export default function ScheduleManagement() {
   const columns = [
     {
       header: 'Thời gian',
+      mobile: 'subtitle',
+      mobileRender: (row) => {
+        const dayStr = new Date(row.ngay_hoc).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+        return (
+          <span className="inline-flex items-center gap-1.5 flex-wrap">
+            <Calendar size={13} className="text-blue-600 shrink-0" />
+            <span className="font-semibold text-slate-700">{dayStr}</span>
+            <span>• {formatCaHoc(row.ca_hoc)}</span>
+          </span>
+        );
+      },
       render: (row) => {
         const dateObj = new Date(row.ngay_hoc);
         const dayStr = dateObj.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -952,6 +972,16 @@ export default function ScheduleManagement() {
     },
     {
       header: 'Lớp học phần & Môn',
+      mobile: 'title',
+      mobileRender: (row) => (
+        <>
+          {row.ten_lhp}
+          <span className="block mt-0.5 text-[13px] font-normal text-slate-500">
+            <span className="font-mono font-semibold text-blue-700">{row.ma_lhp}</span>
+            {row.ten_mon ? ` • ${row.ten_mon}` : ''}
+          </span>
+        </>
+      ),
       render: (row) => (
         <div>
           <div style={{ fontWeight: 600, color: '#1e293b' }}>
@@ -966,6 +996,9 @@ export default function ScheduleManagement() {
     {
       header: 'Phòng học',
       accessor: 'phong_hoc',
+      mobile: 'meta',
+      mobileLabel: 'Phòng',
+      mobileRender: (row) => row.phong_hoc || '—',
       render: (row) => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#f8fafc', padding: '4px 8px', borderRadius: '6px', fontWeight: 600, fontSize: '0.8rem', color: '#334155' }}>
           <MapPin size={13} style={{ color: '#ef4444' }} /> {row.phong_hoc}
@@ -975,6 +1008,8 @@ export default function ScheduleManagement() {
     {
       header: 'Giảng viên',
       accessor: 'ten_giang_vien',
+      mobile: 'meta',
+      mobileRender: (row) => row.ten_giang_vien || 'Chưa phân công',
       render: (row) => (
         <span style={{ fontSize: '0.85rem', color: '#334155' }}>
           {row.ten_giang_vien || 'Chưa phân công'}
@@ -983,6 +1018,8 @@ export default function ScheduleManagement() {
     },
     {
       header: 'Điểm danh SV',
+      mobile: 'meta',
+      mobileLabel: 'Điểm danh',
       render: (row) => {
         const total = row.total_enrolled || 0;
         const present = row.count_present || 0;
@@ -1006,6 +1043,31 @@ export default function ScheduleManagement() {
     },
     {
       header: 'Cổng điểm danh',
+      mobile: 'badge',
+      // Trên thẻ điện thoại: cùng nút đóng/mở cổng, phóng to vùng chạm ≥44px
+      mobileRender: (row) => {
+        const isExpired = Boolean(row.is_expired || row.lifecycle_status === 'ENDED');
+        if (isExpired) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-300 whitespace-nowrap">
+              <Clock size={12} /> ĐÃ HẾT GIỜ
+            </span>
+          );
+        }
+        return (
+          <button
+            type="button"
+            onClick={() => handleToggleActive(row.id)}
+            aria-label={row.is_active ? 'Khóa cổng điểm danh Face AI' : 'Mở cổng điểm danh Face AI'}
+            className={`h-11 px-3 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              row.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-500 border-slate-200'
+            }`}
+          >
+            {row.is_active ? <ToggleRight size={18} className="text-emerald-600" /> : <ToggleLeft size={18} />}
+            {row.is_active ? 'ĐANG MỞ' : 'ĐÃ KHÓA'}
+          </button>
+        );
+      },
       render: (row) => {
         const isExpired = Boolean(row.is_expired || row.lifecycle_status === 'ENDED');
         if (isExpired) {
@@ -1066,6 +1128,12 @@ export default function ScheduleManagement() {
     },
     {
       header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailSession(row), primary: true },
+        { label: 'Chỉnh sửa buổi học', icon: Edit2, onClick: () => handleOpenEdit(row) },
+        { label: 'Xóa buổi học', icon: Trash2, onClick: () => handleDeleteSession(row.id), tone: 'danger' }
+      ],
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <button
@@ -1891,32 +1959,70 @@ export default function ScheduleManagement() {
             </div>
           </div>
 
-          {/* MOBILE DAY-BY-DAY AGENDA CARDS (< md) */}
+          {/* MOBILE: CHỌN NGÀY TRONG TUẦN + DANH SÁCH THẺ BUỔI HỌC CỦA NGÀY ĐÓ (< md) */}
           <div className="md:hidden space-y-3">
-            {currentWeekDays.map((d) => {
-              const isSunday = d.dayIndex === 8 || d.dayName === 'Chủ Nhật';
-              const daySessions = sessionsInCurrentWeek.filter((s) => {
-                const sDate = s.ngay_hoc ? String(s.ngay_hoc).substring(0, 10) : '';
-                return sDate === d.dateStr;
-              });
-              return (
-                <div key={d.dayIndex} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className={`px-4 py-2.5 flex items-center justify-between border-b border-slate-100 ${d.isToday ? 'bg-[#1B4498] text-white' : 'bg-slate-50 text-slate-800'}`}>
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs">{d.dayName}</span>
-                      <span className={`text-xs font-semibold ${d.isToday ? 'text-blue-100' : 'text-slate-500'}`}>{d.shortDate}</span>
-                      {d.isToday && (
-                        <span className="px-2 py-0.5 text-[10px] font-bold bg-white text-[#1B4498] rounded-full">Hôm nay</span>
-                      )}
-                    </div>
-                    <span className={`text-[11px] font-bold ${d.isToday ? 'text-blue-100' : 'text-slate-500'}`}>
-                      {isSunday ? 'Nghỉ' : `${daySessions.length} buổi`}
+            {/* Thanh 7 ngày cuộn ngang, mỗi nút ≥ 44px */}
+            <div className="flex flex-nowrap items-stretch gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none" role="tablist" aria-label="Chọn ngày trong tuần">
+              {currentWeekDays.map((d) => {
+                const isSunday = d.dayIndex === 8 || d.dayName === 'Chủ Nhật';
+                const isSelected = Number(mobileDayIndex) === Number(d.dayIndex);
+                const count = sessionsInCurrentWeek.filter((s) => (s.ngay_hoc ? String(s.ngay_hoc).substring(0, 10) : '') === d.dateStr).length;
+                return (
+                  <button
+                    key={d.dayIndex}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setMobileDayIndex(d.dayIndex)}
+                    className={`shrink-0 min-w-[64px] min-h-[56px] px-2.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#1B4498] border-[#1B4498] text-white'
+                        : d.isToday
+                          ? 'bg-blue-50 border-blue-200 text-[#1B4498]'
+                          : 'bg-white border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <span className="text-[13px] font-bold leading-tight whitespace-nowrap">{isSunday ? 'CN' : d.dayName.replace('Thứ ', 'T')}</span>
+                    <span className={`text-[11px] font-semibold leading-tight ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>{d.shortDate}</span>
+                    <span
+                      className={`mt-0.5 min-w-[20px] h-4 px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${
+                        isSelected ? 'bg-white text-[#1B4498]' : count > 0 ? 'bg-blue-100 text-[#1B4498]' : 'bg-slate-100 text-slate-400'
+                      }`}
+                    >
+                      {count}
                     </span>
-                  </div>
-                  <div className="p-3 space-y-2.5">
+                  </button>
+                );
+              })}
+            </div>
+
+            {currentWeekDays
+              .filter((d) => Number(d.dayIndex) === Number(mobileDayIndex))
+              .map((d) => {
+                const isSunday = d.dayIndex === 8 || d.dayName === 'Chủ Nhật';
+                const daySessions = sessionsInCurrentWeek.filter((s) => {
+                  const sDate = s.ngay_hoc ? String(s.ngay_hoc).substring(0, 10) : '';
+                  return sDate === d.dateStr;
+                });
+                return (
+                  <div key={d.dayIndex} className="space-y-3">
+                    {/* Tiêu đề ngày đang xem */}
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[15px] font-bold text-slate-900">{d.dayName}</span>
+                        <span className="text-[13px] text-slate-500">{d.shortDate}</span>
+                        {d.isToday && (
+                          <span className="px-2 py-0.5 text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200 rounded-full">Hôm nay</span>
+                        )}
+                      </div>
+                      <span className="text-[13px] font-semibold text-slate-500 shrink-0">
+                        {isSunday ? 'Nghỉ' : `${daySessions.length} buổi`}
+                      </span>
+                    </div>
+
                     {daySessions.length === 0 ? (
-                      <div className="flex items-center justify-between text-xs text-slate-400 py-1">
-                        <span>
+                      <div className="bg-white rounded-xl border border-dashed border-slate-200 p-4 flex flex-col items-center gap-3 text-center">
+                        <span className="text-[13px] text-slate-500">
                           {isSunday
                             ? 'Chủ Nhật — Nghỉ cuối tuần'
                             : isDateOutsideSelectedSemester(d.dateStr)
@@ -1927,96 +2033,109 @@ export default function ScheduleManagement() {
                           <button
                             type="button"
                             onClick={() => handleQuickAddSessionAt(d.dateStr, WEEKLY_GRID_SHIFTS[0], d)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#1B4498] font-bold text-[11px] cursor-pointer"
+                            className="h-11 px-4 rounded-xl bg-blue-50 text-[#1B4498] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:bg-blue-100"
                           >
-                            <Plus size={12} /> Thêm lịch
+                            <Plus size={18} /> Thêm lịch
                           </button>
                         )}
                       </div>
                     ) : (
-                      daySessions.map((s) => {
-                        const fColor = getFacultyColor(s.khoa_id);
-                        return (
-                          <div key={s.id} className={`p-3 rounded-xl border text-xs space-y-2 ${fColor.bg} ${fColor.border} ${fColor.text}`}>
-                            <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-200/60">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase ${fColor.badge}`}>
-                                  {s.ma_khoa || s.ten_khoa || 'Khoa'}
-                                </span>
-                                <span className="font-mono font-bold text-[11px] text-[#1B4498] bg-white px-1.5 py-0.5 rounded border border-slate-200">
-                                  {getShiftKey(s.ca_hoc)}
-                                </span>
-                              </div>
-                              {s.is_expired || s.lifecycle_status === 'ENDED' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
-                                  <Clock size={10} /> ĐÃ HẾT GIỜ
-                                </span>
-                              ) : (
+                      <MobileCardList
+                        columns={[]}
+                        data={daySessions}
+                        keyField="id"
+                        renderMobileCard={(s) => {
+                          const fColor = getFacultyColor(s.khoa_id);
+                          return (
+                            <article className="m-card bg-white rounded-xl border border-slate-200 p-4">
+                              <header className="flex items-start gap-3">
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold uppercase ${fColor.badge}`}>
+                                      {s.ma_khoa || s.ten_khoa || 'Khoa'}
+                                    </span>
+                                    <span className="font-mono font-bold text-[11px] text-[#1B4498] bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">
+                                      {getShiftKey(s.ca_hoc)}
+                                    </span>
+                                  </div>
+                                  <h5 className="text-[15px] font-bold text-slate-900 leading-snug break-words">{s.ten_mon || s.ten_lhp}</h5>
+                                  <div className="text-[13px] text-slate-500 break-words">
+                                    <span className="font-mono font-semibold text-blue-700">{s.ma_lhp}</span> · {formatCaHoc(s.ca_hoc)}
+                                  </div>
+                                </div>
+                                <div className="shrink-0">
+                                  {s.is_expired || s.lifecycle_status === 'ENDED' ? (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-300 whitespace-nowrap">
+                                      <Clock size={12} /> ĐÃ HẾT GIỜ
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleActive(s.id)}
+                                      aria-label={s.is_active ? 'Đóng cổng điểm danh Face AI' : 'Mở cổng điểm danh Face AI'}
+                                      className={`h-11 px-3 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                                        s.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      }`}
+                                    >
+                                      {s.is_active ? <ToggleRight size={18} className="text-emerald-600" /> : <ToggleLeft size={18} className="text-slate-400" />}
+                                      <span>{s.is_active ? 'CỔNG MỞ' : 'CỔNG ĐÓNG'}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </header>
+
+                              <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                                <dt className="text-slate-500 leading-5">Lớp</dt>
+                                <dd className="text-slate-800 min-w-0 break-words leading-5">{s.enrolled_class_names || 'Chưa gán lớp'}</dd>
+                                {s.phong_hoc && (
+                                  <>
+                                    <dt className="text-slate-500 leading-5">Phòng</dt>
+                                    <dd className="text-slate-800 min-w-0 break-words leading-5">{s.phong_hoc}</dd>
+                                  </>
+                                )}
+                                <dt className="text-slate-500 leading-5">Giảng viên</dt>
+                                <dd className="text-slate-800 min-w-0 break-words leading-5">{s.ten_giang_vien || 'Chưa phân công'}</dd>
+                                <dt className="text-slate-500 leading-5">Có mặt</dt>
+                                <dd className="text-slate-800 min-w-0 break-words leading-5 font-semibold">
+                                  {s.so_sv_co_mat || 0}/{s.tong_sv || 0} SV
+                                </dd>
+                              </dl>
+
+                              <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleActive(s.id)}
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
-                                    s.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-100 text-slate-500 border-slate-200'
-                                  }`}
+                                  onClick={() => handleOpenEdit(s)}
+                                  className="flex-1 h-11 px-4 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                                 >
-                                  {s.is_active ? <ToggleRight size={12} className="text-emerald-600" /> : <ToggleLeft size={12} className="text-slate-400" />}
-                                  <span>{s.is_active ? 'CỔNG MỞ' : 'CỔNG ĐÓNG'}</span>
+                                  <Edit2 size={18} /> Sửa lịch
                                 </button>
-                              )}
-                            </div>
-                            <div>
-                              <h5 className="font-extrabold text-slate-900 text-sm leading-snug">{s.ten_mon || s.ten_lhp}</h5>
-                              <div className="text-[11px] text-blue-700 font-mono font-bold mt-0.5">{s.ma_lhp} · {formatCaHoc(s.ca_hoc)}</div>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white text-indigo-900 border border-indigo-200 font-bold">
-                                <Users size={11} className="text-indigo-600" /> {s.enrolled_class_names || 'Chưa gán lớp'}
-                              </span>
-                              {s.phong_hoc && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white text-rose-800 border border-rose-200 font-bold">
-                                  <MapPin size={11} className="text-rose-500" /> {s.phong_hoc}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center justify-between text-[11px] text-slate-600">
-                              <span className="truncate">GV: {s.ten_giang_vien || 'Chưa phân công'}</span>
-                              <span className="font-bold text-slate-800 shrink-0">
-                                {s.so_sv_co_mat || 0}/{s.tong_sv || 0} SV
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-200/60">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(s)}
-                                className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
-                              >
-                                <Edit2 size={12} /> Sửa lịch
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/admin/sessions/${s.id}/attendance`)}
-                                className="px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-200 cursor-pointer"
-                                title="Điểm danh"
-                              >
-                                <Eye size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSession(s.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-white text-rose-600 border border-slate-200 cursor-pointer"
-                                title="Xóa buổi học"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/admin/sessions/${s.id}/attendance`)}
+                                  className="w-11 h-11 rounded-xl bg-white text-slate-700 border border-slate-200 inline-flex items-center justify-center cursor-pointer active:bg-slate-100"
+                                  title="Điểm danh"
+                                  aria-label="Xem điểm danh buổi học"
+                                >
+                                  <Eye size={18} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSession(s.id)}
+                                  className="w-11 h-11 rounded-xl bg-white text-rose-600 border border-slate-200 inline-flex items-center justify-center cursor-pointer active:bg-rose-50"
+                                  title="Xóa buổi học"
+                                  aria-label="Xóa buổi học"
+                                >
+                                  <Trash2 size={18} />
+                                </button>
+                              </footer>
+                            </article>
+                          );
+                        }}
+                      />
                     )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
 
           {/* BẢNG LƯỚI LỊCH TUẦN TOÀN DIỆN (Tablet & Desktop, sticky cột Ca học) */}
@@ -2278,6 +2397,11 @@ export default function ScheduleManagement() {
         loading={loading}
         searchFields={['ten_lhp', 'ma_lhp', 'ten_mon', 'phong_hoc', 'ten_giang_vien']}
         searchPlaceholder="Tìm kiếm theo lớp học phần, phòng học, ca học, giảng viên..."
+        activeFilterCount={
+          [selectedFacultyId, selectedClassId, selectedCourseId, selectedCohort, selectedSemesterId].filter(
+            (v) => v && v !== 'all'
+          ).length + (selectedDate ? 1 : 0)
+        }
         filters={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Lọc theo Khoa */}
@@ -2890,8 +3014,178 @@ export default function ScheduleManagement() {
                 {(() => {
                   const days = getDaysOfWeek(weekBaseDate);
 
+                  // Dữ liệu của 1 ô (Ngày × Ca): buổi nháp đang xếp, buổi đã có sẵn và cảnh báo trùng phòng
+                  const getPreviewCell = (d, shift) => {
+                    // Lọc các slot draft trong weeklySlots
+                    const matchingDrafts = weeklySlots
+                      .map((slot, originalIdx) => ({ slot, originalIdx }))
+                      .filter(
+                        ({ slot }) =>
+                          Number(slot.dayOfWeek) === Number(d.dayIndex) &&
+                          getShiftKey(slot.ca_hoc) === shift.key
+                      );
+
+                    // Lọc các buổi đã có trong CSDL (lọc theo Khoa/Lớp đang chọn trong Modal)
+                    const existingSessionsInSlot = sessions.filter((s) => {
+                      const sDate = s.ngay_hoc ? String(s.ngay_hoc).substring(0, 10) : '';
+                      const matchDateAndShift = sDate === d.dateStr && getShiftKey(s.ca_hoc) === shift.key;
+                      if (!matchDateAndShift) return false;
+
+                      if (modalClassId !== 'all') {
+                        const enrolledIds = s.enrolled_class_ids ? String(s.enrolled_class_ids).split(',') : [];
+                        return enrolledIds.includes(String(modalClassId)) || String(s.lop_id) === String(modalClassId);
+                      }
+                      if (modalFacultyId !== 'all') {
+                        return String(s.khoa_id) === String(modalFacultyId);
+                      }
+                      return true;
+                    });
+
+                    // Kiểm tra xung đột (trùng phòng hoặc trùng lớp)
+                    const isRoomConflict =
+                      matchingDrafts.length > 1 &&
+                      matchingDrafts.some((item, i) =>
+                        matchingDrafts.some(
+                          (other, j) =>
+                            i !== j &&
+                            item.slot.phong_hoc &&
+                            other.slot.phong_hoc &&
+                            item.slot.phong_hoc.toLowerCase().trim() === other.slot.phong_hoc.toLowerCase().trim()
+                        )
+                      );
+
+                    return { matchingDrafts, existingSessionsInSlot, isRoomConflict };
+                  };
+
+                  const mobileDay = days.find((d) => Number(d.dayIndex) === Number(mobilePreviewDayIndex)) || days[0];
+                  const mobileIsSunday = Number(mobileDay?.dayIndex) === 8;
+
                   return (
-                    <div className="overflow-x-auto">
+                    <>
+                    {/* MOBILE: chọn 1 ngày → danh sách các ca của ngày đó (< md) */}
+                    <div className="md:hidden space-y-3">
+                      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Chọn ngày xem trước">
+                        {days.map((d) => {
+                          const isSelected = Number(d.dayIndex) === Number(mobilePreviewDayIndex);
+                          const draftCount = weeklySlots.filter((slot) => Number(slot.dayOfWeek) === Number(d.dayIndex)).length;
+                          return (
+                            <button
+                              key={d.dayIndex}
+                              type="button"
+                              role="tab"
+                              aria-selected={isSelected}
+                              onClick={() => setMobilePreviewDayIndex(d.dayIndex)}
+                              className={`shrink-0 min-w-[60px] min-h-[52px] px-2 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-blue-600 border-blue-600 text-white'
+                                  : Number(d.dayIndex) === 8
+                                    ? 'bg-slate-50 border-slate-200 text-slate-400'
+                                    : 'bg-white border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              <span className="text-[13px] font-bold leading-tight whitespace-nowrap">
+                                {Number(d.dayIndex) === 8 ? 'CN' : d.dayName.replace('Thứ ', 'T')}
+                              </span>
+                              <span className={`text-[11px] font-semibold leading-tight ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
+                                {d.shortDate}
+                              </span>
+                              {draftCount > 0 && (
+                                <span className={`min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${isSelected ? 'bg-white text-blue-700' : 'bg-blue-100 text-blue-700'}`}>
+                                  {draftCount}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {mobileIsSunday && (
+                        <div className="bg-white rounded-xl border border-dashed border-slate-200 p-4 text-center text-[13px] text-slate-500">
+                          Chủ Nhật — Nghỉ cuối tuần
+                        </div>
+                      )}
+                      {(
+                        <div className="flex flex-col gap-3">
+                          {WEEKLY_GRID_SHIFTS.map((shift) => {
+                            const { matchingDrafts, existingSessionsInSlot, isRoomConflict } = getPreviewCell(mobileDay, shift);
+                            const isEmpty = matchingDrafts.length === 0 && existingSessionsInSlot.length === 0;
+                            if (mobileIsSunday && isEmpty) return null;
+                            return (
+                              <div
+                                key={shift.key}
+                                className={`bg-white rounded-xl border p-4 space-y-2.5 ${isRoomConflict ? 'border-rose-300' : 'border-slate-200'}`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="text-[15px] font-bold text-slate-900">{shift.key}</div>
+                                    <div className="text-[13px] text-slate-500 font-mono">{shift.time}</div>
+                                  </div>
+                                  {isRoomConflict && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[12px] font-bold shrink-0">
+                                      <AlertTriangle size={13} className="text-rose-600" /> Trùng phòng!
+                                    </span>
+                                  )}
+                                </div>
+
+                                {existingSessionsInSlot.map((ex) => (
+                                  <div
+                                    key={ex.id}
+                                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[13px]"
+                                  >
+                                    <span className="flex items-center gap-1.5 min-w-0 font-semibold text-slate-800">
+                                      <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                                      <span className="truncate">{ex.ma_lhp || ex.ten_mon}</span>
+                                    </span>
+                                    <span className="flex items-center gap-1.5 shrink-0 text-slate-500">
+                                      <span className="font-mono">{ex.phong_hoc}</span>
+                                      <span className="text-[11px] bg-slate-200 text-slate-700 px-1.5 rounded font-semibold">Đã lưu</span>
+                                    </span>
+                                  </div>
+                                ))}
+
+                                {matchingDrafts.map(({ slot, originalIdx }) => {
+                                  const courseObj = courses.find((c) => String(c.id) === String(slot.lop_hoc_phan_id));
+                                  const cColor = getCourseColor(slot.lop_hoc_phan_id);
+                                  return (
+                                    <div
+                                      key={slot.id || originalIdx}
+                                      className={`flex items-center gap-2 pl-3 pr-1 py-1 rounded-lg border ${cColor.bg} ${cColor.lightBorder} ${cColor.text}`}
+                                    >
+                                      <div className="min-w-0 flex-1 py-1">
+                                        <div className="text-[13px] font-bold truncate">{courseObj ? courseObj.ma_lhp : 'Chưa chọn'}</div>
+                                        <div className="text-[12px] text-slate-600 truncate">
+                                          {courseObj ? courseObj.ten_mon : 'Chưa chọn môn'} • {slot.gio_bat_dau}-{slot.gio_ket_thuc} • {slot.phong_hoc || '---'}
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveWeeklySlot(originalIdx)}
+                                        aria-label="Xóa buổi này"
+                                        className="w-11 h-11 rounded-xl text-rose-600 inline-flex items-center justify-center shrink-0 cursor-pointer active:bg-rose-50"
+                                      >
+                                        <Trash2 size={17} />
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+
+                                {isEmpty && !mobileIsSunday && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddWeeklySlot(mobileDay.dayIndex, shift.label)}
+                                    className="w-full h-11 rounded-xl border border-dashed border-slate-300 text-[#1B4498] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:bg-blue-50"
+                                  >
+                                    <Plus size={17} /> Xếp môn vào ca này
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full border-collapse min-w-[620px] text-left">
                         <thead>
                           <tr>
@@ -2944,43 +3238,7 @@ export default function ScheduleManagement() {
                               {days.map((d) => {
                                 const isSunday = Number(d.dayIndex) === 8;
 
-                                // Lọc các slot draft trong weeklySlots
-                                const matchingDrafts = weeklySlots
-                                  .map((slot, originalIdx) => ({ slot, originalIdx }))
-                                  .filter(
-                                    ({ slot }) =>
-                                      Number(slot.dayOfWeek) === Number(d.dayIndex) &&
-                                      getShiftKey(slot.ca_hoc) === shift.key
-                                  );
-
-                                // Lọc các buổi đã có trong CSDL (lọc theo Khoa/Lớp đang chọn trong Modal)
-                                const existingSessionsInSlot = sessions.filter((s) => {
-                                  const sDate = s.ngay_hoc ? String(s.ngay_hoc).substring(0, 10) : '';
-                                  const matchDateAndShift = sDate === d.dateStr && getShiftKey(s.ca_hoc) === shift.key;
-                                  if (!matchDateAndShift) return false;
-
-                                  if (modalClassId !== 'all') {
-                                    const enrolledIds = s.enrolled_class_ids ? String(s.enrolled_class_ids).split(',') : [];
-                                    return enrolledIds.includes(String(modalClassId)) || String(s.lop_id) === String(modalClassId);
-                                  }
-                                  if (modalFacultyId !== 'all') {
-                                    return String(s.khoa_id) === String(modalFacultyId);
-                                  }
-                                  return true;
-                                });
-
-                                // Kiểm tra xung đột (trùng phòng hoặc trùng lớp)
-                                const isRoomConflict =
-                                  matchingDrafts.length > 1 &&
-                                  matchingDrafts.some((item, i) =>
-                                    matchingDrafts.some(
-                                      (other, j) =>
-                                        i !== j &&
-                                        item.slot.phong_hoc &&
-                                        other.slot.phong_hoc &&
-                                        item.slot.phong_hoc.toLowerCase().trim() === other.slot.phong_hoc.toLowerCase().trim()
-                                    )
-                                  );
+                                const { matchingDrafts, existingSessionsInSlot, isRoomConflict } = getPreviewCell(d, shift);
 
                                 return (
                                   <td
@@ -3095,6 +3353,7 @@ export default function ScheduleManagement() {
                         </tbody>
                       </table>
                     </div>
+                    </>
                   );
                 })()}
               </div>

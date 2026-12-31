@@ -137,30 +137,22 @@ export default function FacultyStudentManager() {
       </div>
 
       {/* Mobile Card View (< md) */}
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden flex flex-col gap-3">
         {loading ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100 shadow-sm text-sm">
+          <div className="bg-white rounded-xl p-8 text-center text-slate-400 border border-slate-200 text-[13px]">
             Đang tải danh sách sinh viên...
           </div>
         ) : students.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-100 shadow-sm text-sm">
+          <div className="bg-white rounded-xl p-8 text-center text-slate-400 border border-dashed border-slate-200 text-[13px]">
             Không tìm thấy sinh viên nào phù hợp.
           </div>
         ) : (
-          students.map((sv, idx) => (
-            <div key={sv.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <UserAvatar
-                    src={sv.avatar_url}
-                    name={sv.ho_ten}
-                    className="w-10 h-10 rounded-xl border border-slate-200"
-                    fallbackClassName="bg-[#1B4498]/10 text-[#1B4498] font-bold text-sm"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 text-sm truncate">{sv.ho_ten}</p>
-                    <p className="text-xs text-slate-500 font-mono">{sv.ma_sv} · #{idx + 1}</p>
-                  </div>
+          students.map((sv) => (
+            <article key={sv.id} className="m-card bg-white rounded-xl border border-slate-200 p-4">
+              <header className="flex items-start gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{sv.ho_ten}</div>
+                  <div className="text-[13px] text-slate-500 font-mono">{sv.ma_sv}</div>
                 </div>
                 {sv.has_face ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 shrink-0">
@@ -172,33 +164,33 @@ export default function FacultyStudentManager() {
                     <span>Chưa chụp</span>
                   </span>
                 )}
-              </div>
+              </header>
 
-              <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <div>
-                  <span className="text-slate-400 block text-[11px]">Lớp / Khóa</span>
-                  <span className="font-semibold text-slate-800">{sv.ma_lop}</span>
-                  {sv.khoa_hoc && <span className="text-slate-500 text-[11px] ml-1">({sv.khoa_hoc})</span>}
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[11px]">CCCD / CMND</span>
-                  <span className="font-mono text-slate-700">{sv.so_cmnd_cccd || '—'}</span>
-                </div>
-                <div className="col-span-2">
-                  <span className="text-slate-400 block text-[11px]">Liên hệ</span>
-                  <p className="text-slate-700 break-all">{sv.email || '—'}</p>
-                  <p className="text-slate-500 text-[11px]">{sv.so_dien_thoai_ca_nhan || 'Chưa có SĐT'}</p>
-                </div>
-              </div>
+              <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                <dt className="text-slate-500 leading-5">Lớp / Khóa</dt>
+                <dd className="text-slate-800 min-w-0 break-words leading-5">
+                  <span className="font-semibold">{sv.ma_lop || '—'}</span>
+                  {sv.khoa_hoc && <span className="text-slate-500 ml-1">({sv.khoa_hoc})</span>}
+                </dd>
+                <dt className="text-slate-500 leading-5">CCCD</dt>
+                <dd className="text-slate-800 min-w-0 font-mono leading-5">{sv.so_cmnd_cccd || '—'}</dd>
+                <dt className="text-slate-500 leading-5">Email</dt>
+                <dd className="text-slate-800 min-w-0 break-all leading-5">{sv.email || '—'}</dd>
+                <dt className="text-slate-500 leading-5">Điện thoại</dt>
+                <dd className="text-slate-800 min-w-0 leading-5">{sv.so_dien_thoai_ca_nhan || 'Chưa có SĐT'}</dd>
+              </dl>
 
-              <button
-                onClick={() => handleViewResume(sv.id)}
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#1B4498]/25 bg-[#1B4498]/5 hover:bg-[#1B4498]/10 text-[#1B4498] font-semibold text-xs transition-colors cursor-pointer"
-              >
-                <Eye className="w-4 h-4" />
-                <span>Xem hồ sơ sinh viên</span>
-              </button>
-            </div>
+              <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleViewResume(sv.id)}
+                  className="flex-1 h-11 px-4 rounded-xl bg-blue-50 text-[#1B4498] active:bg-blue-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>Xem hồ sơ sinh viên</span>
+                </button>
+              </footer>
+            </article>
           ))
         )}
       </div>

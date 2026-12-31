@@ -8,6 +8,7 @@ import {
   parseCohortMeta
 } from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
 import CourseDetailModal from './CourseDetailModal';
@@ -364,6 +365,8 @@ export default function CourseManagement() {
     {
       header: 'Mã LHP',
       accessor: 'ma_lhp',
+      mobile: 'subtitle',
+      mobileRender: (row) => <span className="font-mono">{row.ma_lhp}</span>,
       render: (row) => (
         <span style={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace' }}>
           {row.ma_lhp}
@@ -373,6 +376,8 @@ export default function CourseManagement() {
     {
       header: 'Tên Lớp học phần',
       accessor: 'ten_lhp',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_lhp,
       render: (row) => (
         <span style={{ fontWeight: 600, color: '#1e293b' }}>{row.ten_lhp}</span>
       )
@@ -380,6 +385,8 @@ export default function CourseManagement() {
     {
       header: 'Môn học & Kế hoạch CTĐT',
       accessor: 'ten_mon',
+      mobile: 'meta',
+      mobileLabel: 'Môn học',
       render: (row) => (
         <div className="space-y-1">
           <div className="font-medium text-slate-700">{row.ten_mon}</div>
@@ -401,6 +408,8 @@ export default function CourseManagement() {
     {
       header: 'Học kỳ & Thời gian học',
       accessor: 'ten_hoc_ky',
+      mobile: 'meta',
+      mobileLabel: 'Học kỳ',
       render: (row) => {
         const statusStyles = {
           completed_graded: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -427,6 +436,7 @@ export default function CourseManagement() {
     {
       header: 'Giảng viên',
       accessor: 'ten_giang_vien',
+      mobile: 'meta',
       render: (row) => (
         <span style={{ color: '#334155', fontSize: '0.85rem' }}>
           {row.ten_giang_vien || 'Chưa phân công'}
@@ -435,6 +445,8 @@ export default function CourseManagement() {
     },
     {
       header: 'Số buổi học',
+      mobile: 'meta',
+      mobileLabel: 'Số buổi',
       render: (row) => {
         const total = row.total_sessions || 0;
         const required = row.so_buoi_hoc;
@@ -473,6 +485,8 @@ export default function CourseManagement() {
     },
     {
       header: 'Sĩ số SV',
+      mobile: 'meta',
+      mobileLabel: 'Sĩ số',
       render: (row) => (
         <button
           onClick={() => {
@@ -502,6 +516,22 @@ export default function CourseManagement() {
     {
       header: 'Thao tác',
       width: '150px',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailCourse(row), primary: true },
+        {
+          label: 'Thêm / Ghi danh sinh viên',
+          icon: UserPlus,
+          onClick: () => {
+            setSelectedCourse(row);
+            setActiveTab('students');
+            handleSelectCourse(row);
+            setIsEnrollModalOpen(true);
+          }
+        },
+        { label: 'Lịch học & Buổi học', icon: Calendar, onClick: () => navigate(`/admin/schedules?courseId=${row.id}`) },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditCourse(row) },
+        { label: 'Xóa lớp học phần', icon: Trash2, onClick: () => setDeleteCourse(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
           <button
@@ -546,6 +576,70 @@ export default function CourseManagement() {
           </button>
         </div>
       )
+    }
+  ];
+
+  // Cấu hình thẻ mobile cho bảng "Danh sách sinh viên theo học" (desktop giữ bảng cũ)
+  const enrolledStudentMobileColumns = [
+    { header: 'Họ và Tên', accessor: 'ho_ten', mobile: 'title' },
+    {
+      header: 'Mã SV',
+      accessor: 'ma_sv',
+      mobile: 'subtitle',
+      render: (sv) => <span className="font-mono">{sv.ma_sv}</span>
+    },
+    {
+      header: 'Điều kiện thi',
+      mobile: 'badge',
+      render: (sv) => (
+        <span
+          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+            sv.dieu_kien_du_thi === 'cam_thi' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+          }`}
+        >
+          {sv.dieu_kien_du_thi === 'cam_thi' ? 'Cấm thi' : 'Đủ điều kiện'}
+        </span>
+      )
+    },
+    { header: 'Lớp sinh hoạt', mobile: 'meta', mobileLabel: 'Lớp', render: (sv) => sv.ten_lop || 'Chưa phân lớp' },
+    {
+      header: 'FaceAI',
+      mobile: 'meta',
+      render: (sv) => (
+        <span
+          className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+            sv.has_face_registered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+          }`}
+        >
+          {sv.has_face_registered ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+          {sv.has_face_registered ? 'Kích hoạt' : 'Chưa có'}
+        </span>
+      )
+    },
+    {
+      header: 'Hình thức',
+      mobile: 'meta',
+      render: (sv) => (sv.phuong_thuc === 'sinh_vien' ? 'SV tự đăng ký' : 'Admin gán')
+    },
+    {
+      header: 'Ngày đăng ký',
+      mobile: 'meta',
+      mobileLabel: 'Ngày ĐK',
+      render: (sv) => (sv.ngay_dang_ky ? new Date(sv.ngay_dang_ky).toLocaleDateString('vi-VN') : '---')
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      render: () => null,
+      mobileActions: (sv) => [
+        {
+          label: sv.dieu_kien_du_thi === 'cam_thi' ? 'Chuyển sang Đủ điều kiện' : 'Chuyển sang Cấm thi',
+          icon: CheckCircle2,
+          onClick: () => handleToggleEligibility(sv.id, sv.dieu_kien_du_thi),
+          primary: true
+        },
+        { label: 'Rút khỏi lớp học phần', icon: Trash2, onClick: () => handleRemoveStudent(sv.id), tone: 'danger' }
+      ]
     }
   ];
 
@@ -813,6 +907,11 @@ export default function CourseManagement() {
         renderBoxItem={renderBoxItem}
         searchKeys={['ten_lhp', 'ma_lhp', 'ten_mon', 'ten_giang_vien', 'ten_khoa', 'enrolled_class_names']}
         searchPlaceholder="Tìm kiếm lớp học phần theo tên, mã, môn học, khoa..."
+        activeFilterCount={
+          [filterFaculty, filterCohort, filterClass, filterSemester, filterPlanSemester].filter(
+            (v) => v !== 'all' && v !== ''
+          ).length
+        }
         filters={
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 w-full">
             <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 h-9 rounded-lg border border-slate-200 text-xs min-w-0 hover:border-slate-300 transition-colors">
@@ -1039,7 +1138,11 @@ export default function CourseManagement() {
                 Chưa có sinh viên nào đăng ký lớp học phần này. Bấm "Thêm Sinh viên vào LHP" để ghi danh.
               </div>
             ) : (
-              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+              <>
+              <div className="md:hidden">
+                <MobileCardList columns={enrolledStudentMobileColumns} data={enrolledStudents} keyField="id" />
+              </div>
+              <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto">
                 <table className="w-full min-w-[760px] border-collapse text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
@@ -1110,6 +1213,7 @@ export default function CourseManagement() {
                   </tbody>
                 </table>
               </div>
+              </>
             )
           )}
         </div>

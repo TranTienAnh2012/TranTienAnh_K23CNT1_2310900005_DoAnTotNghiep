@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   KeyRound
 } from 'lucide-react';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 export default function FacultyManagerManagement() {
   const [managers, setManagers] = useState([]);
@@ -126,6 +127,53 @@ export default function FacultyManagerManagement() {
     }
   };
 
+  // Cấu hình thẻ hiển thị trên điện thoại (< 768px)
+  const mobileManagerColumns = [
+    { header: 'Cán bộ Quản lý', accessor: 'ho_ten', mobile: 'title' },
+    {
+      header: 'Mã cán bộ',
+      accessor: 'ma_can_bo',
+      mobile: 'subtitle',
+      render: (m) => (
+        <span className="font-mono">
+          {m.ma_can_bo}
+          {m.chuc_vu ? ` • ${m.chuc_vu}` : ' • Trợ lý khoa'}
+        </span>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      render: () => (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 whitespace-nowrap">
+          <CheckCircle2 className="w-3 h-3" />
+          <span>Hoạt động</span>
+        </span>
+      )
+    },
+    {
+      header: 'Khoa',
+      accessor: 'ten_khoa',
+      mobile: 'meta',
+      render: (m) => (
+        <>
+          <span className="font-bold text-indigo-700">{m.ma_khoa}</span> {m.ten_khoa}
+        </>
+      )
+    },
+    { header: 'Tài khoản', accessor: 'username', mobile: 'meta', render: (m) => <span className="font-mono">{m.username}</span> },
+    { header: 'Email', accessor: 'email', mobile: 'meta', render: (m) => <span className="break-all">{m.email || '—'}</span> },
+    { header: 'Điện thoại', accessor: 'so_dien_thoai', mobile: 'meta' },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (m) => [
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => handleOpenEdit(m), primary: true },
+        { label: 'Xóa cán bộ', icon: Trash2, onClick: () => handleDelete(m.id), tone: 'danger' }
+      ]
+    }
+  ];
+
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
@@ -180,8 +228,23 @@ export default function FacultyManagerManagement() {
         </form>
       </div>
 
+      {/* Danh sách thẻ trên điện thoại */}
+      <div className="md:hidden">
+        {loading ? (
+          <div className="bg-white rounded-xl border border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            Đang tải danh sách cán bộ quản lý khoa...
+          </div>
+        ) : managers.length === 0 ? (
+          <div className="bg-white rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            Chưa có cán bộ quản lý khoa nào được bổ nhiệm.
+          </div>
+        ) : (
+          <MobileCardList columns={mobileManagerColumns} data={managers} keyField="id" />
+        )}
+      </div>
+
       {/* Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs table-auto">
             <thead>

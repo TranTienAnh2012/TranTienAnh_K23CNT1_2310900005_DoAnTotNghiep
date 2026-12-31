@@ -685,15 +685,166 @@ export default function CurriculumFileImportModal({
                   <button
                     type="button"
                     onClick={handleAddBlankRow}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[44px] md:min-h-0 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Thêm dòng
                   </button>
                 </div>
               </div>
 
+              {/* Mobile: danh sách thẻ chỉnh sửa từng học phần */}
+              <div className="md:hidden flex flex-col gap-3">
+                <label className="flex items-center gap-3 min-h-[44px] px-1 text-[13px] font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rows.length > 0 && selectedRows.length === rows.length}
+                    onChange={(e) => setRows((prev) => prev.map((r) => ({ ...r, _selected: e.target.checked })))}
+                    className="w-5 h-5 accent-[#1B4498]"
+                  />
+                  <span>Chọn tất cả ({selectedRows.length}/{rows.length})</span>
+                </label>
+                {filteredRows.map((r) => (
+                  <article
+                    key={r._uid}
+                    className={`m-card bg-white rounded-xl border border-slate-200 p-4 ${r._selected === false ? 'opacity-55' : ''}`}
+                  >
+                    <header className="flex items-start gap-3">
+                      <label className="w-11 h-11 -ml-2 -mt-2 flex items-center justify-center shrink-0 cursor-pointer" aria-label="Chọn học phần">
+                        <input
+                          type="checkbox"
+                          checked={r._selected !== false}
+                          onChange={(e) => handleRowFieldChange(r._uid, '_selected', e.target.checked)}
+                          className="w-5 h-5 accent-[#1B4498]"
+                        />
+                      </label>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <input
+                          type="text"
+                          value={r.ten_mon}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'ten_mon', e.target.value)}
+                          placeholder="Tên học phần"
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-[15px] font-bold text-slate-900 outline-none focus:border-[#1B4498]"
+                        />
+                        <input
+                          type="text"
+                          value={r.ma_mon}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'ma_mon', e.target.value.toUpperCase())}
+                          placeholder="Mã HP"
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-[13px] font-mono font-bold text-[#1B4498] outline-none focus:border-[#1B4498]"
+                        />
+                      </div>
+                      <div className="shrink-0 flex flex-col items-end gap-1">
+                        {r.match_status === 'existing' ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            Đã có DM
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200 whitespace-nowrap">
+                            Tạo mới
+                          </span>
+                        )}
+                        {r.khong_tinh_tbc && (
+                          <span className="text-[11px] font-semibold px-1.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap">
+                            Không tính TBC
+                          </span>
+                        )}
+                      </div>
+                    </header>
+
+                    <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-[13px]">
+                      <label className="col-span-3 block">
+                        <span className="block text-slate-500 mb-1">Khối kiến thức</span>
+                        <select
+                          value={r.khoi_kien_thuc}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'khoi_kien_thuc', e.target.value)}
+                          className="w-full h-11 px-2 rounded-lg border border-slate-200 bg-white text-slate-800 outline-none"
+                        >
+                          {KHOI_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="block text-slate-500 mb-1">Kỳ</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={12}
+                          value={r.hoc_ky_goi_y}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'hoc_ky_goi_y', parseInt(e.target.value, 10) || 1)}
+                          className="w-full h-11 text-center px-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 outline-none"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block text-slate-500 mb-1">Tín chỉ</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={20}
+                          value={r.so_tin_chi}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'so_tin_chi', parseInt(e.target.value, 10) || 0)}
+                          className="w-full h-11 text-center px-1 rounded-lg border border-slate-200 bg-white font-bold text-[#1B4498] outline-none"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block text-slate-500 mb-1">Tiết</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={300}
+                          value={r.so_tiet}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'so_tiet', parseInt(e.target.value, 10) || 0)}
+                          className="w-full h-11 text-center px-1 rounded-lg border border-slate-200 bg-white text-slate-800 outline-none"
+                        />
+                      </label>
+                      <label className="col-span-2 block">
+                        <span className="block text-slate-500 mb-1">Loại HP</span>
+                        <select
+                          value={r.loai_hoc_phan}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'loai_hoc_phan', e.target.value)}
+                          className="w-full h-11 px-2 rounded-lg border border-slate-200 bg-white text-slate-800 outline-none"
+                        >
+                          <option value="BatBuoc">Bắt buộc</option>
+                          <option value="TuChon">Tự chọn</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="block text-slate-500 mb-1">Nhóm</span>
+                        <input
+                          type="text"
+                          value={r.nhom_tu_chon || ''}
+                          disabled={r.loai_hoc_phan !== 'TuChon'}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'nhom_tu_chon', e.target.value)}
+                          placeholder="-"
+                          className="w-full h-11 text-center px-1 rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 outline-none"
+                        />
+                      </label>
+                      <label className="col-span-3 block">
+                        <span className="block text-slate-500 mb-1">Tiên quyết</span>
+                        <input
+                          type="text"
+                          value={r.dieu_kien_tien_quyet || ''}
+                          onChange={(e) => handleRowFieldChange(r._uid, 'dieu_kien_tien_quyet', e.target.value)}
+                          placeholder="—"
+                          className="w-full h-11 px-2 rounded-lg border border-slate-200 bg-white text-slate-800 outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRow(r._uid)}
+                        className="h-11 px-4 rounded-xl bg-rose-50 text-rose-700 active:bg-rose-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Xóa dòng</span>
+                      </button>
+                    </footer>
+                  </article>
+                ))}
+              </div>
+
               {/* Bảng xem trước & chỉnh sửa trực tiếp */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="hidden md:block border border-slate-200 rounded-xl overflow-hidden">
                 <div className="overflow-x-auto max-h-[38vh]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">

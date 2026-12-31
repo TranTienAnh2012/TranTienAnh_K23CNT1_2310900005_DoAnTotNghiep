@@ -1,6 +1,45 @@
 import React, { useState, useEffect } from 'react';
 import { X, Users, CheckCircle2, AlertCircle, Mail, Phone, Calendar } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
+
+const FaceStatusBadge = ({ registered }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
+      registered
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-amber-50 text-amber-700 border-amber-200'
+    }`}
+  >
+    {registered ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+    {registered ? 'Đã kích hoạt' : 'Chưa đăng ký'}
+  </span>
+);
+
+// Cấu hình thẻ hiển thị trên điện thoại (< 768px)
+const mobileStudentColumns = [
+  { header: 'Họ và Tên', accessor: 'ho_ten', mobile: 'title' },
+  { header: 'Mã SV', accessor: 'ma_sv', mobile: 'subtitle', mobileRender: (sv) => <span className="font-mono">{sv.ma_sv}</span> },
+  {
+    header: 'FaceAI',
+    accessor: 'has_face_registered',
+    mobile: 'badge',
+    render: (sv) => <FaceStatusBadge registered={sv.has_face_registered} />
+  },
+  {
+    header: 'Giới tính',
+    accessor: 'gioi_tinh',
+    mobile: 'meta',
+    render: (sv) => (sv.gioi_tinh === 'Nu' ? 'Nữ' : 'Nam')
+  },
+  {
+    header: 'Ngày sinh',
+    accessor: 'ngay_sinh',
+    mobile: 'meta',
+    render: (sv) => (sv.ngay_sinh ? new Date(sv.ngay_sinh).toLocaleDateString('vi-VN') : '---')
+  },
+  { header: 'Email', accessor: 'email', mobile: 'meta', render: (sv) => <span className="break-all">{sv.email || '—'}</span> }
+];
 
 export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
   const [students, setStudents] = useState([]);
@@ -80,7 +119,11 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
               Lớp này hiện chưa có sinh viên nào trực thuộc.
             </div>
           ) : (
-            <div className="border border-slate-200/80 rounded-xl overflow-x-auto shadow-sm">
+            <>
+            <div className="md:hidden">
+              <MobileCardList columns={mobileStudentColumns} data={students} keyField="id" />
+            </div>
+            <div className="hidden md:block border border-slate-200/80 rounded-xl overflow-x-auto shadow-sm">
               <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
@@ -123,6 +166,7 @@ export default function ClassStudentsModal({ isOpen, onClose, targetClass }) {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
 

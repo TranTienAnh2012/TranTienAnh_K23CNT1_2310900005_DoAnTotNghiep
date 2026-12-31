@@ -1197,13 +1197,13 @@ export default function ClassCheckin() {
         <div className="space-y-5">
           {/* Thanh chuyển Tab */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-            <div className="flex flex-wrap items-center gap-2" role="tablist">
+            <div className="flex flex-nowrap overflow-x-auto items-center gap-2 w-full md:w-auto pb-0.5" role="tablist">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'today'}
                 onClick={() => setActiveTab('today')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                   activeTab === 'today'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -1225,7 +1225,7 @@ export default function ClassCheckin() {
                 role="tab"
                 aria-selected={activeTab === 'classes'}
                 onClick={() => setActiveTab('classes')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                   activeTab === 'classes'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -1250,7 +1250,7 @@ export default function ClassCheckin() {
                   setActiveTab('history');
                   loadHistory();
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                   activeTab === 'history'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -1432,13 +1432,13 @@ export default function ClassCheckin() {
               ) : (
                 <>
                   {/* Mobile History Cards (< md) */}
-                  <div className="md:hidden divide-y divide-slate-100">
+                  <div className="md:hidden p-3 space-y-3 bg-slate-50/40">
                     {historyList.map((row) => (
-                      <div key={row.id} className="p-4 space-y-2.5">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div key={row.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-bold text-sm text-slate-900 leading-snug">{row.ten_mon}</div>
-                            <div className="text-[11px] font-mono text-slate-500 mt-0.5">{row.ma_lhp}</div>
+                            <div className="text-[15px] font-bold text-slate-900 leading-snug">{row.ten_mon}</div>
+                            <div className="text-[13px] font-mono text-slate-500 mt-0.5">{row.ma_lhp}</div>
                           </div>
                           {row.trang_thai === 'Present' ? (
                             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
@@ -1455,29 +1455,32 @@ export default function ClassCheckin() {
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-                          <div>
-                            <span className="text-[10px] text-slate-400 block">Ngày &amp; Ca học</span>
-                            <strong className="text-slate-800">{formatDateVi(row.ngay_hoc)}</strong>
-                            <div className="text-[11px] text-slate-500">{row.ca_hoc}</div>
+                        <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Ngày &amp; Ca học</dt>
+                            <dd className="font-medium text-slate-800 text-right">
+                              {formatDateVi(row.ngay_hoc)} • {row.ca_hoc}
+                            </dd>
                           </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 block">Phòng / Giờ check-in</span>
-                            <strong className="text-slate-800">{row.phong_hoc}</strong>
-                            <div className="text-[11px] font-mono text-[#1B4498] font-semibold">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Phòng học</dt>
+                            <dd className="font-medium text-slate-800">{row.phong_hoc}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Giờ check-in</dt>
+                            <dd className="font-mono font-semibold text-[#1B4498]">
                               {formatTimeVi(row.thoi_gian_checkin)}
-                            </div>
+                            </dd>
                           </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="text-slate-500">Phương thức:</span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1B4498] border border-blue-100">
-                            {row.phuong_thuc === 'FaceAI'
-                              ? `Face AI${row.similarity_score ? ` (${(row.similarity_score * 100).toFixed(0)}%)` : ''}`
-                              : 'GV duyệt thủ công'}
-                          </span>
-                        </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Phương thức</dt>
+                            <dd className="font-medium text-slate-800 text-right">
+                              {row.phuong_thuc === 'FaceAI'
+                                ? `Face AI${row.similarity_score ? ` (${(row.similarity_score * 100).toFixed(0)}%)` : ''}`
+                                : 'GV duyệt thủ công'}
+                            </dd>
+                          </div>
+                        </dl>
                       </div>
                     ))}
                   </div>

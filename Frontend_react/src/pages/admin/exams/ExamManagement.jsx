@@ -8,6 +8,7 @@ import {
   findActiveSemester
 } from '../../../utils/semesterUtils';
 import DataView from '../../../components/common/DataView';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 import Modal from '../../../components/common/Modal';
 import Notification from '../../../components/common/Notification';
 import ExamDetailModal from './ExamDetailModal';
@@ -164,6 +165,8 @@ export default function ExamManagement() {
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'open' | 'upcoming' | 'expired'
   const [searchQuery, setSearchQuery] = useState('');
   const [weekAnchorYmd, setWeekAnchorYmd] = useState(() => getMondayYmd(getTodayLocalYmd()));
+  // UI-only: ngày đang xem trong chế độ lịch tuần trên điện thoại
+  const [mobileDayYmd, setMobileDayYmd] = useState(null);
 
   // Selected exam for candidates panel
   const [selectedExam, setSelectedExam] = useState(null);
@@ -502,6 +505,22 @@ export default function ExamManagement() {
     return { map, countInWeek };
   }, [filteredExams, weekDays]);
 
+  // Số ca thi theo từng ngày trong tuần (dùng cho thanh chọn ngày trên điện thoại)
+  const weekDayCounts = useMemo(() => {
+    const counts = {};
+    Object.entries(weekExamMap.map).forEach(([key, list]) => {
+      const ymd = key.split('__')[0];
+      counts[ymd] = (counts[ymd] || 0) + list.length;
+    });
+    return counts;
+  }, [weekExamMap]);
+
+  const activeMobileDay =
+    weekDays.find((d) => d.ymd === mobileDayYmd) ||
+    weekDays.find((d) => d.isToday) ||
+    weekDays.find((d) => (weekDayCounts[d.ymd] || 0) > 0) ||
+    weekDays[0];
+
   const nearestExamYmd = useMemo(() => {
     if (filteredExams.length === 0) return null;
     const sortedAsc = [...filteredExams]
@@ -755,6 +774,7 @@ export default function ExamManagement() {
     {
       header: 'ID',
       accessor: 'id',
+      mobile: 'hidden',
       render: (row) => (
         <span className="font-mono text-xs font-bold text-slate-500">#{row.id}</span>
       )
@@ -762,6 +782,20 @@ export default function ExamManagement() {
     {
       header: 'Môn thi',
       accessor: 'ten_mon',
+      mobile: 'title',
+      mobileRender: (row) => (
+        <div>
+          <div className="text-[15px] font-bold text-slate-900 leading-snug">{row.ten_mon}</div>
+          <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[13px] font-normal text-slate-500">
+            {row.ma_mon && <span className="font-mono">{row.ma_mon}</span>}
+            {Number(row.reschedule_count || 0) > 0 && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+                <CalendarClock size={11} /> Đã dời ({row.reschedule_count})
+              </span>
+            )}
+          </div>
+        </div>
+      ),
       render: (row) => (
         <div>
           <div className="font-bold text-slate-900 text-sm">{row.ten_mon}</div>
@@ -784,6 +818,7 @@ export default function ExamManagement() {
     {
       header: 'Học kỳ',
       accessor: 'ten_hoc_ky',
+      mobile: 'meta',
       render: (row) => (
         <span className="text-xs font-medium text-slate-600">{row.ten_hoc_ky}</span>
       )
@@ -791,6 +826,13 @@ export default function ExamManagement() {
     {
       header: 'Ngày & Giờ thi',
       accessor: 'ngay_thi',
+      mobile: 'meta',
+      mobileLabel: 'Lịch thi',
+      mobileRender: (row) => (
+        <span>
+          {formatYmdVi(toLocalYmd(row.ngay_thi))} · <span className="font-mono">{toTimeInput(row.gio_bat_dau)} – {toTimeInput(row.gio_ket_thuc)}</span>
+        </span>
+      ),
       render: (row) => (
         <div className="space-y-0.5 whitespace-nowrap">
           <div className="text-xs font-semibold text-slate-800 flex items-center gap-1">
@@ -807,6 +849,9 @@ export default function ExamManagement() {
     {
       header: 'Phòng thi',
       accessor: 'phong_thi',
+      mobile: 'meta',
+      mobileLabel: 'Phòng',
+      mobileRender: (row) => <span className="font-semibold">{row.phong_thi || '—'}</span>,
       render: (row) => (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200">
           <MapPin size={12} className="text-[#1B4498]" />
@@ -817,6 +862,8 @@ export default function ExamManagement() {
     {
       header: 'Cán bộ coi thi',
       accessor: 'ten_giam_thi',
+      mobile: 'meta',
+      mobileLabel: 'Coi thi',
       render: (row) =>
         row.ten_giam_thi ? (
           <div className="text-xs font-semibold text-slate-700">{row.ten_giam_thi}</div>
@@ -829,6 +876,29 @@ export default function ExamManagement() {
     {
       header: 'Trạng thái & Cổng',
       accessor: 'is_active',
+      mobile: 'badge',
+      mobileRender: (row) => {
+        const st = getExamStatus(row);
+        return (
+          <div className="flex flex-col items-end gap-1">
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeClass}`}>
+              {st.shortLabel}
+            </span>
+            {!st.isExpired && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  row.is_active
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-slate-100 text-slate-500 border-slate-200'
+                }`}
+              >
+                {row.is_active ? <Unlock size={10} /> : <Lock size={10} />}
+                {row.is_active ? 'Cổng mở' : 'Cổng khóa'}
+              </span>
+            )}
+          </div>
+        );
+      },
       render: (row) => {
         const st = getExamStatus(row);
         return (
@@ -855,6 +925,18 @@ export default function ExamManagement() {
     {
       header: 'Thí sinh',
       accessor: 'checked_in_count',
+      mobile: 'meta',
+      mobileLabel: 'Check-in',
+      mobileRender: (row) => {
+        const checked = Number(row.checked_in_count || 0);
+        const total = Number(row.total_candidates || 0);
+        const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+        return (
+          <span className="font-semibold">
+            {checked}/{total} SV <span className="font-normal text-slate-500">({pct}%)</span>
+          </span>
+        );
+      },
       render: (row) => {
         const checked = Number(row.checked_in_count || 0);
         const total = Number(row.total_candidates || 0);
@@ -878,6 +960,27 @@ export default function ExamManagement() {
     {
       header: 'Thao tác',
       accessor: 'actions',
+      mobile: 'actions',
+      mobileActions: (row) => {
+        const st = getExamStatus(row);
+        return [
+          { label: 'Xem & xếp thí sinh', icon: Users, onClick: () => handleSelectExam(row), primary: true },
+          { label: 'Dời lịch thi', icon: CalendarClock, onClick: () => openSingleReschedule(row) },
+          {
+            label: st.isExpired
+              ? 'Đã hết giờ thi (dùng Dời lịch)'
+              : row.is_active
+                ? 'Khóa cổng check-in'
+                : 'Mở cổng check-in',
+            icon: row.is_active && !st.isExpired ? Lock : Unlock,
+            disabled: st.isExpired,
+            onClick: () => !st.isExpired && handleToggleExamActive(row.id)
+          },
+          { label: 'Xem chi tiết & lịch sử dời', icon: Eye, onClick: () => setDetailExam(row) },
+          { label: 'Chỉnh sửa ca thi', icon: Edit2, onClick: () => setEditExam(row) },
+          { label: 'Xóa ca thi', icon: Trash2, onClick: () => setDeleteExam(row), tone: 'danger' }
+        ];
+      },
       render: (row) => {
         const st = getExamStatus(row);
         return (
@@ -940,6 +1043,168 @@ export default function ExamManagement() {
           </div>
         );
       }
+    }
+  ];
+
+  // Cấu hình thẻ ca thi cho Lịch tuần trên điện thoại (cùng handler với thẻ trong lưới desktop)
+  const calendarMobileColumns = [
+    { header: 'Môn thi', accessor: 'ten_mon', mobile: 'title', mobileRender: (row) => row.ten_mon },
+    {
+      header: 'Mã môn',
+      accessor: 'ma_mon',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span className="font-mono">{row.ma_mon || `#${row.id}`}</span>
+          {Number(row.reschedule_count || 0) > 0 && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+              <CalendarClock size={11} /> Đã dời ({row.reschedule_count})
+            </span>
+          )}
+        </span>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      accessor: 'is_active',
+      mobile: 'badge',
+      mobileRender: (row) => {
+        const st = getExamStatus(row);
+        if (st.isExpired) {
+          return (
+            <span className="inline-flex text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              Hết giờ
+            </span>
+          );
+        }
+        return row.is_active ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Mở cổng
+          </span>
+        ) : (
+          <span className="inline-flex text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#1B4498] border border-blue-100">
+            Đã khóa
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Giờ thi',
+      accessor: 'gio_bat_dau',
+      mobile: 'meta',
+      mobileRender: (row) => (
+        <span className="font-mono font-semibold">
+          {toTimeInput(row.gio_bat_dau)} – {toTimeInput(row.gio_ket_thuc)}
+        </span>
+      )
+    },
+    {
+      header: 'Phòng thi',
+      accessor: 'phong_thi',
+      mobile: 'meta',
+      mobileLabel: 'Phòng',
+      mobileRender: (row) => <span className="font-semibold">{row.phong_thi || '—'}</span>
+    },
+    {
+      header: 'Cán bộ coi thi',
+      accessor: 'ten_giam_thi',
+      mobile: 'meta',
+      mobileLabel: 'Coi thi',
+      mobileRender: (row) =>
+        row.ten_giam_thi ? row.ten_giam_thi : <span className="font-semibold text-amber-600">Chưa gán CBCT</span>
+    },
+    {
+      header: 'Thí sinh',
+      accessor: 'checked_in_count',
+      mobile: 'meta',
+      mobileLabel: 'Check-in',
+      mobileRender: (row) => {
+        const checked = Number(row.checked_in_count || 0);
+        const total = Number(row.total_candidates || 0);
+        const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+        return (
+          <span className="font-semibold">
+            {checked}/{total} SV <span className="font-normal text-slate-500">({pct}%)</span>
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Thao tác',
+      accessor: 'actions',
+      mobile: 'actions',
+      mobileActions: (row) => {
+        const st = getExamStatus(row);
+        return [
+          { label: 'Xếp thí sinh', icon: Users, onClick: () => handleSelectExam(row), primary: true },
+          { label: 'Dời lịch thi', icon: CalendarClock, onClick: () => openSingleReschedule(row) },
+          !st.isExpired && {
+            label: row.is_active ? 'Khóa cổng check-in' : 'Mở cổng check-in',
+            icon: row.is_active ? Lock : Unlock,
+            onClick: () => handleToggleExamActive(row.id)
+          },
+          { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailExam(row) },
+          { label: 'Chỉnh sửa ca thi', icon: Edit2, onClick: () => setEditExam(row) },
+          { label: 'Xóa ca thi', icon: Trash2, onClick: () => setDeleteExam(row), tone: 'danger' }
+        ].filter(Boolean);
+      }
+    }
+  ];
+
+  // Cấu hình thẻ thí sinh trên điện thoại
+  const candidateMobileColumns = [
+    { header: 'Họ và Tên', accessor: 'ho_ten', mobile: 'title' },
+    {
+      header: 'SBD',
+      accessor: 'so_bao_danh',
+      mobile: 'subtitle',
+      mobileRender: (c) => (
+        <span>
+          <span className="font-mono font-bold text-[#1B4498]">{c.so_bao_danh}</span>
+          <span className="mx-1.5">·</span>
+          <span className="font-mono">{c.ma_sv}</span>
+        </span>
+      )
+    },
+    {
+      header: 'Check-in',
+      accessor: 'trang_thai',
+      mobile: 'badge',
+      mobileRender: (c) => (
+        <span
+          className={`inline-flex items-center text-[11px] px-2 py-0.5 rounded-full font-semibold border ${
+            c.trang_thai === 'checkin'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : c.trang_thai === 'suspicious'
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
+          }`}
+        >
+          {c.trang_thai === 'checkin' ? 'Đã Check-in' : c.trang_thai === 'suspicious' ? 'Nghi vấn' : 'Chưa Check-in'}
+        </span>
+      )
+    },
+    { header: 'Lớp', accessor: 'ten_lop', mobile: 'meta', mobileRender: (c) => c.ten_lop || '—' },
+    {
+      header: 'Vị trí ngồi',
+      accessor: 'vi_tri_ngoi',
+      mobile: 'meta',
+      mobileLabel: 'Chỗ ngồi',
+      mobileRender: (c) => <span className="font-mono font-semibold">{c.vi_tri_ngoi || '—'}</span>
+    },
+    {
+      header: 'Face AI',
+      accessor: 'has_face_registered',
+      mobile: 'meta',
+      mobileRender: (c) =>
+        c.has_face_registered ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-[#1B4498]">
+            <CheckCircle2 size={13} /> Đã có Face
+          </span>
+        ) : (
+          <span className="text-slate-500">Chưa đăng ký</span>
+        )
     }
   ];
 
@@ -1184,7 +1449,7 @@ export default function ExamManagement() {
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] md:min-h-0 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 viewMode === 'calendar'
                   ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1196,7 +1461,7 @@ export default function ExamManagement() {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] md:min-h-0 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1210,7 +1475,7 @@ export default function ExamManagement() {
           <button
             type="button"
             onClick={openBulkReschedule}
-            className="inline-flex items-center gap-2 py-2.5 px-3.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 py-2.5 px-3.5 min-h-[44px] md:min-h-0 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer"
           >
             <CalendarClock size={16} />
             <span>Dời lịch hàng loạt</span>
@@ -1219,7 +1484,7 @@ export default function ExamManagement() {
           <button
             type="button"
             onClick={() => openCreateExamModal(null)}
-            className="inline-flex items-center gap-2 py-2.5 px-4 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 py-2.5 px-4 min-h-[44px] md:min-h-0 bg-[#1B4498] hover:bg-[#15367A] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm shadow-[#1B4498]/20 transition-all cursor-pointer"
           >
             <Plus size={16} />
             <span>Tạo Ca thi mới</span>
@@ -1332,7 +1597,7 @@ export default function ExamManagement() {
         {readinessPanelOpen && (
           <div className="p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible w-full md:w-auto pb-1 md:pb-0">
                 {[
                   { id: 'eligible', label: `Sẵn sàng xếp lịch thi (${readinessSummary.eligible_count})` },
                   { id: 'in_progress', label: `Đang học — Chưa đủ (${readinessSummary.in_progress_count})` },
@@ -1342,7 +1607,7 @@ export default function ExamManagement() {
                     key={t.id}
                     type="button"
                     onClick={() => setReadinessTab(t.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                    className={`px-3 py-1.5 min-h-[44px] md:min-h-0 shrink-0 whitespace-nowrap md:whitespace-normal rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                       readinessTab === t.id
                         ? 'bg-[#1B4498] text-white shadow-sm'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1526,7 +1791,7 @@ export default function ExamManagement() {
           </div>
 
           {/* Right: Status Filter Pills */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible pb-1 md:pb-0">
             {[
               { id: 'all', label: 'Tất cả' },
               { id: 'open', label: 'Đang mở cổng' },
@@ -1537,7 +1802,7 @@ export default function ExamManagement() {
                 key={pill.id}
                 type="button"
                 onClick={() => setStatusFilter(pill.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 min-h-[44px] md:min-h-0 shrink-0 whitespace-nowrap rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === pill.id
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1554,7 +1819,7 @@ export default function ExamManagement() {
                   setStatusFilter('all');
                   setSearchQuery('');
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 min-h-[44px] md:min-h-0 shrink-0 whitespace-nowrap rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 inline-flex items-center gap-1 cursor-pointer"
                 title="Đặt lại bộ lọc"
               >
                 <RotateCcw size={12} /> Xóa lọc
@@ -1571,7 +1836,7 @@ export default function ExamManagement() {
                 <button
                   type="button"
                   onClick={() => setWeekAnchorYmd((prev) => shiftYmd(prev, -7))}
-                  className="p-2 rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
+                  className="p-2 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
                   title="Tuần trước"
                 >
                   <ChevronLeft size={16} />
@@ -1579,14 +1844,14 @@ export default function ExamManagement() {
                 <button
                   type="button"
                   onClick={() => setWeekAnchorYmd(getMondayYmd(todayYmd))}
-                  className="px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-[#1B4498] rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 min-h-[44px] md:min-h-0 text-xs font-bold text-slate-700 hover:bg-white hover:text-[#1B4498] rounded-lg transition-colors cursor-pointer"
                 >
                   Tuần này
                 </button>
                 <button
                   type="button"
                   onClick={() => setWeekAnchorYmd((prev) => shiftYmd(prev, 7))}
-                  className="p-2 rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
+                  className="p-2 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[#1B4498] transition-colors cursor-pointer"
                   title="Tuần sau"
                 >
                   <ChevronRight size={16} />
@@ -1607,7 +1872,7 @@ export default function ExamManagement() {
                   if (e.target.value) setWeekAnchorYmd(getMondayYmd(e.target.value));
                 }}
                 title="Chọn ngày để nhảy đến tuần tương ứng"
-                className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+                className="px-2.5 py-1.5 min-h-[44px] md:min-h-0 text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
               />
             </div>
 
@@ -1621,7 +1886,7 @@ export default function ExamManagement() {
                 <button
                   type="button"
                   onClick={() => setWeekAnchorYmd(getMondayYmd(nearestExamYmd))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold border border-blue-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold border border-blue-200 transition-colors cursor-pointer"
                 >
                   <Sparkles size={13} />
                   Đến tuần có ca thi ({formatYmdVi(nearestExamYmd)})
@@ -1646,7 +1911,105 @@ export default function ExamManagement() {
               <p className="text-sm font-semibold">Đang tải lịch thi...</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile: chọn ngày + danh sách ca thi trong ngày (thay cho lưới 7 cột) */}
+            <div className="md:hidden">
+              <div
+                className="flex flex-nowrap gap-2 overflow-x-auto px-3 py-3 border-b border-slate-200 snap-x"
+                role="tablist"
+                aria-label="Chọn ngày trong tuần"
+              >
+                {weekDays.map((day) => {
+                  const active = day.ymd === activeMobileDay?.ymd;
+                  const count = weekDayCounts[day.ymd] || 0;
+                  return (
+                    <button
+                      key={day.ymd}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setMobileDayYmd(day.ymd)}
+                      className={`shrink-0 snap-start min-w-[64px] min-h-[60px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#1B4498] border-[#1B4498] text-white'
+                          : day.isToday
+                            ? 'bg-blue-50 border-blue-200 text-[#1B4498]'
+                            : 'bg-white border-slate-200 text-slate-700 active:bg-slate-50'
+                      }`}
+                    >
+                      <span className="text-[13px] font-bold leading-none">{day.short}</span>
+                      <span className={`text-[11px] font-mono ${active ? 'text-blue-100' : 'text-slate-500'}`}>
+                        {day.shortDate}
+                      </span>
+                      <span
+                        className={`text-[10px] font-semibold leading-none ${
+                          active ? 'text-white' : count > 0 ? 'text-[#1B4498]' : 'text-slate-400'
+                        }`}
+                      >
+                        {count > 0 ? `${count} ca` : '—'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeMobileDay && (
+                <div className="p-3 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 text-[15px] font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                      <span>
+                        {activeMobileDay.label}, {formatYmdVi(activeMobileDay.ymd)}
+                      </span>
+                      {activeMobileDay.isToday && (
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1B4498] border border-blue-200 text-[11px] font-bold">
+                          Hôm nay
+                        </span>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-[13px] text-slate-500">
+                      {weekDayCounts[activeMobileDay.ymd] || 0} ca thi
+                    </span>
+                  </div>
+
+                  {EXAM_SHIFTS.map((shift) => {
+                    const shiftExams = weekExamMap.map[`${activeMobileDay.ymd}__${shift.id}`] || [];
+                    return (
+                      <section key={shift.id} className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-bold text-slate-900">
+                              {shift.name} <span className="font-normal text-slate-500">· {shift.sub}</span>
+                            </div>
+                            <div className="text-[12px] font-mono font-semibold text-[#1B4498]">{shift.range}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openCreateExamModal({
+                                fromCalendar: true,
+                                ngay_thi: activeMobileDay.ymd,
+                                gio_bat_dau: shift.start,
+                                gio_ket_thuc: shift.end,
+                                shiftName: shift.name
+                              })
+                            }
+                            className="shrink-0 h-11 px-3 rounded-xl border border-dashed border-slate-300 text-[#1B4498] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer active:bg-blue-50"
+                          >
+                            <Plus size={16} />
+                            {shiftExams.length === 0 ? 'Xếp ca thi' : 'Thêm phòng'}
+                          </button>
+                        </div>
+                        {shiftExams.length > 0 && (
+                          <MobileCardList columns={calendarMobileColumns} data={shiftExams} keyField="id" />
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[1060px] border-collapse table-fixed">
                 <thead>
                   <tr className="border-b border-slate-200">
@@ -1900,11 +2263,12 @@ export default function ExamManagement() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           {/* Calendar Legend Footer */}
           <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="hidden md:flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-sm border-l-4 border-emerald-500 bg-white border border-slate-200" />
                 Đang mở cổng Check-in AI
@@ -1965,29 +2329,29 @@ export default function ExamManagement() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-auto">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={candidateSearch}
                   onChange={(e) => setCandidateSearch(e.target.value)}
                   placeholder="Tìm SBD, Mã SV, Họ tên..."
-                  className="pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] w-52"
+                  className="pl-8 pr-3 py-2 min-h-[44px] sm:min-h-0 text-xs bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-[#1B4498] w-full sm:w-52"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={openAssignModal}
-                className="px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition-colors shadow-sm"
+                className="flex-1 sm:flex-none justify-center min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center gap-1.5 transition-colors shadow-sm"
               >
                 <Plus size={15} /> Xếp Thí sinh
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedExam(null)}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
               >
                 Đóng
               </button>
@@ -2014,7 +2378,11 @@ export default function ExamManagement() {
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="md:hidden">
+                <MobileCardList columns={candidateMobileColumns} data={filteredCandidates} keyField="sinh_vien_id" />
+              </div>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500 uppercase text-[11px] font-bold tracking-wider">
@@ -2074,6 +2442,7 @@ export default function ExamManagement() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </div>

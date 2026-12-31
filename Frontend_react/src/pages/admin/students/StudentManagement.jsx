@@ -173,6 +173,15 @@ export default function StudentManagement() {
       header: 'Mã SV',
       accessor: 'ma_sv',
       width: '95px',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <>
+          <span className="font-mono font-semibold text-slate-700">{row.ma_sv}</span>
+          {' • '}
+          {row.gioi_tinh === 'Nam' ? 'Nam' : row.gioi_tinh === 'Nu' ? 'Nữ' : 'Khác'}
+          {row.ngay_sinh ? ` • ${new Date(row.ngay_sinh).toLocaleDateString('vi-VN')}` : ''}
+        </>
+      ),
       render: (row) => (
         <span className="font-mono font-bold text-slate-900 tracking-tight text-xs">
           {row.ma_sv}
@@ -182,6 +191,8 @@ export default function StudentManagement() {
     {
       header: 'Họ và Tên',
       accessor: 'ho_ten',
+      mobile: 'title',
+      mobileRender: (row) => row.ho_ten,
       render: (row) => (
         <div className="flex items-center gap-2 max-w-[155px]">
           <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
@@ -200,6 +211,8 @@ export default function StudentManagement() {
     {
       header: 'Khoa',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileRender: (row) => row.ten_khoa || 'Chưa gán khoa',
       render: (row) => (
         <span className="inline-flex items-center gap-1 text-[11px] text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded-md font-medium max-w-[135px] truncate" title={row.ten_khoa || 'Chưa gán khoa'}>
           <Building2 size={12} className="text-teal-600 shrink-0" />
@@ -211,6 +224,11 @@ export default function StudentManagement() {
       header: 'Lớp & Khóa',
       accessor: 'ten_lop',
       width: '105px',
+      mobile: 'meta',
+      mobileRender: (row) => {
+        const cohortMeta = row.khoa_hoc ? parseCohortMeta(row.khoa_hoc) : null;
+        return `${row.ten_lop || 'Chưa phân lớp'}${cohortMeta?.code ? ` • ${cohortMeta.label}` : ''}`;
+      },
       render: (row) => {
         const cohortMeta = row.khoa_hoc ? parseCohortMeta(row.khoa_hoc) : null;
         return (
@@ -230,6 +248,14 @@ export default function StudentManagement() {
     {
       header: 'Email & Tài khoản',
       accessor: 'email',
+      mobile: 'meta',
+      mobileLabel: 'Email',
+      mobileRender: (row) => (
+        <span className="break-all">
+          {row.email || '—'}
+          <span className="block text-slate-500 font-mono">@{row.username || row.ma_sv}</span>
+        </span>
+      ),
       render: (row) => (
         <div className="max-w-[145px]">
           <div className="text-xs text-slate-700 truncate" title={row.email}>{row.email}</div>
@@ -240,6 +266,8 @@ export default function StudentManagement() {
     {
       header: 'Khuôn mặt-FaceAI',
       width: '115px',
+      mobile: 'meta',
+      mobileLabel: 'FaceAI',
       render: (row) => {
         const hasFace = row.has_face_registered || row.face_embedding;
         return (
@@ -258,6 +286,7 @@ export default function StudentManagement() {
     {
       header: 'Trạng thái',
       width: '85px',
+      mobile: 'badge',
       render: (row) => (
         <span
           className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${row.is_active !== false
@@ -272,6 +301,11 @@ export default function StudentManagement() {
     {
       header: 'Thao tác',
       width: '90px',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailStudent(row), primary: true },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditStudent(row) },
+        { label: 'Xóa hồ sơ', icon: Trash2, onClick: () => setDeleteStudent(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center justify-center gap-1">
           <button
@@ -515,6 +549,9 @@ export default function StudentManagement() {
         pageSizeOptions={[10, 20, 50, 100]}
         searchKeys={['ho_ten', 'ma_sv', 'email', 'ten_lop', 'khoa_hoc', 'ten_khoa']}
         searchPlaceholder="Tìm kiếm sinh viên theo tên, mã SV, email, lớp, khóa, khoa..."
+        activeFilterCount={
+          [selectedFaculty, selectedCohort, selectedClass].filter((v) => v !== 'all' && v !== '').length
+        }
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}

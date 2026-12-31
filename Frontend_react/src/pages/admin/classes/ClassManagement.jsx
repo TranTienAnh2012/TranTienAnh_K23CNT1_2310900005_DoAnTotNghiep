@@ -139,6 +139,8 @@ export default function ClassManagement() {
     {
       header: 'Mã Lớp',
       accessor: 'ma_lop',
+      mobile: 'subtitle',
+      mobileRender: (row) => <span className="font-mono">{row.ma_lop}</span>,
       render: (row) => (
         <span className="font-semibold text-slate-900 font-mono text-xs bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
           {row.ma_lop}
@@ -148,6 +150,8 @@ export default function ClassManagement() {
     {
       header: 'Tên Lớp sinh hoạt',
       accessor: 'ten_lop',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_lop,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
@@ -160,6 +164,8 @@ export default function ClassManagement() {
     {
       header: 'Khoa / Viện',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileLabel: 'Khoa',
       render: (row) => (
         <span className="text-slate-600 text-xs font-medium">
           {row.ten_khoa || 'Chưa gán'}
@@ -169,6 +175,7 @@ export default function ClassManagement() {
     {
       header: 'Khóa học',
       accessor: 'khoa_hoc',
+      mobile: 'badge',
       render: (row) => {
         const meta = parseCohortMeta(row.khoa_hoc);
         return (
@@ -181,6 +188,7 @@ export default function ClassManagement() {
     {
       header: 'Sĩ số',
       accessor: 'total_students',
+      mobile: 'meta',
       render: (row) => (
         <button
           onClick={() => setStudentsClass(row)}
@@ -199,6 +207,8 @@ export default function ClassManagement() {
     {
       header: 'Khung CTĐT & Tiến độ',
       accessor: 'ma_ctdt',
+      mobile: 'meta',
+      mobileLabel: 'Khung CTĐT',
       render: (row) => {
         if (!row.ma_ctdt) {
           return <span className="text-[11px] text-slate-400 italic">Chưa khớp CTĐT</span>;
@@ -230,6 +240,13 @@ export default function ClassManagement() {
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailClass(row), primary: true },
+        { label: 'Danh sách sinh viên', icon: Users, onClick: () => setStudentsClass(row) },
+        { label: 'Kế hoạch CTĐT & Mở LHP', icon: BookOpenCheck, onClick: () => setPlanClass(row) },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditClass(row) },
+        { label: 'Xóa lớp', icon: Trash2, onClick: () => setDeleteClass(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center gap-1.5">
           <button
@@ -441,6 +458,7 @@ export default function ClassManagement() {
         loading={loading}
         searchKeys={['ten_lop', 'ma_lop', 'khoa_hoc', 'ten_khoa']}
         searchPlaceholder="Tìm kiếm lớp theo tên, mã lớp, khóa, khoa..."
+        activeFilterCount={[selectedFaculty, selectedCohort].filter((v) => v !== 'all' && v !== '').length}
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}

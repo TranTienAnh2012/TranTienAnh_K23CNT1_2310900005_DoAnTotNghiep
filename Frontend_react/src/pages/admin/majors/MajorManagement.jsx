@@ -131,6 +131,8 @@ export default function MajorManagement() {
     {
       header: 'Mã Ngành',
       accessor: 'ma_nganh',
+      mobile: 'subtitle',
+      mobileRender: (row) => <span className="font-mono">{row.ma_nganh}</span>,
       render: (row) => (
         <span className="font-semibold text-slate-900 font-mono text-xs bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
           {row.ma_nganh}
@@ -140,6 +142,8 @@ export default function MajorManagement() {
     {
       header: 'Tên Ngành Đào tạo',
       accessor: 'ten_nganh',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_nganh,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
@@ -157,6 +161,9 @@ export default function MajorManagement() {
     {
       header: 'Khoa Quản lý',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileLabel: 'Khoa',
+      mobileRender: (row) => row.ten_khoa || '—',
       render: (row) => (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
           <Building2 className="w-3 h-3 text-slate-400" />
@@ -167,6 +174,8 @@ export default function MajorManagement() {
     {
       header: 'Thời gian đào tạo',
       accessor: 'thoi_gian_dao_tao_nam',
+      mobile: 'meta',
+      mobileLabel: 'Thời gian',
       render: (row) => (
         <div className="text-xs text-slate-700 font-medium flex items-center gap-1">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
@@ -178,6 +187,8 @@ export default function MajorManagement() {
     {
       header: 'Tín chỉ quy chuẩn',
       accessor: 'tong_tin_chi_yeu_cau',
+      mobile: 'meta',
+      mobileLabel: 'Tín chỉ',
       render: (row) => (
         <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
           {row.tong_tin_chi_yeu_cau || 135} TC
@@ -187,6 +198,8 @@ export default function MajorManagement() {
     {
       header: 'CTĐT Áp dụng',
       accessor: 'total_curriculums',
+      mobile: 'meta',
+      mobileLabel: 'CTĐT',
       render: (row) => (
         <span className="text-xs font-semibold text-slate-600 flex items-center gap-1">
           <BookOpenCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -197,6 +210,7 @@ export default function MajorManagement() {
     {
       header: 'Trạng thái',
       accessor: 'is_active',
+      mobile: 'badge',
       render: (row) => (
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -212,6 +226,11 @@ export default function MajorManagement() {
     {
       header: 'Thao tác',
       accessor: 'actions',
+      mobile: 'actions',
+      mobileActions: (row) => [
+        { label: 'Chỉnh sửa ngành', icon: Edit2, onClick: () => handleOpenEdit(row), primary: true },
+        { label: 'Xóa ngành', icon: Trash2, onClick: () => setDeleteMajor(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center gap-1">
           <button

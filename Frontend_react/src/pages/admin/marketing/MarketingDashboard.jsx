@@ -16,6 +16,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 export default function MarketingDashboard() {
   const [stats, setStats] = useState(null);
@@ -69,6 +70,34 @@ export default function MarketingDashboard() {
     }
   };
 
+  // Cấu hình thẻ khách hàng gần đây trên điện thoại (< 768px)
+  const mobileRecentLeadColumns = [
+    { header: 'Họ và tên', accessor: 'full_name', mobile: 'title' },
+    {
+      header: 'Đối tượng',
+      mobile: 'subtitle',
+      render: (lead) => (
+        <>
+          {lead.role_type === 'parent' ? 'Phụ huynh' : 'Học sinh / SV'}
+          {' • '}
+          {lead.created_at ? new Date(lead.created_at).toLocaleDateString('vi-VN') : '—'}
+        </>
+      )
+    },
+    { header: 'Trạng thái', mobile: 'badge', render: (lead) => getStatusBadge(lead.status) },
+    {
+      header: 'Điện thoại',
+      mobile: 'meta',
+      render: (lead) => (
+        <a href={`tel:${lead.phone}`} className="text-blue-600 font-medium hover:underline">
+          {lead.phone}
+        </a>
+      )
+    },
+    { header: 'Ngành quan tâm', mobile: 'meta', render: (lead) => lead.major_interest || '—' },
+    { header: 'Tỉnh thành', mobile: 'meta', render: (lead) => lead.province || '—' }
+  ];
+
   return (
     <div className="space-y-6">
       {/* Top Header (Clean White Minimalist) */}
@@ -87,7 +116,7 @@ export default function MarketingDashboard() {
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 min-h-[44px] md:min-h-0 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
             Làm mới
@@ -96,7 +125,7 @@ export default function MarketingDashboard() {
             href="/#goc-nhin-ntu"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 px-4 py-2 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-xs font-semibold shadow-sm transition"
+            className="flex items-center gap-2 px-4 py-2 min-h-[44px] md:min-h-0 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-xs font-semibold shadow-sm transition"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Xem Landing Page
@@ -265,13 +294,21 @@ export default function MarketingDashboard() {
           </div>
           <Link
             to="/admin/marketing/consultations"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 min-h-[44px] md:min-h-0"
           >
             Xem tất cả leads <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="md:hidden p-3 bg-slate-50/70">
+          {recentLeads.length > 0 ? (
+            <MobileCardList columns={mobileRecentLeadColumns} data={recentLeads} keyField="id" />
+          ) : (
+            <div className="text-center py-8 text-sm text-slate-400">Chưa có thông tin đăng ký tư vấn nào.</div>
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50/75 border-b border-slate-100 text-slate-500 text-xs uppercase font-semibold">

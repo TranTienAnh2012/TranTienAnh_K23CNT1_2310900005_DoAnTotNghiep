@@ -218,45 +218,45 @@ export default function StudentTuition() {
         {/* Mobile/Tablet Cards (< lg) */}
         <div className="lg:hidden space-y-3">
           {loading ? (
-            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Đang tải dữ liệu tổng hợp chung...
             </div>
           ) : tong_hop_chung.length === 0 ? (
-            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-6 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Chưa có khoản thu nào.
             </div>
           ) : (
             tong_hop_chung.map((item, index) => (
               <div
                 key={index}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3 shadow-sm"
+                className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-bold text-sm text-slate-900">{item.khoan_thu}</div>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500 shrink-0">
+                  <div className="text-[15px] font-bold text-slate-900 leading-snug">{item.khoan_thu}</div>
+                  <span className="text-[12px] font-semibold text-slate-500 shrink-0">
                     #{item.stt || index + 1}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-500">Phải nộp</div>
-                    <div className="font-bold text-slate-900 text-sm mt-0.5">{formatNumber(item.so_tien_phai_nop)}</div>
+                <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Phải nộp</dt>
+                    <dd className="font-semibold text-slate-800">{formatNumber(item.so_tien_phai_nop)}</dd>
                   </div>
-                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-500">Đã nộp</div>
-                    <div className="font-bold text-emerald-700 text-sm mt-0.5">{formatNumber(item.so_tien_da_nop)}</div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Đã nộp</dt>
+                    <dd className="font-semibold text-emerald-700">{formatNumber(item.so_tien_da_nop)}</dd>
                   </div>
-                  <div className="bg-white rounded-lg p-2.5 border border-slate-200/80">
-                    <div className="text-[11px] text-slate-500">Hoàn trả</div>
-                    <div className="font-bold text-slate-700 text-sm mt-0.5">{formatNumber(item.so_tien_hoan_tra)}</div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Hoàn trả</dt>
+                    <dd className="font-medium text-slate-800">{formatNumber(item.so_tien_hoan_tra)}</dd>
                   </div>
-                  <div className="bg-blue-50/70 rounded-lg p-2.5 border border-blue-200/80">
-                    <div className="text-[11px] text-[#1B4498] font-semibold">Còn nợ / Thiếu</div>
-                    <div className={`font-extrabold text-sm mt-0.5 ${item.so_tien_thieu_thua > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Còn nợ / Thiếu</dt>
+                    <dd className={`font-bold ${item.so_tien_thieu_thua > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
                       {formatNumber(item.so_tien_thieu_thua)}
-                    </div>
+                    </dd>
                   </div>
-                </div>
+                </dl>
               </div>
             ))
           )}
@@ -314,47 +314,43 @@ export default function StudentTuition() {
         {/* Mobile/Tablet Cards (< lg) */}
         <div className="lg:hidden space-y-3">
           {loading ? (
-            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Đang tải danh sách khoản phải nộp...
             </div>
           ) : cac_khoan_phai_nop.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Không có khoản phải nộp.
             </div>
           ) : (
             cac_khoan_phai_nop.map((item, index) => (
               <div
                 key={item.id || index}
-                className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm"
+                className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-100">
-                      HK {item.hoc_ky} • {item.nam_hoc}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                      Đợt {item.dot || 1}
-                    </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-bold text-slate-900 leading-snug">{item.khoan_thu}</div>
+                    <div className="text-[13px] text-slate-500 mt-0.5">
+                      HK {item.hoc_ky} ({item.nam_hoc}) • Đợt {item.dot || 1}
+                    </div>
                   </div>
-                  <span className="text-[11px] text-slate-400 font-semibold">#{item.stt || index + 1}</span>
+                  <span className="text-[12px] text-slate-500 font-semibold shrink-0">#{item.stt || index + 1}</span>
                 </div>
 
-                <div className="font-bold text-sm text-slate-900">{item.khoan_thu}</div>
-
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80">
-                    <div className="text-[10px] text-slate-500">Phải nộp</div>
-                    <div className="font-bold text-slate-900 mt-0.5">{formatNumber(item.so_tien_phai_nop)}</div>
+                <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Phải nộp</dt>
+                    <dd className="font-semibold text-slate-800">{formatNumber(item.so_tien_phai_nop)}</dd>
                   </div>
-                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80">
-                    <div className="text-[10px] text-slate-500">Miễn giảm</div>
-                    <div className="font-bold text-emerald-700 mt-0.5">{formatNumber(item.so_tien_mien_giam)}</div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Miễn giảm</dt>
+                    <dd className="font-semibold text-emerald-700">{formatNumber(item.so_tien_mien_giam)}</dd>
                   </div>
-                  <div className="bg-blue-50/70 rounded-lg p-2 border border-blue-200/80">
-                    <div className="text-[10px] text-[#1B4498] font-semibold">Còn nộp</div>
-                    <div className="font-extrabold text-[#1B4498] mt-0.5">{formatNumber(item.so_tien_con_nop)}</div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Còn nộp</dt>
+                    <dd className="font-bold text-[#1B4498]">{formatNumber(item.so_tien_con_nop)}</dd>
                   </div>
-                </div>
+                </dl>
               </div>
             ))
           )}
@@ -416,30 +412,28 @@ export default function StudentTuition() {
         {/* Mobile/Tablet Receipt Cards (< lg) */}
         <div className="lg:hidden space-y-3">
           {loading ? (
-            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Đang tải danh sách biên lai thu/chi...
             </div>
           ) : bien_lai_thu_chi.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl">
+            <div className="py-8 text-center text-slate-400 text-sm border border-slate-200 rounded-xl bg-white">
               Chưa có biên lai thu tiền.
             </div>
           ) : (
             bien_lai_thu_chi.map((item, index) => (
               <div
                 key={item.id || index}
-                className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm"
+                className="bg-white rounded-xl border border-slate-200 p-4 space-y-3"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1B4498] border border-blue-100 font-mono">
-                      Phiếu: {item.so_phieu}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                      HK {item.hoc_ky} ({item.nam_hoc})
-                    </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-bold text-slate-900 leading-snug">{item.khoan_thu_chi}</div>
+                    <div className="text-[13px] text-slate-500 font-mono mt-0.5">
+                      Phiếu {item.so_phieu} • HK {item.hoc_ky} ({item.nam_hoc})
+                    </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                       item.thu
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -449,34 +443,30 @@ export default function StudentTuition() {
                   </span>
                 </div>
 
-                <div>
-                  <div className="font-bold text-sm text-slate-900">{item.khoan_thu_chi}</div>
-                  <div className="text-xs text-slate-500 mt-1 space-y-0.5">
-                    <div>
-                      Ngày GD:{' '}
-                      <strong className="text-slate-700">
-                        {item.ngay_thang ? String(item.ngay_thang).replace('T', ' ').slice(0, 19) : '---'}
-                      </strong>
-                    </div>
-                    {item.so_hd_dien_tu && (
-                      <div>
-                        Số HĐĐT: <strong className="font-mono text-slate-700">{item.so_hd_dien_tu}</strong>
-                      </div>
-                    )}
+                <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Ngày giao dịch</dt>
+                    <dd className="font-medium text-slate-800">
+                      {item.ngay_thang ? String(item.ngay_thang).replace('T', ' ').slice(0, 19) : '---'}
+                    </dd>
                   </div>
-                </div>
+                  {item.so_hd_dien_tu && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-slate-500">Số HĐĐT</dt>
+                      <dd className="font-mono text-slate-800">{item.so_hd_dien_tu}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate-500">Số tiền thanh toán</dt>
+                    <dd className="font-bold text-emerald-700">{formatNumber(item.so_tien)} VNĐ</dd>
+                  </div>
+                </dl>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
-                  <div>
-                    <div className="text-[11px] text-slate-500">Số tiền thanh toán</div>
-                    <div className="text-base font-extrabold text-emerald-700">
-                      {formatNumber(item.so_tien)} VNĐ
-                    </div>
-                  </div>
+                <div className="pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => handleOpenInvoice(item)}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] w-full sm:w-auto rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white font-semibold text-sm transition-colors cursor-pointer"
                   >
                     <Printer className="w-4 h-4" />
                     <span>In hóa đơn</span>

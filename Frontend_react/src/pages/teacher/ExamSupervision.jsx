@@ -324,7 +324,7 @@ export default function ExamSupervision() {
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'all'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -334,7 +334,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('checkin')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'checkin'
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -344,7 +344,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('suspicious')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'suspicious'
                     ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -354,7 +354,7 @@ export default function ExamSupervision() {
               </button>
               <button
                 onClick={() => setStatusFilter('pending')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   statusFilter === 'pending'
                     ? 'bg-amber-600 text-white shadow-sm'
                     : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -369,17 +369,17 @@ export default function ExamSupervision() {
       })()}
 
       {/* Mobile Card View (< md) với cụm nút trạng thái segmented full-width */}
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden flex flex-col gap-3">
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
             <div className="inline-block animate-spin rounded-full h-6 w-6 border-4 border-[#1B4498] border-t-transparent"></div>
-            <p className="mt-2 text-xs font-semibold">Đang cập nhật danh sách phòng thi...</p>
+            <p className="mt-2 text-[13px] font-semibold">Đang cập nhật danh sách phòng thi...</p>
           </div>
         ) : filteredCandidates.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400 shadow-sm">
+          <div className="bg-white rounded-xl border border-dashed border-slate-200 p-8 text-center text-slate-400">
             <Users className="mx-auto mb-2 opacity-30" size={32} />
-            <p className="text-xs font-semibold text-slate-600">Không tìm thấy thí sinh nào phù hợp</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
+            <p className="text-sm font-semibold text-slate-600">Không tìm thấy thí sinh nào phù hợp</p>
+            <p className="text-[13px] text-slate-500 mt-0.5">Thử đổi từ khóa hoặc bộ lọc trạng thái</p>
           </div>
         ) : (
           filteredCandidates.map((c) => {
@@ -387,70 +387,69 @@ export default function ExamSupervision() {
             const isSuspicious = c.trang_thai === 'suspicious';
 
             return (
-              <div key={c.sinh_vien_id} className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+              <div key={c.sinh_vien_id} className="m-card bg-white rounded-xl border border-slate-200 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {c.captured_image_url ? (
                       <img
                         src={`http://localhost:5000${c.captured_image_url}`}
                         alt="Webcam capture"
-                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0"
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
                       />
                     ) : (
                       <div className="w-10 h-10 rounded-xl bg-[#1B4498]/10 text-[#1B4498] font-bold text-sm flex items-center justify-center shrink-0 border border-[#1B4498]/20">
                         {c.ho_ten ? c.ho_ten.charAt(0).toUpperCase() : 'S'}
                       </div>
                     )}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono font-bold text-[11px] text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                          SBD: {c.so_bao_danh || '---'}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-500">{c.ma_sv}</span>
-                      </div>
-                      <p className="font-bold text-slate-900 text-sm mt-0.5 truncate">{c.ho_ten}</p>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[15px] font-bold text-slate-900 leading-snug break-words">{c.ho_ten}</p>
+                      <p className="text-[13px] text-slate-500 break-words">
+                        <span className="font-mono font-semibold text-slate-800">SBD: {c.so_bao_danh || '---'}</span>
+                        {' · '}
+                        <span className="font-mono">{c.ma_sv}</span>
+                      </p>
                     </div>
                   </div>
                   <div className="shrink-0">
                     {isCheckin ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <CheckCircle2 size={11} /> Đã vào
                       </span>
                     ) : isSuspicious ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
                         <ShieldAlert size={11} /> Nghi vấn
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                         Chưa vào
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">Lớp / Vị trí</span>
-                    <span className="font-semibold text-slate-700">{c.ten_lop || 'Chưa gán'}</span>
-                    <span className="text-[11px] font-mono text-slate-500 block">{c.vi_tri_ngoi || 'Bàn ' + (c.so_bao_danh || '#')}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">Check-in / Face AI</span>
-                    <span className="font-mono text-slate-700">{c.thoi_gian_checkin || '---'}</span>
+                <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                  <dt className="text-slate-500 leading-5">Lớp</dt>
+                  <dd className="text-slate-800 leading-5 min-w-0 break-words">{c.ten_lop || 'Chưa gán'}</dd>
+                  <dt className="text-slate-500 leading-5">Vị trí</dt>
+                  <dd className="text-slate-800 leading-5 font-mono">{c.vi_tri_ngoi || 'Bàn ' + (c.so_bao_danh || '#')}</dd>
+                  <dt className="text-slate-500 leading-5">Check-in</dt>
+                  <dd className="text-slate-800 leading-5">
+                    <span className="font-mono">{c.thoi_gian_checkin || '---'}</span>
                     {c.similarity_score && (
-                      <span className="text-[11px] font-bold text-[#1B4498] font-mono block">
+                      <span className="ml-2 font-bold text-[#1B4498] font-mono">
                         Khớp {(c.similarity_score * 100).toFixed(0)}%
                       </span>
                     )}
-                  </div>
-                </div>
+                  </dd>
+                </dl>
 
                 {/* Segmented Full-Width Action Buttons */}
+                <div className="mt-3 pt-3 border-t border-slate-100">
                 <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
                   <button
                     type="button"
                     onClick={() => handleUpdateStatus(c.sinh_vien_id, 'checkin')}
-                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`h-11 px-1 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                       isCheckin
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'bg-white text-emerald-700 hover:bg-emerald-50'
@@ -461,7 +460,7 @@ export default function ExamSupervision() {
                   <button
                     type="button"
                     onClick={() => handleUpdateStatus(c.sinh_vien_id, 'suspicious')}
-                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`h-11 px-1 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                       isSuspicious
                         ? 'bg-rose-600 text-white shadow-sm'
                         : 'bg-white text-rose-700 hover:bg-rose-50'
@@ -469,6 +468,7 @@ export default function ExamSupervision() {
                   >
                     Đánh dấu Nghi vấn
                   </button>
+                </div>
                 </div>
               </div>
             );

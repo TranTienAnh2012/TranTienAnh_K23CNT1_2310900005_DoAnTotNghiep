@@ -14,6 +14,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 const BACKEND_ORIGIN = 'http://localhost:5000';
 
@@ -183,6 +184,81 @@ export default function TestimonialsManagement() {
 
   const activePreviewUrl = avatarPreview || resolveAvatarUrl(formData.avatar_url);
 
+  // Cấu hình thẻ hiển thị trên điện thoại (< 768px)
+  const mobileTestimonialColumns = [
+    {
+      header: 'Tác giả',
+      mobile: 'title',
+      render: (item) => {
+        const imgSrc = resolveAvatarUrl(item.avatar_url);
+        const isBroken = !imgSrc || failedAvatars[item.id];
+        return (
+          <span className="flex items-center gap-2.5">
+            {isBroken ? (
+              <span className="w-9 h-9 rounded-full bg-blue-50 text-[#1B4498] font-bold text-xs flex items-center justify-center border border-blue-200 shrink-0">
+                {getInitials(item.author_name)}
+              </span>
+            ) : (
+              <img
+                src={imgSrc}
+                alt={item.author_name}
+                className="w-9 h-9 rounded-full object-cover border border-blue-200 shrink-0"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  setFailedAvatars((prev) => ({ ...prev, [item.id]: true }));
+                }}
+              />
+            )}
+            <span className="min-w-0">{item.author_name}</span>
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Chức danh',
+      mobile: 'subtitle',
+      render: (item) => (
+        <>
+          {item.author_title}
+          {item.author_department ? ` • ${item.author_department}` : ''}
+        </>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      render: (item) => (
+        <span
+          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${
+            item.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          {item.is_active ? <Eye className="w-3.5 h-3.5 text-emerald-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+          {item.is_active ? 'Đang hiển thị' : 'Đang ẩn'}
+        </span>
+      )
+    },
+    { header: 'Thứ tự', mobile: 'meta', render: (item) => <span className="font-semibold">#{item.display_order}</span> },
+    {
+      header: 'Trích dẫn',
+      mobile: 'meta',
+      render: (item) => <span className="line-clamp-4 leading-relaxed">&quot;{item.quote_content}&quot;</span>
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (item) => [
+        { label: 'Chỉnh sửa', icon: Pencil, onClick: () => handleOpenEditModal(item), primary: true },
+        {
+          label: item.is_active ? 'Ẩn khỏi trang chủ' : 'Hiển thị trên trang chủ',
+          icon: item.is_active ? EyeOff : Eye,
+          onClick: () => handleToggle(item.id)
+        },
+        { label: 'Xóa bài cảm nhận', icon: Trash2, onClick: () => handleDelete(item.id, item.author_name), tone: 'danger' }
+      ]
+    }
+  ];
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -203,7 +279,7 @@ export default function TestimonialsManagement() {
             type="button"
             onClick={fetchTestimonials}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-medium transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] md:min-h-0 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-medium transition cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#1B4498]' : ''}`} />
             Làm mới
@@ -211,7 +287,7 @@ export default function TestimonialsManagement() {
           <button
             type="button"
             onClick={handleOpenAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-sm transition cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] md:min-h-0 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-sm transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Thêm Cảm Nhận Mới
@@ -227,8 +303,24 @@ export default function TestimonialsManagement() {
         />
       )}
 
+      {/* Danh sách thẻ trên điện thoại */}
+      <div className="md:hidden">
+        {loading ? (
+          <div className="bg-white rounded-xl border border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#1B4498]" />
+            Đang tải dữ liệu đánh giá...
+          </div>
+        ) : testimonials.length > 0 ? (
+          <MobileCardList columns={mobileTestimonialColumns} data={testimonials} keyField="id" />
+        ) : (
+          <div className="bg-white rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            Chưa có bài cảm nhận nào. Bấm &quot;Thêm Cảm Nhận Mới&quot; để tạo!
+          </div>
+        )}
+      </div>
+
       {/* Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>

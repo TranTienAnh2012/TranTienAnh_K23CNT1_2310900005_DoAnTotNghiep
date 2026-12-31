@@ -198,6 +198,7 @@ export default function CohortManagement() {
     {
       header: 'Mã Khóa',
       accessor: 'ma_khoa_hoc',
+      mobile: 'hidden',
       render: (row) => (
         <span className="inline-flex items-center gap-1.5 font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-[#1B4498] border border-blue-200">
           {row.ma_khoa_hoc}
@@ -207,6 +208,13 @@ export default function CohortManagement() {
     {
       header: 'Tên Khóa đào tạo',
       accessor: 'ten_khoa_hoc',
+      mobile: 'title',
+      mobileRender: (row) => (
+        <>
+          {row.ten_khoa_hoc}
+          <span className="ml-1.5 font-mono text-[13px] font-semibold text-[#1B4498]">{row.ma_khoa_hoc}</span>
+        </>
+      ),
       render: (row) => (
         <div>
           <div className="font-bold text-slate-900 text-sm">{row.ten_khoa_hoc}</div>
@@ -221,6 +229,12 @@ export default function CohortManagement() {
     {
       header: 'Niên khóa',
       accessor: 'nien_khoa',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <>
+          Niên khóa {row.nien_khoa} ({Number(row.nam_tot_nghiep) - Number(row.nam_nhap_hoc)} năm)
+        </>
+      ),
       render: (row) => (
         <span className="font-semibold text-slate-800 text-sm">
           {row.nien_khoa}
@@ -232,6 +246,14 @@ export default function CohortManagement() {
     },
     {
       header: 'Quy mô (Lớp / SV)',
+      mobile: 'meta',
+      mobileLabel: 'Quy mô',
+      mobileRender: (row) => (
+        <span>
+          {row.total_classes} lớp • {row.total_students} SV
+          {row.total_faculties > 0 && ` • ${row.total_faculties} khoa`}
+        </span>
+      ),
       render: (row) => (
         <button
           type="button"
@@ -253,10 +275,16 @@ export default function CohortManagement() {
     {
       header: 'Trạng thái',
       accessor: 'trang_thai',
+      mobile: 'badge',
       render: (row) => renderStatusBadge(row.trang_thai)
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        { label: 'Xem danh sách lớp', icon: Eye, onClick: () => openDetailModal(row), primary: true },
+        { label: 'Chỉnh sửa khóa đào tạo', icon: Edit2, onClick: () => openEditModal(row) },
+        { label: 'Xóa khóa đào tạo', icon: Trash2, onClick: () => handleDeleteCohort(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center gap-1.5">
           <button
@@ -449,6 +477,7 @@ export default function CohortManagement() {
         loading={loading}
         searchKeys={['ma_khoa_hoc', 'ten_khoa_hoc', 'nien_khoa', 'ghi_chu']}
         searchPlaceholder="Tìm kiếm theo mã khóa (K23, K24...), niên khóa..."
+        activeFilterCount={statusFilter !== 'all' && statusFilter !== '' ? 1 : 0}
         filters={
           <select
             value={statusFilter}

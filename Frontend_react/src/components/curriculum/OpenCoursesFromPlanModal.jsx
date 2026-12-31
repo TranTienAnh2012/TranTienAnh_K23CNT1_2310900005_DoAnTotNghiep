@@ -280,13 +280,13 @@ export default function OpenCoursesFromPlanModal({
               <>
                 <div className="space-y-2">
                   <div className="text-xs font-bold text-slate-700">3. Chọn Kỳ kế hoạch (Đợt đào tạo trong Khung CTĐT):</div>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  <div className="flex items-center gap-2 overflow-x-auto flex-nowrap pb-1">
                     {planData.semestersPlan.map((sem) => (
                       <button
                         key={sem.hoc_ky_goi_y}
                         type="button"
                         onClick={() => setSelectedPlanSem(sem.hoc_ky_goi_y)}
-                        className={`px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`shrink-0 min-h-[44px] md:min-h-0 px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                           Number(selectedPlanSem) === Number(sem.hoc_ky_goi_y)
                             ? 'bg-[#1B4498] text-white border-[#1B4498] shadow-sm'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -389,7 +389,7 @@ export default function OpenCoursesFromPlanModal({
                                 .map((c) => c.mon_hoc_id)
                             )
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold cursor-pointer"
+                          className="min-h-[44px] md:min-h-0 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1B4498] font-bold cursor-pointer"
                         >
                           Chọn môn Bắt buộc chưa mở
                         </button>
@@ -400,14 +400,14 @@ export default function OpenCoursesFromPlanModal({
                               currentSemBucket.courses.filter((c) => c.plan_status === 'chua_mo').map((c) => c.mon_hoc_id)
                             )
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                          className="min-h-[44px] md:min-h-0 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
                         >
                           Chọn tất cả chưa mở
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedMonIds([])}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 font-medium cursor-pointer"
+                          className="min-h-[44px] md:min-h-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 font-medium cursor-pointer"
                         >
                           Bỏ chọn
                         </button>
@@ -426,8 +426,80 @@ export default function OpenCoursesFromPlanModal({
                       </label>
                     </div>
 
+                    {/* Mobile: danh sách thẻ môn thuộc Kỳ kế hoạch (chạm cả thẻ để chọn) */}
+                    <div className="md:hidden flex flex-col gap-3">
+                      {currentSemBucket.courses.map((c) => {
+                        const checked = selectedMonIds.includes(c.mon_hoc_id);
+                        const alreadyOpened = c.plan_status !== 'chua_mo';
+                        return (
+                          <article
+                            key={c.ctdt_hoc_phan_id}
+                            onClick={() => toggleMon(c.mon_hoc_id)}
+                            className={`m-card rounded-xl border p-4 cursor-pointer transition-colors ${
+                              checked ? 'bg-blue-50/50 border-[#1B4498]/40' : 'bg-white border-slate-200'
+                            }`}
+                          >
+                            <header className="flex items-start gap-3">
+                              <span className="w-11 h-11 -ml-2 -mt-2 flex items-center justify-center shrink-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {}}
+                                  aria-label={`Chọn ${c.ten_mon}`}
+                                  className="w-5 h-5 accent-[#1B4498]"
+                                />
+                              </span>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{c.ten_mon}</div>
+                                <div className="text-[13px] text-slate-500 font-mono font-semibold">{c.ma_mon}</div>
+                              </div>
+                              <div className="shrink-0">
+                                {c.loai_hoc_phan === 'BatBuoc' ? (
+                                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[11px] whitespace-nowrap">
+                                    Bắt buộc
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold text-[11px] whitespace-nowrap">
+                                    Tự chọn{c.nhom_tu_chon ? ` (N${c.nhom_tu_chon})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </header>
+                            <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                              <dt className="text-slate-500 leading-5">TC / Tiết</dt>
+                              <dd className="text-slate-800 leading-5">
+                                <span className="font-bold">{c.so_tin_chi} TC</span> · {c.so_tiet} tiết
+                              </dd>
+                              <dt className="text-slate-500 leading-5">Tình trạng</dt>
+                              <dd className="text-slate-800 min-w-0 leading-5">
+                                {c.plan_status === 'da_hoan_thanh' ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <CheckCircle2 className="w-3 h-3" /> Đã hoàn thành
+                                  </span>
+                                ) : alreadyOpened ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#1B4498] border border-blue-200">
+                                    <Clock className="w-3 h-3" /> Đã mở ({c.linked_lhps[0]?.ma_lhp})
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+                                    Chưa mở LHP
+                                  </span>
+                                )}
+                              </dd>
+                              {c.dieu_kien_tien_quyet && (
+                                <>
+                                  <dt className="text-slate-500 leading-5">Tiên quyết</dt>
+                                  <dd className="text-slate-800 min-w-0 break-words leading-5">{c.dieu_kien_tien_quyet}</dd>
+                                </>
+                              )}
+                            </dl>
+                          </article>
+                        );
+                      })}
+                    </div>
+
                     {/* Bảng danh sách môn thuộc Kỳ kế hoạch */}
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="hidden md:block border border-slate-200 rounded-xl overflow-hidden">
                       <div className="overflow-x-auto max-h-[34vh]">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead className="sticky top-0 bg-slate-100 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
@@ -517,21 +589,22 @@ export default function OpenCoursesFromPlanModal({
             <div className="text-xs text-slate-500">
               Đã chọn <strong className="text-[#1B4498]">{selectedMonIds.length} học phần</strong> để mở lớp học phần trong đợt này.
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 min-h-[40px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer"
+                className="px-4 py-2 min-h-[44px] md:min-h-[40px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs cursor-pointer"
               >
                 Đóng
               </button>
               <button
                 type="submit"
                 disabled={submitting || selectedMonIds.length === 0 || !planData?.curriculum}
-                className="inline-flex items-center gap-2 px-5 py-2 min-h-[40px] rounded-xl bg-[#1B4498] hover:bg-[#153578] disabled:opacity-50 text-white font-bold text-xs shadow-sm cursor-pointer"
+                className="flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-5 py-2 min-h-[44px] md:min-h-[40px] rounded-xl bg-[#1B4498] hover:bg-[#153578] disabled:opacity-50 text-white font-bold text-xs shadow-sm cursor-pointer"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                <span>Mở {selectedMonIds.length} Lớp học phần theo kế hoạch</span>
+                <span className="sm:hidden">Mở {selectedMonIds.length} lớp học phần</span>
+                <span className="hidden sm:inline">Mở {selectedMonIds.length} Lớp học phần theo kế hoạch</span>
               </button>
             </div>
           </div>

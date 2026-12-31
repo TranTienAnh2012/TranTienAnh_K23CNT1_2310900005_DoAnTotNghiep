@@ -27,6 +27,7 @@ import {
   TrendingUp,
   FileSpreadsheet
 } from 'lucide-react';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 export default function AdminGradeManagement() {
   const [courses, setCourses] = useState([]);
@@ -258,6 +259,46 @@ export default function AdminGradeManagement() {
     });
   }, [courses, searchQuery, filterCohort, filterStatus]);
 
+  // Cấu hình thẻ hiển thị trên điện thoại (< 768px)
+  const formatWeights = (c) =>
+    `${Math.round((c.ty_le_chuyen_can || 0.1) * 100)}/${Math.round((c.ty_le_giua_ky || 0.3) * 100)}/${Math.round((c.ty_le_cuoi_ky || 0.6) * 100)}`;
+
+  const mobileCourseColumns = [
+    { header: 'Môn học', mobile: 'title', render: (c) => c.ten_mon || c.ten_lhp },
+    {
+      header: 'Mã LHP',
+      mobile: 'subtitle',
+      render: (c) => (
+        <>
+          <span className="font-mono font-semibold text-slate-700">{c.ma_lhp}</span>
+          {' • '}
+          {c.so_tin_chi} TC • {c.si_so || c.so_luong_sinh_vien || 0} SV
+        </>
+      )
+    },
+    { header: 'Trạng thái', mobile: 'badge', render: (c) => renderStatusBadge(c.trang_thai_nhap_diem) },
+    { header: 'Học kỳ', mobile: 'meta', render: (c) => `${c.hoc_ky || 'Học kỳ'} (${c.nam_hoc || ''})` },
+    { header: 'Khoa', mobile: 'meta', render: (c) => c.ten_khoa || 'CNTT' },
+    { header: 'Giảng viên', mobile: 'meta', render: (c) => c.ten_giang_vien || 'Chưa phân công' },
+    { header: 'Trọng số %', mobile: 'meta', render: (c) => <span className="font-semibold">{formatWeights(c)}</span> },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (c) => {
+        const st = c.trang_thai_nhap_diem;
+        const items = [];
+        if (st === 'KhoaDaDuyet') {
+          items.push({ label: 'Công bố điểm', icon: Globe, onClick: () => handlePublishGrades(c), disabled: actionLoading, primary: true });
+        }
+        if (st === 'DaCongBo') {
+          items.push({ label: 'Khóa sổ điểm', icon: Lock, onClick: () => handleLockGrades(c), disabled: actionLoading, primary: true });
+        }
+        items.push({ label: `Chỉnh trọng số (${formatWeights(c)})`, icon: Sliders, onClick: () => openWeightModal(c) });
+        return items;
+      }
+    }
+  ];
+
   return (
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
       {/* 1. Header Banner: Đồng bộ Tone Trắng Tinh Tế & Sạch Sẽ */}
@@ -279,7 +320,7 @@ export default function AdminGradeManagement() {
           <button
             onClick={handleCalculateGpaCpa}
             disabled={actionLoading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4498] hover:bg-[#15367A] active:scale-95 text-white text-xs font-bold transition cursor-pointer shadow-sm shadow-blue-600/30"
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] md:min-h-0 rounded-xl bg-[#1B4498] hover:bg-[#15367A] active:scale-95 text-white text-xs font-bold transition cursor-pointer shadow-sm shadow-blue-600/30"
             title="Chạy tính toán tự động GPA/CPA cho toàn bộ sinh viên đã có điểm chính thức"
           >
             <Calculator size={15} />
@@ -289,7 +330,7 @@ export default function AdminGradeManagement() {
           <button
             onClick={fetchAllCourses}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold transition cursor-pointer border border-slate-200/90 shadow-sm"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] md:min-h-0 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold transition cursor-pointer border border-slate-200/90 shadow-sm"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin text-[#1B4498]' : ''} />
             <span>Làm mới</span>
@@ -354,7 +395,7 @@ export default function AdminGradeManagement() {
             placeholder="Tìm theo môn, mã LHP, khoa, giảng viên..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 h-11 md:h-auto md:py-1.5 rounded-lg border border-slate-200 bg-white text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -362,7 +403,7 @@ export default function AdminGradeManagement() {
           <select
             value={filterCohort}
             onChange={(e) => setFilterCohort(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            className="flex-1 md:flex-initial min-w-0 px-2.5 h-11 md:h-auto md:py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
           >
             <option value="all">Tất cả Khóa ({availableCohorts.length})</option>
             {availableCohorts.map((co) => (
@@ -372,7 +413,7 @@ export default function AdminGradeManagement() {
             ))}
           </select>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0 flex-1 sm:flex-initial">
+          <div className="order-last md:order-none flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0 w-full md:w-auto md:flex-initial">
             <span className="text-xs text-slate-500 shrink-0">Lọc:</span>
             {[
               { key: 'all', label: `Tất cả (${stats.total})` },
@@ -384,7 +425,7 @@ export default function AdminGradeManagement() {
               <button
                 key={tab.key}
                 onClick={() => setFilterStatus(tab.key)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
+                className={`px-3 md:px-2.5 h-11 md:h-auto md:py-1 rounded-lg text-xs font-semibold shrink-0 whitespace-nowrap transition cursor-pointer ${
                   filterStatus === tab.key
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -397,7 +438,7 @@ export default function AdminGradeManagement() {
 
           <button
             onClick={handleExportSummaryExcel}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3 h-11 md:h-auto md:py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
           >
             <Download size={13} />
             <span>Xuất Excel</span>
@@ -405,8 +446,19 @@ export default function AdminGradeManagement() {
         </div>
       </div>
 
+      {/* 4a. Danh sách thẻ trên điện thoại */}
+      <div className="md:hidden">
+        {filteredCourses.length === 0 ? (
+          <div className="bg-white rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center text-sm text-slate-400 font-medium">
+            {loading ? 'Đang tải dữ liệu điểm...' : 'Không tìm thấy lớp học phần phù hợp'}
+          </div>
+        ) : (
+          <MobileCardList columns={mobileCourseColumns} data={filteredCourses} keyField="id" />
+        )}
+      </div>
+
       {/* 4. Bảng Danh Sách Điểm Toàn Trường */}
-      <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-sm">
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>

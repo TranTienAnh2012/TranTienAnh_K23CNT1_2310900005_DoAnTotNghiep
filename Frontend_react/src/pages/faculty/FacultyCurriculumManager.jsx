@@ -680,7 +680,7 @@ export default function FacultyCurriculumManager() {
               ) : (
                 <>
                   {/* Mobile Card View (< md) */}
-                  <div className="md:hidden space-y-3">
+                  <div className="md:hidden flex flex-col gap-3">
                     {filteredDetailCourses.map((row, idx) => {
                       const isBatBuoc = row.loai_hoc_phan === 'BatBuoc';
                       const khoiLabels = {
@@ -694,72 +694,78 @@ export default function FacultyCurriculumManager() {
                         (row.ma_mon_tien_quyet ? `Tiên quyết: ${row.ma_mon_tien_quyet} - ${row.ten_mon_tien_quyet}` : '');
 
                       return (
-                        <div key={row.id || idx} className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                                <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-800">
-                                  {row.ma_mon}
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isBatBuoc ? 'bg-[#1B4498]/10 text-[#1B4498]' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                                  {isBatBuoc ? 'Bắt buộc' : `Tự chọn${row.nhom_tu_chon ? ` (Nhóm ${row.nhom_tu_chon})` : ''}`}
-                                </span>
-                              </div>
-                              <p className="font-bold text-sm text-slate-900">{row.ten_mon}</p>
+                        <article key={row.id || idx} className="m-card bg-white rounded-xl border border-slate-200 p-4">
+                          <header className="flex items-start gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{row.ten_mon}</div>
+                              <div className="text-[13px] text-slate-500 font-mono font-semibold">{row.ma_mon}</div>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                onClick={() => handleOpenEditCourse(row)}
-                                className="p-2 text-slate-500 hover:text-[#1B4498] hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                                title="Chỉnh sửa thông tin môn"
-                              >
-                                <Edit3 className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleRemoveCourse(row.id, row.ten_mon)}
-                                className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                title="Xóa khỏi khung"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
+                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold ${isBatBuoc ? 'bg-[#1B4498]/10 text-[#1B4498]' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                              {isBatBuoc ? 'Bắt buộc' : `Tự chọn${row.nhom_tu_chon ? ` (Nhóm ${row.nhom_tu_chon})` : ''}`}
+                            </span>
+                          </header>
 
-                          <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100">
-                            <div>
-                              <span className="text-[10px] text-slate-400 block">Kỳ / Năm</span>
-                              <span className="font-bold text-slate-800">Kỳ {row.hoc_ky_goi_y}</span>
-                              <span className="text-[10px] text-[#1B4498] block">Năm {Math.ceil(row.hoc_ky_goi_y / 2)}</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-400 block">Tín chỉ / Tiết</span>
-                              <span className="font-bold text-[#1B4498]">{row.so_tin_chi} TC</span>
-                              <span className="text-[10px] text-slate-500 block">{row.so_tiet ?? (row.so_tin_chi * 15)} tiết</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-400 block">Khối KT</span>
-                              <span className="font-medium text-slate-700">{khoiLabels[row.khoi_kien_thuc] || row.khoi_kien_thuc || '—'}</span>
-                            </div>
-                          </div>
+                          <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                            <dt className="text-slate-500 leading-5">Kỳ / Năm</dt>
+                            <dd className="text-slate-800 min-w-0 leading-5">
+                              <span className="font-semibold">Kỳ {row.hoc_ky_goi_y}</span> · Năm {Math.ceil(row.hoc_ky_goi_y / 2)}
+                            </dd>
+                            <dt className="text-slate-500 leading-5">Tín chỉ / Tiết</dt>
+                            <dd className="text-slate-800 min-w-0 leading-5">
+                              <span className="font-semibold text-[#1B4498]">{row.so_tin_chi} TC</span> · {row.so_tiet ?? (row.so_tin_chi * 15)} tiết
+                            </dd>
+                            <dt className="text-slate-500 leading-5">Khối KT</dt>
+                            <dd className="text-slate-800 min-w-0 leading-5">{khoiLabels[row.khoi_kien_thuc] || row.khoi_kien_thuc || '—'}</dd>
+                            {prerequisiteText && (
+                              <>
+                                <dt className="text-slate-500 leading-5">Tiên quyết</dt>
+                                <dd className="text-slate-800 min-w-0 break-words leading-5">{prerequisiteText}</dd>
+                              </>
+                            )}
+                            {row.ghi_chu && (
+                              <>
+                                <dt className="text-slate-500 leading-5">Ghi chú</dt>
+                                <dd className="text-slate-800 min-w-0 break-words leading-5">{row.ghi_chu}</dd>
+                              </>
+                            )}
+                            {row.de_cuong_url && (
+                              <>
+                                <dt className="text-slate-500 leading-5">Đề cương</dt>
+                                <dd className="min-w-0 leading-5">
+                                  <a
+                                    href={row.de_cuong_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#1B4498] font-semibold hover:underline"
+                                  >
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span>Xem chi tiết</span>
+                                  </a>
+                                </dd>
+                              </>
+                            )}
+                          </dl>
 
-                          {(prerequisiteText || row.ghi_chu || row.de_cuong_url) && (
-                            <div className="text-xs text-slate-600 space-y-1 pt-1 border-t border-slate-100">
-                              {prerequisiteText && <p><span className="font-semibold text-slate-500">ĐK tiên quyết:</span> {prerequisiteText}</p>}
-                              {row.ghi_chu && <p><span className="font-semibold text-slate-500">Ghi chú:</span> {row.ghi_chu}</p>}
-                              {row.de_cuong_url && (
-                                <a
-                                  href={row.de_cuong_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#1B4498] font-semibold hover:underline"
-                                >
-                                  <FileText className="w-3.5 h-3.5" />
-                                  <span>Xem đề cương chi tiết</span>
-                                </a>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                          <footer className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditCourse(row)}
+                              className="flex-1 h-11 px-4 rounded-xl bg-blue-50 text-[#1B4498] active:bg-blue-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                              <span>Chỉnh sửa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCourse(row.id, row.ten_mon)}
+                              className="w-11 h-11 shrink-0 rounded-xl border border-slate-200 text-rose-600 active:bg-rose-50 flex items-center justify-center cursor-pointer"
+                              title="Xóa khỏi khung"
+                              aria-label="Xóa khỏi khung"
+                            >
+                              <Trash2 className="w-[18px] h-[18px]" />
+                            </button>
+                          </footer>
+                        </article>
                       );
                     })}
                   </div>

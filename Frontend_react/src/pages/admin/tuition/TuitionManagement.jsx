@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { adminService } from '../../../services/adminService';
 import toast from '../../../utils/notify';
 import { parseCohortMeta } from '../../../utils/semesterUtils';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
+import CompactPagination from '../../../components/common/CompactPagination';
 import {
   CreditCard,
   Search,
@@ -600,6 +602,224 @@ export default function TuitionManagement() {
     ? classes.filter(c => c.khoa_id === parseInt(applyForm.khoa_id, 10))
     : classes;
 
+  // =========================================================================
+  // CẤU HÌNH THẺ MOBILE (< 768px) CHO CÁC BẢNG — desktop vẫn dùng <table> như cũ
+  // =========================================================================
+  const renderMobileStatusBadge = (isPaid, debtTone, paidText, debtText) => {
+    if (isPaid) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+          <CheckCircle2 className="w-3 h-3" />
+          <span>{paidText}</span>
+        </span>
+      );
+    }
+    if (debtTone === 'rose') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+          <AlertTriangle className="w-3 h-3" />
+          <span>{debtText}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+        <Clock className="w-3 h-3" />
+        <span>{debtText}</span>
+      </span>
+    );
+  };
+
+  const formatMoneyCell = (num, className = 'font-semibold text-slate-800') => (
+    <span className={`${className} tabular-nums`}>{formatNumber(num)} đ</span>
+  );
+
+  // Tầng 3: danh sách sinh viên của lớp
+  const classStudentMobileColumns = [
+    { header: 'Họ và tên', mobile: 'title', render: (sv) => sv.ho_ten },
+    {
+      header: 'MSSV',
+      mobile: 'subtitle',
+      render: (sv) => (
+        <span>
+          <span className="font-mono font-semibold text-[#1B4498]">{sv.ma_sv}</span> · {sv.so_khoan_thu} khoản thu
+        </span>
+      )
+    },
+    {
+      header: 'Tình trạng',
+      mobile: 'badge',
+      render: (sv) => renderMobileStatusBadge(sv.tong_con_no === 0, 'rose', 'Đã đủ', 'Còn nợ')
+    },
+    { header: 'Phải nộp', mobile: 'meta', render: (sv) => formatMoneyCell(sv.tong_phai_nop, 'font-semibold text-slate-900') },
+    { header: 'Đã nộp', mobile: 'meta', render: (sv) => formatMoneyCell(sv.tong_da_nop, 'font-semibold text-emerald-600') },
+    { header: 'Miễn giảm', mobile: 'meta', render: (sv) => formatMoneyCell(sv.tong_mien_giam > 0 ? sv.tong_mien_giam : 0, 'font-semibold text-amber-600') },
+    { header: 'Còn nợ', mobile: 'meta', render: (sv) => formatMoneyCell(sv.tong_con_no > 0 ? sv.tong_con_no : 0, 'font-bold text-rose-600') },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (sv) => [
+        { label: 'Xem chi tiết công nợ', icon: Eye, primary: true, onClick: () => setSelectedDrillStudentId(sv.sinh_vien_id) }
+      ]
+    }
+  ];
+
+  // Tầng 4 - Mục I: Tổng hợp chung
+  const summaryMobileColumns = [
+    { header: 'Khoản thu', mobile: 'title', render: (item) => item.khoan_thu },
+    { header: 'Phải nộp', mobile: 'meta', render: (item) => formatMoneyCell(item.so_tien_phai_nop) },
+    { header: 'Đã nộp', mobile: 'meta', render: (item) => formatMoneyCell(item.so_tien_da_nop, 'font-semibold text-emerald-700') },
+    { header: 'Hoàn trả', mobile: 'meta', render: (item) => formatMoneyCell(item.so_tien_hoan_tra) },
+    { header: 'Thiếu/Thừa', mobile: 'meta', render: (item) => formatMoneyCell(item.so_tien_thieu_thua, 'font-bold text-slate-900') }
+  ];
+
+  // Tầng 4 - Mục II: Các khoản phải nộp
+  const feeItemMobileColumns = [
+    { header: 'Khoản thu', mobile: 'title', render: (item) => item.khoan_thu },
+    {
+      header: 'Học kỳ',
+      mobile: 'subtitle',
+      render: (item) =>
+        `Học kỳ ${item.hoc_ky_nien_khoa || 1} · Năm học ${item.nam_hoc_nien_khoa || item.nam_hoc} · Đợt ${item.dot || 1}`
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      render: (item) => renderMobileStatusBadge(item.trang_thai === 'DaHoanThanh', 'amber', 'Đã nộp đủ', 'Còn nợ')
+    },
+    { header: 'Phải nộp', mobile: 'meta', render: (item) => formatMoneyCell(item.tong_hoc_phi_phai_nop) },
+    {
+      header: 'Miễn giảm',
+      mobile: 'meta',
+      render: (item) =>
+        formatMoneyCell(parseFloat(item.so_tien_mien_giam || 0) > 0 ? item.so_tien_mien_giam : 0, 'font-semibold text-amber-600')
+    },
+    {
+      header: 'Còn nộp',
+      mobile: 'meta',
+      render: (item) =>
+        formatMoneyCell(
+          Math.max(0, parseFloat(item.tong_hoc_phi_phai_nop || 0) - parseFloat(item.so_tien_mien_giam || 0)),
+          'font-bold text-slate-900'
+        )
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (item) => [
+        {
+          label: item.trang_thai === 'DaHoanThanh' ? 'Cập nhật' : 'Thu tiền',
+          icon: Receipt,
+          primary: true,
+          onClick: () => handleOpenConfirm(item)
+        }
+      ]
+    }
+  ];
+
+  // Tầng 4 - Mục III: Biên lai đã thu/chi
+  const receiptMobileColumns = [
+    { header: 'Khoản thu/chi', mobile: 'title', render: (bl) => bl.khoan_thu_chi },
+    {
+      header: 'Số phiếu',
+      mobile: 'subtitle',
+      render: (bl) => (
+        <span>
+          Số phiếu: <span className="font-mono font-semibold text-slate-700">{bl.so_phieu}</span>
+        </span>
+      )
+    },
+    {
+      header: 'Loại',
+      mobile: 'badge',
+      render: (bl) =>
+        bl.thu ? (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Thu
+          </span>
+        ) : bl.chi ? (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+            Chi
+          </span>
+        ) : null
+    },
+    { header: 'Số tiền', mobile: 'meta', render: (bl) => formatMoneyCell(bl.so_tien, 'font-bold text-emerald-700') },
+    {
+      header: 'Ngày',
+      mobile: 'meta',
+      render: (bl) => (bl.ngay_thang ? String(bl.ngay_thang).slice(0, 19).replace('T', ' ') : '—')
+    },
+    { header: 'Học kỳ / Năm', mobile: 'meta', render: (bl) => `HK ${bl.hoc_ky} · ${bl.nam_hoc}` },
+    {
+      header: 'Số HĐ điện tử',
+      mobile: 'meta',
+      render: (bl) => <span className="font-mono">{bl.so_hd_dien_tu || '—'}</span>
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (bl) => [
+        {
+          label: 'In hóa đơn',
+          icon: Printer,
+          primary: true,
+          onClick: () => handleOpenInvoiceModal(bl, activeStudentFinancialProfile)
+        }
+      ]
+    }
+  ];
+
+  // Chế độ 2: Tra cứu nhanh toàn trường
+  const flatTuitionMobileColumns = [
+    { header: 'Họ và tên', mobile: 'title', render: (t) => t.ho_ten },
+    {
+      header: 'MSSV',
+      mobile: 'subtitle',
+      render: (t) => (
+        <span>
+          <span className="font-mono font-semibold text-[#1B4498]">{t.ma_sv}</span> · {t.ten_lop} • {t.ten_khoa}
+        </span>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      render: (t) => renderMobileStatusBadge(t.trang_thai === 'DaHoanThanh', 'amber', 'Đã nộp đủ', 'Còn nợ')
+    },
+    {
+      header: 'Khoản thu',
+      mobile: 'meta',
+      render: (t) => `${t.khoan_thu || 'Học phí học kỳ'} · HK${t.hoc_ky_nien_khoa || t.ten_hoc_ky?.replace(/\D/g, '') || 1}`
+    },
+    { header: 'Phải nộp', mobile: 'meta', render: (t) => formatMoneyCell(t.tong_hoc_phi_phai_nop, 'font-semibold text-slate-900') },
+    { header: 'Đã nộp', mobile: 'meta', render: (t) => formatMoneyCell(t.so_tien_da_dong, 'font-semibold text-emerald-600') },
+    {
+      header: 'Còn nợ',
+      mobile: 'meta',
+      render: (t) => formatMoneyCell(parseFloat(t.so_tien_con_no || 0) > 0 ? t.so_tien_con_no : 0, 'font-bold text-rose-600')
+    },
+    {
+      header: 'Miễn giảm',
+      mobile: 'meta',
+      render: (t) => formatMoneyCell(parseFloat(t.so_tien_mien_giam || 0) > 0 ? t.so_tien_mien_giam : 0, 'font-semibold text-amber-600')
+    },
+    { header: 'Số phiếu', mobile: 'meta', render: (t) => <span className="font-mono">{t.so_bien_lai || '—'}</span> },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (t) => [
+        { label: 'Thu tiền / Cập nhật', icon: Receipt, primary: true, onClick: () => handleOpenConfirm(t) }
+      ]
+    }
+  ];
+
+  // Modal in biên lai: dòng nội dung thu
+  const invoiceMobileColumns = [
+    { header: 'Nội dung thu', mobile: 'title', render: (r) => r.khoan_thu_chi || 'Học phí học kỳ' },
+    { header: 'Học kỳ / Năm', mobile: 'subtitle', render: (r) => `Học kỳ ${r.hoc_ky} (${r.nam_hoc})` },
+    { header: 'Số tiền', mobile: 'meta', render: (r) => formatMoneyCell(r.so_tien, 'font-bold text-slate-900') }
+  ];
+
   return (
     <div className="space-y-6 pb-12">
       {/* Header chính */}
@@ -618,14 +838,14 @@ export default function TuitionManagement() {
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           <button
             onClick={() => handleOpenApplyModal()}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-bold shadow-sm transition cursor-pointer flex-1 sm:flex-initial"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 max-md:min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-bold shadow-sm transition cursor-pointer flex-1 sm:flex-initial"
           >
             <PlusCircle className="w-4 h-4 shrink-0" />
             <span>Áp dụng định mức kỳ mới</span>
           </button>
           <button
             onClick={fetchTuition}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer shrink-0"
+            className="p-2 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer shrink-0"
             title="Làm mới dữ liệu"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -688,7 +908,7 @@ export default function TuitionManagement() {
         <div className="flex flex-nowrap overflow-x-auto scrollbar-none gap-2 -mb-px">
           <button
             onClick={() => setActiveTab('tuition_list')}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-3 max-md:min-h-[44px] text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'tuition_list'
                 ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -703,7 +923,7 @@ export default function TuitionManagement() {
 
           <button
             onClick={() => setActiveTab('faculty_rates')}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-3 max-md:min-h-[44px] text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'faculty_rates'
                 ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -725,7 +945,7 @@ export default function TuitionManagement() {
                 setViewMode('hierarchy');
                 setSelectedDrillStudentId(null);
               }}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] rounded-lg transition cursor-pointer whitespace-nowrap ${
                 viewMode === 'hierarchy'
                   ? 'bg-white text-[#1B4498] shadow-sm font-bold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -736,7 +956,7 @@ export default function TuitionManagement() {
             </button>
             <button
               onClick={() => setViewMode('flat')}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] rounded-lg transition cursor-pointer whitespace-nowrap ${
                 viewMode === 'flat'
                   ? 'bg-white text-[#1B4498] shadow-sm font-bold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -823,7 +1043,7 @@ export default function TuitionManagement() {
                       else if (selectedDrillLopId) setSelectedDrillLopId(null);
                       else setSelectedDrillKhoaId(null);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Quay lại cấp trước</span>
@@ -890,7 +1110,7 @@ export default function TuitionManagement() {
 
                       <button
                         onClick={() => setSelectedDrillKhoaId(f.id)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="w-full py-2.5 px-4 max-md:min-h-[44px] rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
                         <span>Xem chi tiết {f.classes.length} Lớp của Khoa</span>
                         <ChevronRight className="w-4 h-4" />
@@ -984,7 +1204,7 @@ export default function TuitionManagement() {
                             setClassFilterStatus('all');
                             setClassSearch('');
                           }}
-                          className="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
+                          className="w-full py-2 px-3 max-md:min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Mở danh sách SV Lớp ({cls.tong_sv})</span>
@@ -999,7 +1219,7 @@ export default function TuitionManagement() {
               {activeLopObj && !selectedDrillStudentId && (
                 <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden space-y-4">
                   {/* Header của lớp */}
-                  <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+                  <div className="p-4 md:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
                     <div>
                       <div className="flex items-center gap-2 text-xs text-sky-700 font-bold uppercase">
                         <span>Khoa {activeLopObj.ten_khoa}</span>
@@ -1016,10 +1236,10 @@ export default function TuitionManagement() {
 
                     {/* Bộ lọc nhanh trong lớp */}
                     <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-                      <div className="flex flex-wrap items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                      <div className="flex max-md:flex-nowrap max-md:overflow-x-auto max-md:w-full scrollbar-none md:flex-wrap items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
                         <button
                           onClick={() => { setClassFilterStatus('all'); setCurrentPage(1); }}
-                          className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                          className={`px-3 py-1.5 max-md:min-h-[44px] max-md:flex-1 max-md:shrink-0 max-md:whitespace-nowrap rounded-lg transition cursor-pointer ${
                             classFilterStatus === 'all' ? 'bg-[#1B4498] text-white font-bold' : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
@@ -1027,7 +1247,7 @@ export default function TuitionManagement() {
                         </button>
                         <button
                           onClick={() => { setClassFilterStatus('con_no'); setCurrentPage(1); }}
-                          className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                          className={`px-3 py-1.5 max-md:min-h-[44px] max-md:flex-1 max-md:shrink-0 max-md:whitespace-nowrap rounded-lg transition cursor-pointer ${
                             classFilterStatus === 'con_no' ? 'bg-rose-600 text-white font-bold' : 'text-rose-600 hover:bg-rose-50'
                           }`}
                         >
@@ -1035,7 +1255,7 @@ export default function TuitionManagement() {
                         </button>
                         <button
                           onClick={() => { setClassFilterStatus('da_nop'); setCurrentPage(1); }}
-                          className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                          className={`px-3 py-1.5 max-md:min-h-[44px] max-md:flex-1 max-md:shrink-0 max-md:whitespace-nowrap rounded-lg transition cursor-pointer ${
                             classFilterStatus === 'da_nop' ? 'bg-emerald-600 text-white font-bold' : 'text-emerald-700 hover:bg-emerald-50'
                           }`}
                         >
@@ -1049,71 +1269,28 @@ export default function TuitionManagement() {
                           placeholder="Tìm MSSV, họ tên..."
                           value={classSearch}
                           onChange={(e) => { setClassSearch(e.target.value); setCurrentPage(1); }}
-                          className="pl-8 pr-3 py-1.5 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white w-full"
+                          className="pl-8 pr-3 py-1.5 max-md:h-11 text-base sm:text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white w-full"
                         />
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 sm:top-2" />
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-[15px] md:top-2" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Mobile Card View (< md) */}
-                  <div className="md:hidden divide-y divide-slate-100">
+                  {/* Mobile Card View (< md) — chuẩn thẻ dùng chung MobileCardList */}
+                  <div className="md:hidden px-4 pb-4">
                     {paginatedStudents.length === 0 ? (
-                      <div className="py-10 px-4 text-center text-xs text-slate-400">
+                      <div className="py-10 px-4 text-center text-[13px] text-slate-400">
                         Không có sinh viên nào phù hợp với bộ lọc trong lớp này.
                       </div>
                     ) : (
-                      paginatedStudents.map((sv, idx) => (
-                        <div key={sv.sinh_vien_id} className="p-4 space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-semibold text-slate-400">#{(currentPage - 1) * pageSize + idx + 1}</span>
-                                <span className="font-mono text-xs font-bold text-[#1B4498]">{sv.ma_sv}</span>
-                              </div>
-                              <div className="font-bold text-sm text-slate-900 truncate">{sv.ho_ten}</div>
-                            </div>
-                            {sv.tong_con_no === 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>Đã đủ</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
-                                <AlertTriangle className="w-3 h-3" />
-                                <span>Còn nợ</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-                            <div>
-                              <span className="text-[10px] text-slate-500 block">Phải nộp ({sv.so_khoan_thu} khoản)</span>
-                              <strong className="text-slate-900">{formatNumber(sv.tong_phai_nop)} đ</strong>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-500 block">Đã nộp</span>
-                              <strong className="text-emerald-600">{formatNumber(sv.tong_da_nop)} đ</strong>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-500 block">Miễn giảm</span>
-                              <strong className="text-amber-600">{sv.tong_mien_giam > 0 ? `${formatNumber(sv.tong_mien_giam)} đ` : '0 đ'}</strong>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-500 block">Còn nợ</span>
-                              <strong className="text-rose-600">{sv.tong_con_no > 0 ? `${formatNumber(sv.tong_con_no)} đ` : '0 đ'}</strong>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => setSelectedDrillStudentId(sv.sinh_vien_id)}
-                            className="w-full py-2 px-3 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Xem chi tiết công nợ & biên lai</span>
-                          </button>
-                        </div>
-                      ))
+                      <MobileCardList
+                        columns={classStudentMobileColumns}
+                        data={paginatedStudents}
+                        keyField="sinh_vien_id"
+                      />
                     )}
                   </div>
+
 
                   {/* Bảng sinh viên (Tablet & Desktop, sticky cột định danh SV) */}
                   <div className="hidden md:block overflow-x-auto">
@@ -1195,7 +1372,17 @@ export default function TuitionManagement() {
 
                   {/* Phân trang danh sách sinh viên */}
                   {totalPages > 1 && (
-                    <div className="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="md:hidden p-4 border-t border-slate-100">
+                      <CompactPagination
+                        page={currentPage}
+                        totalPages={totalPages}
+                        onChange={setCurrentPage}
+                        summary={`Hiển thị ${((currentPage - 1) * pageSize) + 1} - ${Math.min(currentPage * pageSize, studentSummariesInClass.length)} trên ${studentSummariesInClass.length} sinh viên`}
+                      />
+                    </div>
+                  )}
+                  {totalPages > 1 && (
+                    <div className="hidden md:flex p-4 border-t border-slate-100 flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                       <span>
                         Hiển thị {((currentPage - 1) * pageSize) + 1} - {Math.min(currentPage * pageSize, studentSummariesInClass.length)} trên {studentSummariesInClass.length} sinh viên
                       </span>
@@ -1235,7 +1422,7 @@ export default function TuitionManagement() {
 
               {/* TẦNG 4: CHI TIẾT TÀI CHÍNH CÔNG NỢ CỦA CÁ NHÂN SINH VIÊN ĐƯỢC CHỌN (CHUẨN 3 PHẦN NHƯ SINH VIÊN) */}
               {activeStudentFinancialProfile && (
-                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 space-y-6">
                   {/* Header thông tin sinh viên */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
                     <div className="flex items-center gap-3">
@@ -1257,7 +1444,7 @@ export default function TuitionManagement() {
 
                     <button
                       onClick={() => setSelectedDrillStudentId(null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] max-md:justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Quay lại danh sách SV lớp {activeStudentFinancialProfile.ten_lop}</span>
@@ -1300,7 +1487,18 @@ export default function TuitionManagement() {
                     <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                       I. TỔNG HỢP CHUNG
                     </h3>
-                    <div className="overflow-x-auto border-t border-b border-slate-200">
+                    <div className="md:hidden">
+                      {activeStudentFinancialProfile.tong_hop_chung.length === 0 ? (
+                        <div className="py-6 text-center text-[13px] text-slate-400">Chưa có khoản thu nào.</div>
+                      ) : (
+                        <MobileCardList
+                          columns={summaryMobileColumns}
+                          data={activeStudentFinancialProfile.tong_hop_chung}
+                          keyField="khoan_thu"
+                        />
+                      )}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">
@@ -1333,7 +1531,18 @@ export default function TuitionManagement() {
                     <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                       II. CÁC KHOẢN PHẢI NỘP (CÁC ĐỢT THU)
                     </h3>
-                    <div className="overflow-x-auto border-t border-b border-slate-200">
+                    <div className="md:hidden">
+                      {activeStudentFinancialProfile.items.length === 0 ? (
+                        <div className="py-6 text-center text-[13px] text-slate-400">Chưa có khoản phải nộp nào.</div>
+                      ) : (
+                        <MobileCardList
+                          columns={feeItemMobileColumns}
+                          data={activeStudentFinancialProfile.items}
+                          keyField="id"
+                        />
+                      )}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">
@@ -1397,7 +1606,18 @@ export default function TuitionManagement() {
                     <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                       III. CÁC BIÊN LAI ĐÃ THU/CHI (LỊCH SỬ NỘP TIỀN)
                     </h3>
-                    <div className="overflow-x-auto border-t border-b border-slate-200">
+                    <div className="md:hidden">
+                      {activeStudentFinancialProfile.bien_lai_list.length === 0 ? (
+                        <div className="py-6 text-center text-[13px] text-slate-400">Chưa có biên lai thu tiền nào.</div>
+                      ) : (
+                        <MobileCardList
+                          columns={receiptMobileColumns}
+                          data={activeStudentFinancialProfile.bien_lai_list}
+                          keyField="id"
+                        />
+                      )}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">
@@ -1568,67 +1788,15 @@ export default function TuitionManagement() {
                 </form>
               </div>
 
-              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                {/* Mobile Card View (< md) */}
-                <div className="md:hidden divide-y divide-slate-100">
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden max-md:bg-transparent max-md:border-0 max-md:shadow-none max-md:rounded-none max-md:overflow-visible">
+                {/* Mobile Card View (< md) — chuẩn thẻ dùng chung MobileCardList */}
+                <div className="md:hidden">
                   {tuitions.length === 0 ? (
-                    <div className="py-10 px-4 text-center text-xs text-slate-400">
+                    <div className="bg-white rounded-xl border border-slate-200 py-10 px-4 text-center text-[13px] text-slate-400">
                       Không có bản ghi học phí phù hợp.
                     </div>
                   ) : (
-                    tuitions.map((t, idx) => (
-                      <div key={t.id} className="p-4 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] text-slate-400">#{idx + 1}</span>
-                              <span className="font-mono text-xs font-bold text-[#1B4498]">{t.ma_sv}</span>
-                            </div>
-                            <div className="font-bold text-sm text-slate-900 truncate">{t.ho_ten}</div>
-                            <div className="text-[11px] text-slate-500">{t.ten_lop} • {t.ten_khoa}</div>
-                          </div>
-                          {t.trang_thai === 'DaHoanThanh' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Đã nộp đủ</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                              <Clock className="w-3 h-3" />
-                              <span>Còn nợ</span>
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-700 font-medium">
-                          {t.khoan_thu || 'Học phí học kỳ'} · HK{t.hoc_ky_nien_khoa || t.ten_hoc_ky?.replace(/\D/g, '') || 1}
-                          {t.so_bien_lai ? <span className="ml-2 font-mono text-[11px] text-slate-500">Phiếu: {t.so_bien_lai}</span> : null}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                          <div>
-                            <span className="text-[10px] text-slate-500 block">Phải nộp</span>
-                            <strong className="text-slate-900">{formatNumber(t.tong_hoc_phi_phai_nop)} đ</strong>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-500 block">Đã nộp</span>
-                            <strong className="text-emerald-600">{formatNumber(t.so_tien_da_dong)} đ</strong>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-500 block">Miễn giảm</span>
-                            <strong className="text-amber-600">{parseFloat(t.so_tien_mien_giam || 0) > 0 ? `${formatNumber(t.so_tien_mien_giam)} đ` : '0 đ'}</strong>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-500 block">Còn nợ</span>
-                            <strong className="text-rose-600">{parseFloat(t.so_tien_con_no || 0) > 0 ? `${formatNumber(t.so_tien_con_no)} đ` : '0 đ'}</strong>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleOpenConfirm(t)}
-                          className="w-full py-2 px-3 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold text-xs shadow-sm cursor-pointer"
-                        >
-                          Thu tiền / Cập nhật
-                        </button>
-                      </div>
-                    ))
+                    <MobileCardList columns={flatTuitionMobileColumns} data={tuitions} keyField="id" />
                   )}
                 </div>
 
@@ -1840,13 +2008,13 @@ export default function TuitionManagement() {
                     <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                       <button
                         onClick={() => handleOpenApplyModal(f.id)}
-                        className="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer text-center"
+                        className="flex-1 py-2 px-3 max-md:min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer text-center"
                       >
                         Áp dụng cho SV Khoa
                       </button>
                       <button
                         onClick={() => handleOpenEditRate(f)}
-                        className="py-2 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition cursor-pointer text-center"
+                        className="py-2 px-3.5 max-md:min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition cursor-pointer text-center"
                       >
                         Chỉnh sửa mức thu
                       </button>
@@ -1872,7 +2040,7 @@ export default function TuitionManagement() {
               </div>
               <button
                 onClick={() => setShowConfirmModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+                className="p-1 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1987,13 +2155,13 @@ export default function TuitionManagement() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmModal(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                    className="px-4 py-2 max-md:min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
                   >
                     Hủy bỏ
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold cursor-pointer shadow-sm"
+                    className="px-5 py-2 max-md:min-h-[44px] rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white font-bold cursor-pointer shadow-sm"
                   >
                     Xác nhận & Xuất biên lai
                   </button>
@@ -2018,14 +2186,14 @@ export default function TuitionManagement() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] rounded-lg bg-[#1B4498] hover:bg-[#15367A] text-white text-xs font-semibold shadow-sm transition cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>In hóa đơn (PDF)</span>
                 </button>
                 <button
                   onClick={() => setShowInvoiceModal(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition cursor-pointer"
+                  className="p-1.5 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2075,7 +2243,21 @@ export default function TuitionManagement() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="md:hidden print:hidden space-y-3">
+                <MobileCardList
+                  columns={invoiceMobileColumns}
+                  data={[selectedInvoice.receipt]}
+                  keyField="id"
+                />
+                <div className="flex items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 p-4 font-sans">
+                  <span className="text-[13px] font-bold uppercase text-slate-500">Tổng cộng</span>
+                  <span className="text-[15px] font-bold text-emerald-700 tabular-nums">
+                    {formatNumber(selectedInvoice.receipt.so_tien)} VNĐ
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden md:block print:block overflow-x-auto">
                 <table className="w-full text-left border border-slate-300 text-xs font-sans">
                   <thead>
                     <tr className="bg-slate-100 font-bold border-b border-slate-300">

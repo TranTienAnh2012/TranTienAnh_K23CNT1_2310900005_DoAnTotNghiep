@@ -6,11 +6,11 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 transition-opacity animate-fade-in"
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 transition-opacity animate-fade-in"
       onClick={onClose}
     >
       <div
-        className={`bg-white rounded-2xl w-full ${maxWidth} shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]`}
+        className={`bg-white rounded-t-2xl sm:rounded-2xl w-full ${maxWidth} shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[94dvh] sm:max-h-[90vh]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -35,10 +35,11 @@ export default function Modal({ isOpen, onClose, title, children, footer, maxWid
 
         {/* Footer */}
         {footer && (
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/70 flex flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-2 sm:gap-3 shrink-0">
+          <div className="px-4 sm:px-6 pt-3.5 sm:py-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 flex flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-2 sm:gap-3 shrink-0">
             {footer}
           </div>
         )}
+        {!footer && <div className="sm:hidden shrink-0 h-[env(safe-area-inset-bottom)]" />}
       </div>
     </div>
   );

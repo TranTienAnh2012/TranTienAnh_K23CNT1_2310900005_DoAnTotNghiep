@@ -194,6 +194,7 @@ export default function AccountManagement() {
     {
       header: 'ID',
       accessor: 'id',
+      mobile: 'hidden',
       render: (row) => (
         <span className="font-mono font-semibold text-slate-500 text-xs">#{row.id}</span>
       )
@@ -201,6 +202,8 @@ export default function AccountManagement() {
     {
       header: 'Tên tài khoản',
       accessor: 'username',
+      mobile: 'title',
+      mobileRender: (row) => <span className="font-mono">@{row.username}</span>,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-xs">
@@ -218,6 +221,14 @@ export default function AccountManagement() {
     {
       header: 'Chủ sở hữu & Email',
       accessor: 'ho_ten',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <>
+          <span className="font-semibold text-slate-700">{row.ho_ten || '---'}</span>
+          {row.ma_dinh_danh && row.ma_dinh_danh !== row.username && ` · ${row.ma_dinh_danh}`}
+          <span className="block break-all">{row.email || 'Chưa cập nhật email'}</span>
+        </>
+      ),
       render: (row) => (
         <div>
           <div className="font-semibold text-slate-800 text-sm">{row.ho_ten || '---'}</div>
@@ -228,11 +239,22 @@ export default function AccountManagement() {
     {
       header: 'Vai trò (Role)',
       accessor: 'role',
+      mobile: 'meta',
+      mobileLabel: 'Vai trò',
       render: (row) => roleBadge(row.role)
     },
     {
       header: 'Khoa & Lớp / Chức vụ',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileLabel: 'Khoa / Lớp',
+      mobileRender: (row) => (
+        <span>
+          {row.ten_khoa || 'Hệ thống'}
+          {row.chuc_vu_khoa && <span className="block text-purple-700 font-medium">{row.chuc_vu_khoa}</span>}
+          {row.ten_lop && <span className="block text-emerald-700 font-medium">Lớp: {row.ten_lop}</span>}
+        </span>
+      ),
       render: (row) => (
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50/70 text-indigo-700 text-xs font-medium border border-indigo-100 max-w-[220px] truncate">
@@ -261,6 +283,7 @@ export default function AccountManagement() {
     {
       header: 'Face AI',
       accessor: 'has_face_registered',
+      mobile: 'meta',
       render: (row) => {
         if (row.role === 'admin') {
           return <span className="text-xs text-slate-400">---</span>;
@@ -278,6 +301,7 @@ export default function AccountManagement() {
     },
     {
       header: 'Trạng thái',
+      mobile: 'badge',
       render: (row) => (
         <button
           onClick={() => handleToggleActive(row.id)}
@@ -295,6 +319,17 @@ export default function AccountManagement() {
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailAccount(row), primary: true },
+        { label: 'Chỉnh sửa & Đổi mật khẩu', icon: Edit2, onClick: () => setEditAccount(row) },
+        { label: 'Đặt lại mật khẩu mặc định', icon: RotateCcw, onClick: () => setResetModalAccount(row) },
+        {
+          label: row.is_active ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+          icon: row.is_active ? Lock : Unlock,
+          onClick: () => handleToggleActive(row.id)
+        },
+        { label: 'Xóa tài khoản', icon: Trash2, onClick: () => setDeleteAccount(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center gap-1">
           <button

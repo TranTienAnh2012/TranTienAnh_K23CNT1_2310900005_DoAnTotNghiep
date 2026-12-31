@@ -27,6 +27,7 @@ import {
 import { notificationService } from '../../../services/notificationService';
 import { adminService } from '../../../services/adminService';
 import { broadcastNewNotification } from '../../../hooks/useNotificationCenter';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 export default function NotificationManagement() {
   const [activeTab, setActiveTab] = useState('history'); // 'history' | 'manual' | 'automation'
@@ -258,6 +259,89 @@ export default function NotificationManagement() {
     }
   };
 
+  // Cấu hình thẻ lịch sử thông báo trên điện thoại (< md) — chỉ trình bày
+  const historyMobileColumns = [
+    {
+      header: 'Tiêu đề',
+      mobile: 'title',
+      mobileRender: (item) => item.tieu_de
+    },
+    {
+      header: 'Người nhận',
+      mobile: 'subtitle',
+      mobileRender: (item) => (
+        <span>
+          <span className="font-semibold text-slate-700">{item.nguoi_nhan_hoten}</span>
+          {item.nguoi_nhan_ma ? <span className="font-mono"> • {item.nguoi_nhan_ma}</span> : null}
+        </span>
+      )
+    },
+    {
+      header: 'Loại',
+      mobile: 'badge',
+      mobileRender: (item) => (
+        <div className="flex flex-col items-end gap-1">
+          {getTypeBadge(item.loai_thong_bao)}
+          {item.muc_do_uu_tien === 'URGENT' && (
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-100 text-rose-700">Khẩn</span>
+          )}
+        </div>
+      )
+    },
+    {
+      header: 'Đối tượng',
+      mobile: 'meta',
+      mobileRender: (item) => getRoleBadge(item.nguoi_nhan_role || item.vai_tro_nguoi_nhan)
+    },
+    {
+      header: 'Nội dung',
+      mobile: 'meta',
+      mobileRender: (item) => (
+        <div>
+          <p className="line-clamp-3 leading-relaxed">{item.noi_dung}</p>
+          {item.duong_dan_dieu_huong && (
+            <span className="text-[12px] text-blue-600 font-mono mt-0.5 inline-block break-all">
+              Link: {item.duong_dan_dieu_huong}
+            </span>
+          )}
+        </div>
+      )
+    },
+    {
+      header: 'Thời gian',
+      mobile: 'meta',
+      mobileRender: (item) =>
+        new Date(item.created_at).toLocaleString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        })
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'meta',
+      mobileRender: (item) =>
+        item.da_doc ? (
+          <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
+            <CheckCircle2 size={14} /> Đã xem
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
+            <Clock size={14} /> Chưa xem
+          </span>
+        )
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (item) => [
+        { label: 'Xóa thông báo', icon: Trash2, onClick: () => handleDeleteNotification(item.id), tone: 'danger', primary: true }
+      ]
+    }
+  ];
+
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* 1. Header & Title */}
@@ -280,7 +364,7 @@ export default function NotificationManagement() {
 
         <button
           onClick={() => setActiveTab('manual')}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#144893] hover:bg-[#0f3770] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/10 active:scale-95 cursor-pointer"
+          className="inline-flex items-center justify-center max-md:min-h-[44px] gap-2 px-4 py-2 bg-[#144893] hover:bg-[#0f3770] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/10 active:scale-95 cursor-pointer"
         >
           <Send size={15} />
           Soạn & Phát thông báo ngay
@@ -334,7 +418,7 @@ export default function NotificationManagement() {
       <div className="flex flex-nowrap overflow-x-auto scrollbar-none items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('history')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 max-md:min-h-[44px] rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'history'
               ? 'bg-[#1B4498] text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -346,7 +430,7 @@ export default function NotificationManagement() {
 
         <button
           onClick={() => setActiveTab('manual')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 max-md:min-h-[44px] rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'manual'
               ? 'bg-[#1B4498] text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -358,7 +442,7 @@ export default function NotificationManagement() {
 
         <button
           onClick={() => setActiveTab('automation')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2 max-md:min-h-[44px] rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'automation'
               ? 'bg-[#1B4498] text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -387,7 +471,7 @@ export default function NotificationManagement() {
                     setSearchKeyword(e.target.value);
                     setPage(1);
                   }}
-                  className="pl-8 pr-3 py-1.5 text-base sm:text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-full"
+                  className="pl-8 pr-3 py-1.5 max-md:min-h-[44px] text-base sm:text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-full"
                 />
               </div>
 
@@ -398,7 +482,7 @@ export default function NotificationManagement() {
                   setFilterRole(e.target.value);
                   setPage(1);
                 }}
-                className="w-full sm:w-auto px-3 py-1.5 text-base sm:text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none"
+                className="w-full sm:w-auto px-3 py-1.5 max-md:min-h-[44px] text-base sm:text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none"
               >
                 <option value="all">-- Tất cả đối tượng --</option>
                 <option value="student">Sinh viên</option>
@@ -414,7 +498,7 @@ export default function NotificationManagement() {
                   setFilterType(e.target.value);
                   setPage(1);
                 }}
-                className="w-full sm:w-auto px-3 py-1.5 text-base sm:text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none"
+                className="w-full sm:w-auto px-3 py-1.5 max-md:min-h-[44px] text-base sm:text-xs rounded-xl border border-slate-200 bg-white font-medium focus:outline-none"
               >
                 <option value="all">-- Tất cả loại thông báo --</option>
                 <option value="exam">Lịch thi</option>
@@ -430,7 +514,7 @@ export default function NotificationManagement() {
                 fetchHistory();
                 fetchStats();
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 max-md:min-h-[44px] text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all shrink-0 cursor-pointer"
             >
               <RefreshCw size={13} className={historyLoading ? 'animate-spin' : ''} />
               Làm mới
@@ -439,7 +523,25 @@ export default function NotificationManagement() {
 
           {/* Bảng Dữ Liệu Thông Báo */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden p-3 bg-slate-50/70">
+              {historyLoading ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  Đang tải lịch sử thông báo...
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  <Bell size={28} className="mx-auto mb-2 opacity-30" />
+                  Chưa có bản ghi thông báo nào phù hợp với bộ lọc.
+                </div>
+              ) : (
+                <MobileCardList columns={historyMobileColumns} data={notifications} keyField="id" />
+              )}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 uppercase font-bold text-[11px] tracking-wider">
                   <tr>
@@ -545,14 +647,14 @@ export default function NotificationManagement() {
                   <button
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
+                    className="p-1.5 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                   >
                     <ChevronLeft size={15} />
                   </button>
                   <button
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
+                    className="p-1.5 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                   >
                     <ChevronRight size={15} />
                   </button>
@@ -810,7 +912,7 @@ export default function NotificationManagement() {
                 <span className="text-[10px] font-mono text-slate-400">File: examController.js</span>
                 <button
                   onClick={() => handleTestTrigger('exam')}
-                  className="px-3 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold transition-all"
+                  className="px-3 py-1 max-md:min-h-[44px] bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold transition-all"
                 >
                   Bắn thử nghiệm
                 </button>
@@ -837,7 +939,7 @@ export default function NotificationManagement() {
                 <span className="text-[10px] font-mono text-slate-400">File: userController.js</span>
                 <button
                   onClick={() => handleTestTrigger('face')}
-                  className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold transition-all"
+                  className="px-3 py-1 max-md:min-h-[44px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold transition-all"
                 >
                   Bắn thử nghiệm
                 </button>
@@ -864,7 +966,7 @@ export default function NotificationManagement() {
                 <span className="text-[10px] font-mono text-slate-400">File: facultyController.js</span>
                 <button
                   onClick={() => handleTestTrigger('academic')}
-                  className="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-bold transition-all"
+                  className="px-3 py-1 max-md:min-h-[44px] bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-bold transition-all"
                 >
                   Bắn thử nghiệm
                 </button>
@@ -891,7 +993,7 @@ export default function NotificationManagement() {
                 <span className="text-[10px] font-mono text-slate-400">File: courseController.js</span>
                 <button
                   onClick={() => handleTestTrigger('schedule')}
-                  className="px-3 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-xs font-bold transition-all"
+                  className="px-3 py-1 max-md:min-h-[44px] bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-xs font-bold transition-all"
                 >
                   Bắn thử nghiệm
                 </button>

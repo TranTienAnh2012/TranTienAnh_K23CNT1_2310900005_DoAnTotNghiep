@@ -83,6 +83,8 @@ export default function FacultyManagement() {
     {
       header: 'Mã Khoa',
       accessor: 'ma_khoa',
+      mobile: 'subtitle',
+      mobileRender: (row) => <span className="font-mono">{row.ma_khoa}</span>,
       render: (row) => (
         <span className="font-semibold text-slate-900 font-mono text-xs bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
           {row.ma_khoa}
@@ -92,6 +94,8 @@ export default function FacultyManagement() {
     {
       header: 'Tên Khoa / Viện',
       accessor: 'ten_khoa',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_khoa,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
@@ -109,6 +113,8 @@ export default function FacultyManagement() {
     {
       header: 'Trưởng Khoa',
       accessor: 'truong_khoa',
+      mobile: 'meta',
+      mobileRender: (row) => row.truong_khoa || 'Chưa phân công',
       render: (row) => (
         <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
           <UserCheck size={14} className="text-blue-600 shrink-0" />
@@ -118,6 +124,14 @@ export default function FacultyManagement() {
     },
     {
       header: 'Liên hệ',
+      mobile: 'meta',
+      mobileRender: (row) => (
+        <span className="flex flex-col gap-0.5">
+          {row.email && <span className="break-all">{row.email}</span>}
+          <span>{row.so_dien_thoai || '---'}</span>
+          <span className="text-slate-500">VP: {row.van_phong || 'Chưa cập nhật'}</span>
+        </span>
+      ),
       render: (row) => (
         <div className="text-xs text-slate-600 flex flex-col gap-0.5">
           {row.email && (
@@ -133,6 +147,7 @@ export default function FacultyManagement() {
     },
     {
       header: 'Quy mô',
+      mobile: 'meta',
       render: (row) => (
         <div className="flex gap-1.5 flex-wrap">
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">
@@ -149,6 +164,7 @@ export default function FacultyManagement() {
     },
     {
       header: 'Trạng thái',
+      mobile: 'badge',
       render: (row) => (
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
@@ -163,6 +179,11 @@ export default function FacultyManagement() {
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailFaculty(row), primary: true },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditFaculty(row) },
+        { label: 'Xóa khoa', icon: Trash2, onClick: () => setDeleteFaculty(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center gap-1.5">
           <button

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { facultyService } from '../../services/facultyService';
 import { parseCohortMeta } from '../../utils/semesterUtils';
+import CompactPagination from '../../components/common/CompactPagination';
 import {
   CreditCard,
   Search,
@@ -328,30 +329,32 @@ export default function FacultyTuitionManager() {
 
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {/* Switcher View Mode */}
-          <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold flex-1 sm:flex-none">
+          <div className="flex flex-nowrap items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold flex-1 sm:flex-none min-w-0">
             <button
               onClick={() => { setViewMode('hierarchy'); setSelectedDrillClassId(null); }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              className={`flex-1 sm:flex-none min-h-[44px] md:min-h-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 viewMode === 'hierarchy' ? 'bg-white text-[#1B4498] shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-              <span>Nhóm theo Lớp</span>
+              <span className="sm:hidden">Theo lớp</span>
+              <span className="hidden sm:inline">Nhóm theo Lớp</span>
             </button>
             <button
               onClick={() => setViewMode('flat')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+              className={`flex-1 sm:flex-none min-h-[44px] md:min-h-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 viewMode === 'flat' ? 'bg-white text-[#1B4498] shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <List className="w-3.5 h-3.5 shrink-0" />
-              <span>Tra cứu Toàn Khoa</span>
+              <span className="sm:hidden">Toàn khoa</span>
+              <span className="hidden sm:inline">Tra cứu Toàn Khoa</span>
             </button>
           </div>
 
           <button
             onClick={fetchFacultyTuition}
-            className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition cursor-pointer shrink-0"
+            className="p-2.5 w-11 h-11 md:w-auto md:h-auto flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition cursor-pointer shrink-0"
             title="Làm mới dữ liệu"
           >
             <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
@@ -564,10 +567,10 @@ export default function FacultyTuitionManager() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-                  <div className="flex flex-wrap items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                  <div className="flex flex-nowrap overflow-x-auto items-center bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold w-full sm:w-auto">
                     <button
                       onClick={() => { setClassFilterStatus('all'); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                      className={`flex-1 sm:flex-none shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                         classFilterStatus === 'all' ? 'bg-[#1B4498] text-white font-bold' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -575,7 +578,7 @@ export default function FacultyTuitionManager() {
                     </button>
                     <button
                       onClick={() => { setClassFilterStatus('con_no'); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                      className={`flex-1 sm:flex-none shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                         classFilterStatus === 'con_no' ? 'bg-rose-600 text-white font-bold' : 'text-rose-600 hover:bg-rose-50'
                       }`}
                     >
@@ -583,7 +586,7 @@ export default function FacultyTuitionManager() {
                     </button>
                     <button
                       onClick={() => { setClassFilterStatus('da_nop'); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                      className={`flex-1 sm:flex-none shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-3 py-1.5 rounded-lg transition cursor-pointer ${
                         classFilterStatus === 'da_nop' ? 'bg-emerald-600 text-white font-bold' : 'text-emerald-700 hover:bg-emerald-50'
                       }`}
                     >
@@ -850,7 +853,37 @@ export default function FacultyTuitionManager() {
                 <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                   I. TỔNG HỢP CHUNG
                 </h3>
-                <div className="overflow-x-auto border-t border-b border-slate-200">
+                <div className="md:hidden space-y-3">
+                  {activeStudentFinancialProfile.tong_hop_chung.map((item, idx) => (
+                    <div key={idx} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-[15px] font-bold text-slate-900 leading-snug">{item.khoan_thu}</div>
+                        <span className="text-[12px] font-semibold text-slate-500 shrink-0">#{idx + 1}</span>
+                      </div>
+                      <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-slate-500">Phải nộp</dt>
+                          <dd className="font-semibold text-slate-800">{formatNumber(item.so_tien_phai_nop)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-slate-500">Đã nộp</dt>
+                          <dd className="font-semibold text-emerald-700">{formatNumber(item.so_tien_da_nop)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-slate-500">Hoàn trả</dt>
+                          <dd className="font-medium text-slate-800">{formatNumber(item.so_tien_hoan_tra)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-slate-500">Thiếu / Thừa</dt>
+                          <dd className={`font-bold ${item.so_tien_thieu_thua > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {formatNumber(item.so_tien_thieu_thua)}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">
@@ -883,7 +916,51 @@ export default function FacultyTuitionManager() {
                 <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                   II. CÁC KHOẢN PHẢI NỘP (CÁC ĐỢT THU)
                 </h3>
-                <div className="overflow-x-auto border-t border-b border-slate-200">
+                <div className="md:hidden space-y-3">
+                  {activeStudentFinancialProfile.items.map((item, idx) => {
+                    const conNop = Math.max(0, parseFloat(item.tong_hoc_phi_phai_nop || 0) - parseFloat(item.so_tien_mien_giam || 0));
+                    return (
+                      <div key={item.id || idx} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[15px] font-bold text-slate-900 leading-snug">{item.khoan_thu}</div>
+                            <div className="text-[13px] text-slate-500 mt-0.5">
+                              HK {item.hoc_ky_nien_khoa || 1} ({item.nam_hoc_nien_khoa || item.nam_hoc}) • Đợt {item.dot || 1}
+                            </div>
+                          </div>
+                          {item.trang_thai === 'DaHoanThanh' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 shrink-0">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Đã nộp đủ</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0">
+                              <Clock className="w-3 h-3" />
+                              <span>Còn nợ</span>
+                            </span>
+                          )}
+                        </div>
+                        <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Phải nộp</dt>
+                            <dd className="font-semibold text-slate-800">{formatNumber(item.tong_hoc_phi_phai_nop)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Miễn giảm</dt>
+                            <dd className="font-medium text-amber-700">
+                              {parseFloat(item.so_tien_mien_giam || 0) > 0 ? formatNumber(item.so_tien_mien_giam) : '0'}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Còn nộp</dt>
+                            <dd className="font-bold text-slate-900">{formatNumber(conNop)}</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">
@@ -938,7 +1015,60 @@ export default function FacultyTuitionManager() {
                 <h3 className="text-sm font-bold text-sky-600 uppercase tracking-wide">
                   III. CÁC BIÊN LAI ĐÃ THU/CHI (LỊCH SỬ NỘP TIỀN)
                 </h3>
-                <div className="overflow-x-auto border-t border-b border-slate-200">
+                <div className="md:hidden space-y-3">
+                  {activeStudentFinancialProfile.bien_lai_list.length === 0 ? (
+                    <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-[13px] text-slate-400">
+                      Chưa có biên lai thu tiền nào.
+                    </div>
+                  ) : (
+                    activeStudentFinancialProfile.bien_lai_list.map((bl, idx) => (
+                      <div key={bl.id || idx} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[15px] font-bold text-slate-900 leading-snug">{bl.khoan_thu_chi}</div>
+                            <div className="text-[13px] text-slate-500 mt-0.5 font-mono">
+                              Phiếu {bl.so_phieu} • HK {bl.hoc_ky} ({bl.nam_hoc})
+                            </div>
+                          </div>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                            bl.thu ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          }`}>
+                            {bl.thu ? 'Thu' : 'Chi'}
+                          </span>
+                        </div>
+                        <dl className="space-y-1.5 text-[13px] pt-2 border-t border-slate-100">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Ngày giao dịch</dt>
+                            <dd className="text-slate-800 font-medium">
+                              {bl.ngay_thang ? String(bl.ngay_thang).slice(0, 19).replace('T', ' ') : '---'}
+                            </dd>
+                          </div>
+                          {bl.so_hd_dien_tu && (
+                            <div className="flex justify-between gap-3">
+                              <dt className="text-slate-500">Số HĐĐT</dt>
+                              <dd className="font-mono text-slate-800">{bl.so_hd_dien_tu}</dd>
+                            </div>
+                          )}
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-slate-500">Số tiền</dt>
+                            <dd className="font-bold text-emerald-700">{formatNumber(bl.so_tien)} VNĐ</dd>
+                          </div>
+                        </dl>
+                        <div className="pt-2 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenInvoiceModal(bl, activeStudentFinancialProfile)}
+                            className="w-full h-11 rounded-xl bg-[#1B4498] hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <Printer className="w-4 h-4" />
+                            <span>In hóa đơn</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="hidden md:block overflow-x-auto border-t border-b border-slate-200">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50/70 text-slate-700 font-bold border-b border-slate-200">

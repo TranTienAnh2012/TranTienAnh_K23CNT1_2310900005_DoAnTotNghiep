@@ -488,19 +488,19 @@ export default function StudentSchedule() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           {/* Thanh chuyển tuần */}
           <div className="p-4 sm:px-6 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-nowrap overflow-x-auto items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={() => setWeekOffset((prev) => prev - 1)}
-                className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-2 min-h-[44px] md:min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
               >
                 <ChevronLeft size={16} /> <span>Tuần trước</span>
               </button>
 
               <button
                 onClick={() => setWeekOffset(0)}
-                className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2 min-h-[44px] md:min-h-[40px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
                   weekOffset === 0
-                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    ? 'bg-[#1B4498] text-white'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -509,7 +509,7 @@ export default function StudentSchedule() {
 
               <button
                 onClick={() => setWeekOffset((prev) => prev + 1)}
-                className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-2 min-h-[44px] md:min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
               >
                 <span>Tuần tiếp theo</span> <ChevronRight size={16} />
               </button>
@@ -1127,8 +1127,68 @@ export default function StudentSchedule() {
                     </div>
                   </div>
 
-                  {/* Bảng Danh Sách Sinh Viên */}
-                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                  {/* Danh Sách Sinh Viên Mobile Cards (< md) */}
+                  <div className="md:hidden space-y-3">
+                    {filteredStudents.length === 0 ? (
+                      <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-[13px] text-slate-400">
+                        Không tìm thấy sinh viên phù hợp.
+                      </div>
+                    ) : (
+                      filteredStudents.map((sv) => (
+                        <div
+                          key={sv.sinh_vien_id}
+                          className={`rounded-xl border p-4 space-y-2 ${
+                            sv.is_me ? 'bg-blue-50/50 border-blue-200' : 'bg-white border-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`text-[15px] font-bold ${sv.is_me ? 'text-[#1B4498]' : 'text-slate-900'}`}>
+                                  {sv.ho_ten}
+                                </span>
+                                {sv.is_me && (
+                                  <span className="text-[10px] font-extrabold bg-[#1B4498] text-white px-1.5 py-0.5 rounded">
+                                    TÔI
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[13px] text-slate-500 font-mono mt-0.5">
+                                {sv.ma_sv} • {sv.ten_lop}
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                sv.trang_thai === 'Present' || sv.trang_thai === 'Có mặt'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : sv.trang_thai === 'Late' || sv.trang_thai === 'Đi muộn'
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : sv.trang_thai === 'Absent' || sv.trang_thai === 'Vắng'
+                                      ? 'bg-rose-100 text-rose-700'
+                                      : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {sv.trang_thai || 'Chưa điểm danh'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between gap-3 text-[13px] pt-2 border-t border-slate-100">
+                            <span className="text-slate-500">Giờ check-in</span>
+                            <span className="font-mono font-medium text-slate-800">
+                              {sv.thoi_gian_checkin
+                                ? new Date(sv.thoi_gian_checkin).toLocaleTimeString('vi-VN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                })
+                                : '-'}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Bảng Danh Sách Sinh Viên (Desktop md+) */}
+                  <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto">
                     <table className="w-full min-w-[600px] border-collapse text-xs sm:text-[13px]">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">

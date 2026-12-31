@@ -1097,7 +1097,7 @@ export default function TeacherGradeManagement() {
                 <select
                   value={batchTargetColumn}
                   onChange={(e) => setBatchTargetColumn(e.target.value)}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-base sm:text-xs font-semibold text-slate-800 shadow-sm focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
+                  className="min-h-[44px] md:min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-base sm:text-xs font-semibold text-slate-800 shadow-sm focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
                 >
                   <option value="diem_giua_ky">Giữa kỳ (GK 30%)</option>
                   <option value="diem_cuoi_ky">Cuối kỳ (CK 60%)</option>
@@ -1112,19 +1112,19 @@ export default function TeacherGradeManagement() {
                   placeholder="Nhập điểm..."
                   value={batchScoreValue}
                   onChange={(e) => setBatchScoreValue(e.target.value)}
-                  className="w-24 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-base sm:text-xs text-center font-bold text-slate-900 shadow-sm focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
+                  className="w-24 min-h-[44px] md:min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-base sm:text-xs text-center font-bold text-slate-900 shadow-sm focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
                 />
 
                 <button
                   onClick={handleApplyBatchScore}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#1B4498] hover:bg-[#153578] active:scale-95 text-white font-bold transition cursor-pointer shadow-sm"
+                  className="min-h-[44px] md:min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#1B4498] hover:bg-[#153578] active:scale-95 text-white font-bold transition cursor-pointer shadow-sm"
                 >
                   Áp dụng
                 </button>
 
                 <button
                   onClick={() => setSelectedStudentIds(new Set())}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer font-medium"
+                  className="min-h-[44px] md:min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer font-medium"
                 >
                   Bỏ chọn
                 </button>
@@ -1133,21 +1133,21 @@ export default function TeacherGradeManagement() {
           )}
 
           {/* MOBILE GRADE CARDS (< md) */}
-          <div className="md:hidden p-3 sm:p-4 space-y-3 bg-slate-50/40">
+          <div className="md:hidden p-3 sm:p-4 flex flex-col gap-3 bg-slate-50/40">
             {isEditable && filteredStudents.length > 0 && (
-              <label className="flex items-center gap-2.5 px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-3 px-4 min-h-[44px] bg-white rounded-xl border border-slate-200 text-[13px] font-semibold text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={filteredStudents.length > 0 && selectedStudentIds.size === filteredStudents.length}
                   onChange={handleSelectAllStudents}
-                  className="w-4 h-4 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498]"
+                  className="w-5 h-5 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498] shrink-0"
                 />
                 <span>Chọn tất cả ({filteredStudents.length} SV) để gán điểm hàng loạt</span>
               </label>
             )}
 
             {filteredStudents.length === 0 ? (
-              <div className="py-10 text-center text-slate-400 text-xs bg-white rounded-xl border border-slate-200">
+              <div className="py-10 text-center text-slate-500 text-sm bg-white rounded-xl border border-dashed border-slate-200">
                 Không tìm thấy sinh viên phù hợp
               </div>
             ) : (
@@ -1158,7 +1158,7 @@ export default function TeacherGradeManagement() {
                 return (
                   <div
                     key={sv.sinh_vien_id || idx}
-                    className={`rounded-2xl border p-4 shadow-sm space-y-3 transition-colors ${
+                    className={`m-card rounded-xl border p-4 space-y-3 transition-colors ${
                       isSelected
                         ? 'bg-blue-50/50 border-[#1B4498]'
                         : isBanned
@@ -1168,22 +1168,25 @@ export default function TeacherGradeManagement() {
                   >
                     {/* Header Card: Checkbox + Tên + MSSV + ĐK Dự Thi */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start gap-1 min-w-0">
                         {isEditable && (
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleToggleSelectStudent(sv.sinh_vien_id || sv.id)}
-                            className="mt-1 w-4 h-4 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498] shrink-0"
-                          />
+                          <label className="-ml-3 -mt-3 w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleSelectStudent(sv.sinh_vien_id || sv.id)}
+                              aria-label={`Chọn ${sv.ho_ten}`}
+                              className="w-5 h-5 rounded border-slate-300 text-[#1B4498] focus:ring-[#1B4498]"
+                            />
+                          </label>
                         )}
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 text-sm">{sv.ho_ten}</p>
-                          <p className="text-xs font-mono text-slate-500">
-                            {sv.ma_sinh_vien} · #{idx + 1} · {sv.ten_lop_chuyen_nganh || 'Chưa xếp lớp'}
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-[15px] font-bold text-slate-900 leading-snug break-words">{sv.ho_ten}</p>
+                          <p className="text-[13px] text-slate-500 break-words">
+                            <span className="font-mono">{sv.ma_sinh_vien}</span> · #{idx + 1} · {sv.ten_lop_chuyen_nganh || 'Chưa xếp lớp'}
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Face AI: <strong className="text-slate-700">{sv.so_buoi_co_mat || 0}/{sv.tong_so_buoi_da_hoc || 0} buổi</strong>
+                          <p className="text-[13px] text-slate-500">
+                            Face AI: <strong className="text-slate-800">{sv.so_buoi_co_mat || 0}/{sv.tong_so_buoi_da_hoc || 0} buổi</strong>
                           </p>
                         </div>
                       </div>
@@ -1193,17 +1196,18 @@ export default function TeacherGradeManagement() {
                           <button
                             type="button"
                             onClick={() => handleEligibilityToggle(idx)}
-                            className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition active:scale-95 shadow-sm ${
+                            className={`h-11 inline-flex items-center gap-1 px-3 rounded-xl text-[13px] font-semibold cursor-pointer transition active:scale-95 ${
                               isBanned
                                 ? 'bg-rose-100 text-rose-700 border border-rose-300'
                                 : 'bg-emerald-100 text-emerald-700 border border-emerald-300'
                             }`}
                           >
-                            {isBanned ? '✕ Cấm thi' : '✓ Đủ ĐK'}
+                            {isBanned ? <X size={15} className="shrink-0" /> : <Check size={15} className="shrink-0" />}
+                            {isBanned ? 'Cấm thi' : 'Đủ ĐK'}
                           </button>
                         ) : (
                           <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                               isBanned ? 'text-rose-600 bg-rose-50' : 'text-emerald-600 bg-emerald-50'
                             }`}
                           >
@@ -1216,7 +1220,7 @@ export default function TeacherGradeManagement() {
                     {/* 3 Ô Nhập Điểm Chạm Ngón Tay (min-h-[44px] text-base) */}
                     <div className="grid grid-cols-3 gap-2">
                       <div className="bg-blue-50/40 rounded-xl p-2 border border-blue-100">
-                        <label className="block text-[10px] font-bold text-[#1B4498] text-center mb-1">
+                        <label className="block text-[12px] font-semibold text-[#1B4498] text-center mb-1">
                           CC ({Math.round(courseDetail.ty_le_chuyen_can * 100)}%)
                         </label>
                         {isEditable ? (
@@ -1240,7 +1244,7 @@ export default function TeacherGradeManagement() {
                       </div>
 
                       <div className="bg-indigo-50/40 rounded-xl p-2 border border-indigo-100">
-                        <label className="block text-[10px] font-bold text-indigo-700 text-center mb-1">
+                        <label className="block text-[12px] font-semibold text-indigo-700 text-center mb-1">
                           GK ({Math.round(courseDetail.ty_le_giua_ky * 100)}%)
                         </label>
                         {isEditable ? (
@@ -1264,7 +1268,7 @@ export default function TeacherGradeManagement() {
                       </div>
 
                       <div className="bg-emerald-50/40 rounded-xl p-2 border border-emerald-100">
-                        <label className="block text-[10px] font-bold text-emerald-700 text-center mb-1">
+                        <label className="block text-[12px] font-semibold text-emerald-700 text-center mb-1">
                           CK ({Math.round(courseDetail.ty_le_cuoi_ky * 100)}%)
                         </label>
                         {isEditable ? (
@@ -1336,10 +1340,11 @@ export default function TeacherGradeManagement() {
                           });
                         }}
                         placeholder="Ghi chú sinh viên..."
-                        className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-base sm:text-xs focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
+                        aria-label="Ghi chú sinh viên"
+                        className="w-full min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-base sm:text-xs focus:ring-2 focus:ring-[#1B4498] focus:outline-none"
                       />
                     ) : sv.ghi_chu_diem ? (
-                      <p className="text-xs text-slate-500">Ghi chú: {sv.ghi_chu_diem}</p>
+                      <p className="text-[13px] text-slate-500">Ghi chú: {sv.ghi_chu_diem}</p>
                     ) : null}
                   </div>
                 );

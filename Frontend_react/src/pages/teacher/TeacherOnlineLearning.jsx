@@ -1905,8 +1905,8 @@ export default function TeacherOnlineLearning() {
       {progressModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div>
+            <div className="px-4 md:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 md:gap-0 bg-slate-50">
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-slate-900">
                   Tiến độ học & Hiện diện Face AI — {lessonProgressData?.lesson?.tieu_de || '...'}
                 </h2>
@@ -1915,16 +1915,81 @@ export default function TeacherOnlineLearning() {
                   {lessonProgressData?.lesson?.yeu_cau_face_ai ? 'Có xác thực Face AI' : 'Không yêu cầu Face AI'}
                 </p>
               </div>
-              <button onClick={() => setProgressModalOpen(false)} className="p-2 rounded-lg hover:bg-slate-200">
+              <button
+                onClick={() => setProgressModalOpen(false)}
+                aria-label="Đóng"
+                className="p-2 rounded-lg hover:bg-slate-200 shrink-0 max-md:w-11 max-md:h-11 max-md:flex max-md:items-center max-md:justify-center"
+              >
                 <X className="w-5 h-5 text-slate-600" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-4 md:p-5">
               {loadingProgress ? (
                 <div className="py-12 text-center text-sm text-slate-500">Đang tải bảng tiến độ...</div>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                {/* Mobile: mỗi sinh viên là 1 thẻ */}
+                <div className="md:hidden flex flex-col gap-3">
+                  {(lessonProgressData?.students || []).length === 0 ? (
+                    <div className="bg-white rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center text-sm text-slate-500">
+                      Chưa có dữ liệu tiến độ.
+                    </div>
+                  ) : (
+                    (lessonProgressData?.students || []).map((sv) => (
+                      <article key={sv.sinh_vien_id} className="m-card bg-white rounded-xl border border-slate-200 p-4">
+                        <header className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">{sv.ho_ten}</div>
+                            <div className="text-[13px] text-slate-500 break-words">
+                              {sv.ma_sv} • {sv.ten_lop || 'N/A'}
+                            </div>
+                          </div>
+                          <div className="shrink-0">
+                            {sv.da_hoan_thanh ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Hoàn thành
+                              </span>
+                            ) : sv.thoi_gian_da_hoc_giay > 0 ? (
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">
+                                Đang học
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold">
+                                Chưa học
+                              </span>
+                            )}
+                          </div>
+                        </header>
+                        <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                          <dt className="text-slate-500 leading-5">Thời gian học</dt>
+                          <dd className="text-slate-800 leading-5 font-medium">{formatDurationSec(sv.thoi_gian_da_hoc_giay)}</dd>
+                          <dt className="text-slate-500 leading-5">Tiến độ</dt>
+                          <dd className="text-slate-800 leading-5">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${sv.da_hoan_thanh ? 'bg-emerald-500' : 'bg-[#1B4498]'}`}
+                                  style={{ width: `${sv.phan_tram_tien_do}%` }}
+                                />
+                              </div>
+                              <span className="text-xs font-bold text-slate-700">{sv.phan_tram_tien_do}%</span>
+                            </div>
+                          </dd>
+                          <dt className="text-slate-500 leading-5">Face AI (OK/Fail)</dt>
+                          <dd className="text-slate-800 leading-5">
+                            <span className="text-emerald-700 font-bold">{sv.so_lan_xac_thuc_ok}</span>
+                            <span className="text-slate-400 mx-1">/</span>
+                            <span className={sv.so_lan_xac_thuc_fail > 0 ? 'text-rose-600 font-bold' : 'text-slate-500'}>
+                              {sv.so_lan_xac_thuc_fail}
+                            </span>
+                          </dd>
+                        </dl>
+                      </article>
+                    ))
+                  )}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-left text-xs text-slate-500 uppercase">
@@ -1985,6 +2050,7 @@ export default function TeacherOnlineLearning() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           </div>

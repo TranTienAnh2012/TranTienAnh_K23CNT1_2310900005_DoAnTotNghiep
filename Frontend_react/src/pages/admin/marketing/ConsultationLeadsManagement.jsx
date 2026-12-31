@@ -23,6 +23,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { adminService } from '../../../services/adminService';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 export default function ConsultationLeadsManagement() {
   const [leads, setLeads] = useState([]);
@@ -173,6 +174,65 @@ export default function ConsultationLeadsManagement() {
     }
   };
 
+  // Cấu hình thẻ hiển thị trên điện thoại (< 768px)
+  const mobileLeadColumns = [
+    { header: 'Khách hàng', accessor: 'full_name', mobile: 'title' },
+    {
+      header: 'Thời gian',
+      mobile: 'subtitle',
+      render: (lead) => (
+        <>
+          {lead.role_type === 'parent' ? 'Phụ huynh' : 'Học sinh / SV'}
+          {' • '}
+          {lead.created_at ? new Date(lead.created_at).toLocaleString('vi-VN') : '—'}
+        </>
+      )
+    },
+    { header: 'Trạng thái', mobile: 'badge', render: (lead) => getStatusBadge(lead.status) },
+    {
+      header: 'Điện thoại',
+      mobile: 'meta',
+      render: (lead) => (
+        <a href={`tel:${lead.phone}`} className="text-blue-600 font-semibold hover:underline">
+          {lead.phone}
+        </a>
+      )
+    },
+    { header: 'Email', mobile: 'meta', render: (lead) => <span className="break-all">{lead.email || '—'}</span> },
+    {
+      header: 'Ngành / Khu vực',
+      mobile: 'meta',
+      render: (lead) => (
+        <>
+          {lead.major_interest || <span className="text-slate-400 italic">Chưa chọn ngành</span>}
+          {lead.province ? ` • ${lead.province}` : ''}
+        </>
+      )
+    },
+    {
+      header: 'Câu hỏi',
+      mobile: 'meta',
+      render: (lead) => (
+        <span className="line-clamp-3">
+          {lead.question || <span className="text-slate-400 italic">Không có câu hỏi cụ thể</span>}
+        </span>
+      )
+    },
+    {
+      header: 'Ghi chú',
+      mobile: 'meta',
+      render: (lead) => <span className="italic text-slate-500">{lead.notes || '—'}</span>
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (lead) => [
+        { label: 'Cập nhật tư vấn', icon: Pencil, onClick: () => handleOpenEdit(lead), primary: true },
+        { label: 'Xóa khách hàng', icon: Trash2, onClick: () => handleDeleteLead(lead.id, lead.full_name), tone: 'danger' }
+      ]
+    }
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -193,7 +253,7 @@ export default function ConsultationLeadsManagement() {
             type="button"
             onClick={fetchLeads}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-medium transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] md:min-h-0 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-medium transition cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Làm mới
@@ -201,7 +261,7 @@ export default function ConsultationLeadsManagement() {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-sm transition cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[44px] md:min-h-0 bg-[#1B4498] hover:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-sm transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Thêm Khách Hàng
@@ -232,7 +292,7 @@ export default function ConsultationLeadsManagement() {
 
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {/* Status Filter */}
-          <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-600 w-full sm:w-auto">
+          <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 text-xs text-slate-600 w-full sm:w-auto">
             <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={statusFilter}
@@ -249,7 +309,7 @@ export default function ConsultationLeadsManagement() {
           </div>
 
           {/* Role Filter */}
-          <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-600 w-full sm:w-auto">
+          <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 text-xs text-slate-600 w-full sm:w-auto">
             <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={roleFilter}
@@ -264,8 +324,24 @@ export default function ConsultationLeadsManagement() {
         </div>
       </div>
 
+      {/* Danh sách thẻ trên điện thoại */}
+      <div className="md:hidden">
+        {loading ? (
+          <div className="bg-white rounded-xl border border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-500" />
+            Đang tải danh sách tư vấn...
+          </div>
+        ) : leads.length > 0 ? (
+          <MobileCardList columns={mobileLeadColumns} data={leads} keyField="id" />
+        ) : (
+          <div className="bg-white rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center text-sm text-slate-400">
+            Không tìm thấy khách hàng tư vấn nào phù hợp.
+          </div>
+        )}
+      </div>
+
       {/* Leads Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>

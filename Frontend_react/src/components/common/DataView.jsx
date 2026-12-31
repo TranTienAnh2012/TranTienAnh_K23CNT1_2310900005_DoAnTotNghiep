@@ -10,12 +10,19 @@ import {
   ChevronsLeft,
   ChevronsRight,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  SlidersHorizontal
 } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useMediaQuery';
+import { MobileCardList } from './MobileRecordCard';
+import CompactPagination from './CompactPagination';
+import BottomSheet from './BottomSheet';
 
 /**
  * DataView Component - Hỗ trợ 3 chế độ xem đa năng (Table, List, Box),
  * tính năng Ẩn / Xem thêm (giới hạn 3 dòng ban đầu) và Phân trang chuẩn 10 dòng/trang.
+ * Trên điện thoại (< 768px) tự chuyển sang danh sách thẻ dựng từ `columns`,
+ * thanh công cụ gọn 2 hàng, bộ lọc trong bottom sheet và phân trang gọn.
  */
 export default function DataView({
   columns = [],
@@ -26,11 +33,13 @@ export default function DataView({
   searchKeys = [], // Các trường dùng để tìm kiếm (nếu rỗng thì tìm toàn bộ)
   renderListItem = null, // Custom render function cho chế độ 'list'
   renderBoxItem = null,  // Custom render function cho chế độ 'box'
+  renderMobileCard = null, // Custom render thẻ trên điện thoại (mặc định dựng từ columns)
   emptyMessage = 'Không tìm thấy dữ liệu phù hợp.',
   actions = null, // Nút thao tác bổ sung trên thanh toolbar (vd: Nút Thêm mới)
   actionButton = null, // Alias tương thích cho actions
   filters = null, // Dropdown lọc bổ sung
   filterComponent = null, // Alias tương thích cho filters
+  activeFilterCount = 0, // Số bộ lọc đang áp dụng (hiển thị trên nút Lọc ở mobile)
   stats = null,   // Thống kê nhanh tóm tắt
   pageSize = 10,  // Số lượng phần tử trên mỗi trang khi đã xem thêm (mặc định 10)
   pageSizeOptions = [10, 20, 50, 100], // Tùy chọn số lượng trên mỗi trang
@@ -39,11 +48,16 @@ export default function DataView({
   initialLimit = 3, // Giới hạn hiển thị 3 dữ liệu đầu tiên khi thu gọn
   defaultExpanded = false // Trạng thái mở rộng ban đầu (mặc định false: chỉ hiện 3 dòng)
 }) {
+  const isMobile = useIsMobile();
   const [viewMode, setViewMode] = useState(defaultView);
   const [searchTerm, setSearchTerm] = useState('');
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(pageSize);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const filterNode = filters || filterComponent;
+  const actionNode = actions || actionButton;
 
   // 1. Lọc dữ liệu theo từ khóa tìm kiếm
   const filteredData = useMemo(() => {
@@ -69,7 +83,8 @@ export default function DataView({
   }, [searchTerm, data.length]);
 
   const totalItems = filteredData.length;
-  const isCollapsedMode = enableExpandCollapse && !isExpanded && totalItems > initialLimit;
+  // Trên điện thoại bỏ bước "chỉ hiện 3 dòng rồi bấm Xem thêm" → hiện ngay trang đầu tiên
+  const isCollapsedMode = !isMobile && enableExpandCollapse && !isExpanded && totalItems > initialLimit;
 
   // 2. Tính toán phân trang
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
@@ -109,7 +124,87 @@ export default function DataView({
       {/* 1. Stats Bar (nếu có) */}
       {stats && <div className="mb-1">{stats}</div>}
 
-      {/* 2. Controls Toolbar: Hàng 1 (Search + View Switcher + Actions) & Hàng 2 (Filters dàn đều, không đè nhau) */}
+      {isMobile ? (
+        /* 2a. Thanh công cụ gọn trên điện thoại: Tìm kiếm + Lọc | Số bản ghi + Tác vụ chính */
+        <div className="bg-white p-3 rounded-xl border border-slate-200/90 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={17}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+              <input
+                type="search"
+                inputMode="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1B4498] focus:bg-white"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  aria-label="Xóa từ khóa"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            {filterNode && (
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                className={`relative h-11 px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  activeFilterCount > 0
+                    ? 'border-[#1B4498] bg-blue-50 text-[#1B4498]'
+                    : 'border-slate-300 bg-white text-slate-700'
+                }`}
+              >
+                <SlidersHorizontal size={17} />
+                Lọc
+                {activeFilterCount > 0 && (
+                  <span className="min-w-[20px] h-5 px-1 rounded-full bg-[#1B4498] text-white text-[11px] font-bold inline-flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 min-h-[36px]">
+            <span className="text-[13px] text-slate-500 tabular-nums shrink-0">
+              <b className="text-slate-800">{totalItems}</b> bản ghi
+              {searchTerm ? ' khớp' : ''}
+            </span>
+            {actionNode && (
+              <div className="m-actions flex items-center gap-2 flex-wrap justify-end min-w-0">{actionNode}</div>
+            )}
+          </div>
+
+          {filterNode && (
+            <BottomSheet
+              isOpen={filterSheetOpen}
+              onClose={() => setFilterSheetOpen(false)}
+              title="Bộ lọc"
+              footer={
+                <button
+                  type="button"
+                  onClick={() => setFilterSheetOpen(false)}
+                  className="w-full h-12 rounded-xl bg-[#1B4498] hover:bg-[#15367A] text-white text-[15px] font-semibold cursor-pointer"
+                >
+                  Xem {totalItems} kết quả
+                </button>
+              }
+            >
+              <div className="m-filters">{filterNode}</div>
+            </BottomSheet>
+          )}
+        </div>
+      ) : (
+      /* 2b. Controls Toolbar desktop: Hàng 1 (Search + View Switcher + Actions) & Hàng 2 (Filters) */
       <div className="bg-white p-3.5 sm:px-4 rounded-xl border border-slate-200/90 shadow-sm space-y-3">
         {/* Hàng 1: Search + Record Count (Trái) | View Switcher + Actions (Phải) */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -236,12 +331,13 @@ export default function DataView({
         </div>
 
         {/* Hàng 2: Thanh bộ lọc (dàn ngang toàn chiều rộng, tách biệt hoàn toàn với nút hành động) */}
-        {(filters || filterComponent) && (
+        {filterNode && (
           <div className="pt-2.5 border-t border-slate-100 w-full">
-            {filters || filterComponent}
+            {filterNode}
           </div>
         )}
       </div>
+      )}
 
       {/* 3. Content Views */}
       {totalItems === 0 ? (
@@ -254,6 +350,14 @@ export default function DataView({
             {searchTerm ? 'Thử tìm kiếm với từ khóa khác hoặc xóa bớt tiêu chí lọc.' : 'Chưa có bản ghi nào trong hệ thống.'}
           </div>
         </div>
+      ) : isMobile ? (
+        /* MODE MOBILE: Danh sách thẻ dựng từ columns */
+        <MobileCardList
+          columns={columns}
+          data={displayData}
+          keyField={keyField}
+          renderMobileCard={renderMobileCard}
+        />
       ) : viewMode === 'table' ? (
         /* MODE 1: TABLE VIEW */
         <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-sm">
@@ -447,8 +551,18 @@ export default function DataView({
         </div>
       )}
 
-      {/* 4. Pagination Footer Bar (Hiển thị khi đã bấm Xem thêm và có phân trang) */}
-      {!isCollapsedMode && enablePagination && totalItems > 0 && (
+      {/* 4a. Phân trang gọn trên điện thoại */}
+      {isMobile && enablePagination && totalItems > 0 && (
+        <CompactPagination
+          page={validPage}
+          totalPages={totalPages}
+          onChange={setCurrentPage}
+          summary={`Hiển thị ${startIndex + 1}–${endIndex} / ${totalItems} bản ghi`}
+        />
+      )}
+
+      {/* 4b. Pagination Footer Bar desktop (Hiển thị khi đã bấm Xem thêm và có phân trang) */}
+      {!isMobile && !isCollapsedMode && enablePagination && totalItems > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 bg-white p-3.5 sm:px-5 rounded-xl border border-slate-200/90 shadow-sm text-xs text-slate-600">
           {/* Left: Số dòng trên mỗi trang & Thông tin hiển thị */}
           <div className="flex items-center gap-3 flex-wrap">

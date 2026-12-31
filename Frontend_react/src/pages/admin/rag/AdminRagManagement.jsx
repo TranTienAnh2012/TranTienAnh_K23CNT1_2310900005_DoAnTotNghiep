@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { ragService } from '../../../services/ragService';
 import Notification from '../../../components/common/Notification';
+import { MobileCardList } from '../../../components/common/MobileRecordCard';
 
 const CATEGORY_OPTIONS = [
   { value: 'admissions', label: 'Tuyển sinh' },
@@ -476,6 +477,132 @@ export default function AdminRagManagement() {
   const llmInfo = overview?.service?.llm || {};
   const vecInfo = overview?.service?.vector_store || {};
 
+  // Cấu hình thẻ hiển thị trên điện thoại (< md) — chỉ trình bày, dùng lại handler sẵn có
+  const docMobileColumns = [
+    {
+      header: 'Tài liệu',
+      mobile: 'title',
+      mobileRender: (doc) => doc.title
+    },
+    {
+      header: 'Tệp nguồn',
+      mobile: 'subtitle',
+      mobileRender: (doc) => (
+        <span>
+          {doc.file_name || doc.doc_key}
+          {doc.file_type ? <> • <span className="uppercase">{doc.file_type}</span></> : null}
+        </span>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      mobileRender: (doc) =>
+        doc.status === 'failed' ? (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+            <AlertCircle className="w-3 h-3" /> Lỗi nạp
+          </span>
+        ) : doc.is_active ? (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+            <CheckCircle2 className="w-3 h-3" /> Đang bật
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+            Đã tắt
+          </span>
+        )
+    },
+    {
+      header: 'Danh mục',
+      mobile: 'meta',
+      mobileRender: (doc) => getCategoryLabel(doc.category)
+    },
+    {
+      header: 'Phạm vi',
+      mobile: 'meta',
+      mobileRender: (doc) => {
+        const scopeMeta = getScopeMeta(doc.access_scope);
+        return (
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${scopeMeta.badge}`}>
+            <Shield className="w-3 h-3 shrink-0" />
+            {scopeMeta.label}
+          </span>
+        );
+      }
+    },
+    {
+      header: 'Số đoạn',
+      mobile: 'meta',
+      mobileRender: (doc) => <span className="font-mono font-bold text-[#1B4498]">{doc.chunk_count}</span>
+    },
+    {
+      header: 'Ký tự',
+      mobile: 'meta',
+      mobileRender: (doc) => (doc.char_count || 0).toLocaleString('vi-VN')
+    },
+    {
+      header: 'Thao tác',
+      mobile: 'actions',
+      mobileActions: (doc) => [
+        { label: 'Sửa nội dung', icon: Pencil, onClick: () => handleOpenEditModal(doc), primary: true },
+        { label: 'Xem các đoạn (Chunks)', icon: Eye, onClick: () => handleViewChunks(doc) },
+        { label: doc.is_active ? 'Tắt khỏi AI' : 'Bật lại trong AI', icon: Power, onClick: () => handleToggleDoc(doc) },
+        { label: 'Xóa tài liệu', icon: Trash2, onClick: () => handleDeleteDoc(doc), tone: 'danger' }
+      ]
+    }
+  ];
+
+  const modelMobileColumns = [
+    {
+      header: 'Nhà cung cấp',
+      mobile: 'title',
+      mobileRender: (m) => <span className="uppercase">{m.provider}</span>
+    },
+    {
+      header: 'Model',
+      mobile: 'subtitle',
+      mobileRender: (m) => <span className="font-mono">{m.model}</span>
+    },
+    {
+      header: 'Trạng thái',
+      mobile: 'badge',
+      mobileRender: (m) =>
+        m.status === 'cooldown' ? (
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+            Cooldown {m.cooldown_remaining_sec}s
+          </span>
+        ) : m.status === 'ready' ? (
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+            Sẵn sàng
+          </span>
+        ) : (
+          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 text-right">
+            Chưa cấu hình key
+          </span>
+        )
+    },
+    {
+      header: 'RPM (Phút)',
+      mobile: 'meta',
+      mobileRender: (m) => <span className="font-mono font-bold">{m.rpm_used} / {m.rpm_limit ?? '∞'}</span>
+    },
+    {
+      header: 'RPD (Ngày)',
+      mobile: 'meta',
+      mobileRender: (m) => <span className="font-mono font-bold text-[#1B4498]">{m.rpd_used} / {m.rpd_limit ?? '∞'}</span>
+    },
+    {
+      header: 'Tổng lượt',
+      mobile: 'meta',
+      mobileRender: (m) => <span className="font-mono">{m.total_calls}</span>
+    },
+    {
+      header: 'Lỗi 429',
+      mobile: 'meta',
+      mobileRender: (m) => <span className="font-mono font-bold text-rose-600">{m.rate_limit_errors}</span>
+    }
+  ];
+
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
       {notice && (
@@ -599,7 +726,7 @@ export default function AdminRagManagement() {
       </div>
 
       {/* Navigation Tabs (4 Tabs chuẩn Unified RAG v2.0) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {[
           { id: 'documents', label: 'Kho tài liệu & Nhập tri thức', icon: FileText },
           { id: 'quota', label: 'Giám sát Limit & Cấu hình AI', icon: Gauge },
@@ -613,7 +740,7 @@ export default function AdminRagManagement() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-all cursor-pointer ${
+              className={`min-h-[42px] max-md:min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-all cursor-pointer ${
                 active
                   ? 'bg-[#1B4498] text-white shadow-sm'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -636,7 +763,7 @@ export default function AdminRagManagement() {
                 <Upload className="w-4 h-4 text-[#1B4498]" />
                 <span>Nạp tri thức đa kênh vào MongoDB &amp; Kho Vector</span>
               </div>
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 w-fit">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 w-fit max-md:max-w-full max-md:overflow-x-auto no-scrollbar">
                 {[
                   { id: 'file', label: 'Upload File', icon: Upload },
                   { id: 'text', label: 'Nhập Text', icon: FilePlus2 },
@@ -649,7 +776,7 @@ export default function AdminRagManagement() {
                       key={m.id}
                       type="button"
                       onClick={() => setIngestMode(m.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 max-md:min-h-[44px] max-md:shrink-0 max-md:whitespace-nowrap rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                         active ? 'bg-white text-[#1B4498] shadow-sm' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -860,7 +987,7 @@ export default function AdminRagManagement() {
               <button
                 type="button"
                 onClick={loadAll}
-                className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                className="p-2 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
                 title="Làm mới"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#1B4498]' : ''}`} />
@@ -879,67 +1006,8 @@ export default function AdminRagManagement() {
             ) : (
               <>
                 {/* Mobile Cards (< md) */}
-                <div className="md:hidden divide-y divide-slate-100">
-                  {documents.map((doc) => {
-                    const scopeMeta = getScopeMeta(doc.access_scope);
-                    return (
-                      <div key={doc.id} className="p-4 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-slate-900 leading-snug">{doc.title}</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5 truncate">
-                              {doc.file_name || doc.doc_key} • {doc.chunk_count} đoạn • {(doc.char_count || 0).toLocaleString('vi-VN')} ký tự
-                            </div>
-                          </div>
-                          <span
-                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              doc.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
-                            }`}
-                          >
-                            {doc.is_active ? 'Đang bật' : 'Đã tắt'}
-                          </span>
-                        </div>
-                        <div className="flex items-center flex-wrap gap-1.5">
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {getCategoryLabel(doc.category)}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${scopeMeta.badge}`}>
-                            {scopeMeta.label}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(doc)}
-                            className="min-h-[38px] rounded-xl bg-amber-50 text-amber-800 font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" /> Sửa
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleViewChunks(doc)}
-                            className="min-h-[38px] rounded-xl bg-blue-50 text-[#1B4498] font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" /> Chunks
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleDoc(doc)}
-                            className="min-h-[38px] rounded-xl bg-slate-100 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Power className="w-3.5 h-3.5" /> {doc.is_active ? 'Tắt' : 'Bật'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDoc(doc)}
-                            className="min-h-[38px] rounded-xl bg-rose-50 text-rose-700 font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" /> Xóa
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="md:hidden p-3 bg-slate-50/70">
+                  <MobileCardList columns={docMobileColumns} data={documents} keyField="id" />
                 </div>
 
                 {/* Desktop Table (md+) */}
@@ -1062,7 +1130,7 @@ export default function AdminRagManagement() {
                   type="button"
                   onClick={handleResetCache}
                   disabled={!serviceOnline}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-[#1B4498] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] max-md:min-h-[44px] px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-[#1B4498] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Eraser className="w-3.5 h-3.5" /> Xóa RAM Cache
                 </button>
@@ -1070,14 +1138,14 @@ export default function AdminRagManagement() {
                   type="button"
                   onClick={handleClearCooldowns}
                   disabled={!serviceOnline}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] max-md:min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Gỡ Cooldown
                 </button>
                 <button
                   type="button"
                   onClick={loadQuotaAndConfig}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                  className="min-h-[38px] max-md:min-h-[44px] max-md:min-w-[44px] max-md:inline-flex max-md:items-center max-md:justify-center px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
                   title="Làm mới"
                 >
                   <RefreshCw className={`w-4 h-4 ${loadingQuota ? 'animate-spin text-[#1B4498]' : ''}`} />
@@ -1085,7 +1153,19 @@ export default function AdminRagManagement() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden p-3 bg-slate-50/70">
+              {(modelLimits?.models || []).length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  {loadingQuota ? 'Đang tải thông số hạn mức...' : 'Chưa kết nối được dịch vụ AI để đọc Quota.'}
+                </div>
+              ) : (
+                <MobileCardList columns={modelMobileColumns} data={modelLimits.models} keyField="key" />
+              )}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
@@ -1362,7 +1442,7 @@ export default function AdminRagManagement() {
               <select
                 value={logRoleFilter}
                 onChange={(e) => setLogRoleFilter(e.target.value)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
+                className="min-h-[38px] max-md:min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
               >
                 <option value="all">Mọi vai trò</option>
                 {Object.entries(ROLE_LABELS).map(([k, label]) => (
@@ -1372,7 +1452,7 @@ export default function AdminRagManagement() {
               <select
                 value={logFeedbackFilter}
                 onChange={(e) => setLogFeedbackFilter(e.target.value)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
+                className="min-h-[38px] max-md:min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"
               >
                 <option value="all">Mọi đánh giá</option>
                 <option value="1">Hữu ích (👍)</option>

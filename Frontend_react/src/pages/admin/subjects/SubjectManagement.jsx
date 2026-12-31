@@ -132,6 +132,8 @@ export default function SubjectManagement() {
     {
       header: 'Mã Môn',
       accessor: 'ma_mon',
+      mobile: 'subtitle',
+      mobileRender: (row) => <span className="font-mono">{row.ma_mon}</span>,
       render: (row) => (
         <span style={{ fontWeight: 600, color: '#0f172a', fontFamily: 'monospace' }}>
           {row.ma_mon}
@@ -141,6 +143,8 @@ export default function SubjectManagement() {
     {
       header: 'Tên Môn học',
       accessor: 'ten_mon',
+      mobile: 'title',
+      mobileRender: (row) => row.ten_mon,
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div
@@ -164,6 +168,9 @@ export default function SubjectManagement() {
     {
       header: 'Số tín chỉ',
       accessor: 'so_tin_chi',
+      mobile: 'meta',
+      mobileLabel: 'Tín chỉ / Buổi',
+      mobileRender: (row) => `${row.so_tin_chi} TC • ${row.so_buoi_hoc ? `${row.so_buoi_hoc} buổi` : '— buổi'}`,
       render: (row) => (
         <span
           style={{
@@ -182,6 +189,7 @@ export default function SubjectManagement() {
     {
       header: 'Số buổi quy định',
       accessor: 'so_buoi_hoc',
+      mobile: 'hidden',
       render: (row) => (
         <span
           style={{
@@ -200,6 +208,8 @@ export default function SubjectManagement() {
     {
       header: 'Khoa phụ trách',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileLabel: 'Khoa',
       render: (row) => (
         <span style={{ color: '#475569', fontSize: '0.85rem' }}>
           {row.ten_khoa || 'Chưa gán'}
@@ -209,6 +219,7 @@ export default function SubjectManagement() {
     {
       header: 'Kế hoạch CTĐT',
       accessor: 'ma_ctdt',
+      mobile: 'meta',
       render: (row) => {
         const plans = Array.isArray(row.curriculum_plans) ? row.curriculum_plans : [];
         const activePlan =
@@ -257,6 +268,7 @@ export default function SubjectManagement() {
     },
     {
       header: 'Trạng thái',
+      mobile: 'badge',
       render: (row) => (
         <span
           style={{
@@ -274,6 +286,11 @@ export default function SubjectManagement() {
     },
     {
       header: 'Thao tác',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailSubject(row), primary: true },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditSubject(row) },
+        { label: 'Xóa môn học', icon: Trash2, onClick: () => setDeleteSubject(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <button
@@ -499,6 +516,11 @@ export default function SubjectManagement() {
         loading={loading}
         searchKeys={['ten_mon', 'ma_mon', 'ten_khoa']}
         searchPlaceholder="Tìm kiếm môn học theo tên, mã môn, khoa..."
+        activeFilterCount={
+          [selectedFaculty, selectedCurriculum, selectedPlanSemester, selectedPlanType].filter(
+            (v) => v !== 'all' && v !== ''
+          ).length
+        }
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}

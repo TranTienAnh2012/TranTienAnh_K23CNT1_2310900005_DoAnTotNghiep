@@ -316,8 +316,8 @@ export default function FacultyStudentManager() {
             </div>
           ) : (
             filteredStudents.map((sv, idx) => (
-              <div key={sv.id} className="p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
+              <div key={sv.id} className="m-card p-4">
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <UserAvatar
                       src={sv.avatar_url}
@@ -325,13 +325,15 @@ export default function FacultyStudentManager() {
                       className="w-9 h-9 rounded-full border border-slate-200"
                       fallbackClassName="bg-slate-100 text-xs font-bold text-slate-600"
                     />
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 text-sm truncate">{sv.ho_ten}</p>
-                      <p className="text-xs font-mono font-bold text-[#1B4498]">{sv.ma_sv} · #{idx + 1}</p>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[15px] font-bold text-slate-900 leading-snug break-words">{sv.ho_ten}</p>
+                      <p className="text-[13px] text-slate-500">
+                        <span className="font-mono font-semibold text-[#1B4498]">{sv.ma_sv}</span> · #{idx + 1}
+                      </p>
                     </div>
                   </div>
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
                       sv.is_active
                         ? 'bg-[#1B4498]/10 text-[#1B4498] border border-[#1B4498]/20'
                         : 'bg-slate-100 text-slate-500 border border-slate-200'
@@ -341,33 +343,32 @@ export default function FacultyStudentManager() {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
-                    {sv.ten_lop}
-                  </span>
-                  <span className="text-slate-500">Khóa {sv.khoa_hoc || '---'}</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="inline-flex items-center gap-1 text-slate-700">
-                    <BookOpen size={11} className="text-slate-400" />
-                    <strong>{sv.total_courses || 0}</strong> môn
-                  </span>
-                  {sv.has_face_registered ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 size={11} />
-                      <span>Đã có Face ID</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                      <XCircle size={11} />
-                      <span>Chưa đăng ký</span>
-                    </span>
-                  )}
-                </div>
-
-                <div className="text-[11px] text-slate-400 flex items-center gap-1 break-all">
-                  <Mail size={11} className="shrink-0" />
-                  <span>{sv.email || `${sv.ma_sv.toLowerCase()}@smartedu.edu.vn`}</span>
-                </div>
+                <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                  <dt className="text-slate-500 leading-5">Lớp</dt>
+                  <dd className="text-slate-800 leading-5 min-w-0 break-words font-medium">{sv.ten_lop}</dd>
+                  <dt className="text-slate-500 leading-5">Khóa / Số môn</dt>
+                  <dd className="text-slate-800 leading-5">
+                    Khóa {sv.khoa_hoc || '---'} · <strong>{sv.total_courses || 0}</strong> môn
+                  </dd>
+                  <dt className="text-slate-500 leading-5">Face ID</dt>
+                  <dd className="leading-5">
+                    {sv.has_face_registered ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 size={11} />
+                        <span>Đã có Face ID</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        <XCircle size={11} />
+                        <span>Chưa đăng ký</span>
+                      </span>
+                    )}
+                  </dd>
+                  <dt className="text-slate-500 leading-5">Email</dt>
+                  <dd className="text-slate-800 leading-5 min-w-0 break-all">
+                    {sv.email || `${sv.ma_sv.toLowerCase()}@smartedu.edu.vn`}
+                  </dd>
+                </dl>
               </div>
             ))
           )}

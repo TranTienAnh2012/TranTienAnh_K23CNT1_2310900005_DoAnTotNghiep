@@ -104,6 +104,12 @@ export default function TeacherManagement() {
       header: 'Mã GV',
       accessor: 'ma_gv',
       width: '90px',
+      mobile: 'subtitle',
+      mobileRender: (row) => (
+        <>
+          <span className="font-mono font-semibold text-slate-700">{row.ma_gv}</span> • Giảng viên cơ hữu
+        </>
+      ),
       render: (row) => (
         <span className="font-mono font-bold text-slate-900 tracking-tight text-xs">
           {row.ma_gv}
@@ -113,6 +119,8 @@ export default function TeacherManagement() {
     {
       header: 'Họ và Tên',
       accessor: 'ho_ten',
+      mobile: 'title',
+      mobileRender: (row) => row.ho_ten,
       render: (row) => (
         <div className="flex items-center gap-2 max-w-[170px]">
           <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
@@ -130,6 +138,9 @@ export default function TeacherManagement() {
     {
       header: 'Khoa / Bộ môn',
       accessor: 'ten_khoa',
+      mobile: 'meta',
+      mobileLabel: 'Khoa',
+      mobileRender: (row) => row.ten_khoa || 'Chưa phân khoa',
       render: (row) => (
         <span className="inline-flex items-center gap-1 text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md font-medium max-w-[150px] truncate" title={row.ten_khoa || 'Chưa phân khoa'}>
           <Building2 size={12} className="text-indigo-600 shrink-0" />
@@ -140,6 +151,16 @@ export default function TeacherManagement() {
     {
       header: 'Email & Tài khoản',
       accessor: 'email',
+      mobile: 'meta',
+      mobileLabel: 'Email',
+      mobileRender: (row) => (
+        <span className="break-all">
+          {row.email || '—'}
+          <span className="block text-slate-500 font-mono">
+            {row.username ? `@${row.username}` : 'Chưa cấp tài khoản'}
+          </span>
+        </span>
+      ),
       render: (row) => (
         <div className="max-w-[160px]">
           <div className="text-xs text-slate-700 truncate" title={row.email}>{row.email}</div>
@@ -152,6 +173,7 @@ export default function TeacherManagement() {
     {
       header: 'Trạng thái',
       width: '95px',
+      mobile: 'badge',
       render: (row) => (
         <span
           className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${
@@ -168,6 +190,11 @@ export default function TeacherManagement() {
     {
       header: 'Thao tác',
       width: '90px',
+      mobileActions: (row) => [
+        { label: 'Xem chi tiết', icon: Eye, onClick: () => setDetailTeacher(row), primary: true },
+        { label: 'Chỉnh sửa', icon: Edit2, onClick: () => setEditTeacher(row) },
+        { label: 'Xóa hồ sơ', icon: Trash2, onClick: () => setDeleteTeacher(row), tone: 'danger' }
+      ],
       render: (row) => (
         <div className="flex items-center justify-center gap-1">
           <button
@@ -369,6 +396,7 @@ export default function TeacherManagement() {
         pageSizeOptions={[10, 20, 50, 100]}
         searchKeys={['ho_ten', 'ma_gv', 'email', 'ten_khoa']}
         searchPlaceholder="Tìm kiếm giảng viên theo tên, mã GV, khoa..."
+        activeFilterCount={selectedFaculty !== 'all' && selectedFaculty !== '' ? 1 : 0}
         actions={
           <button
             onClick={() => setIsCreateModalOpen(true)}

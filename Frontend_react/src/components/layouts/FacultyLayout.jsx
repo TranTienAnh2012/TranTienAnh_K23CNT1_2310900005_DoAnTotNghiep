@@ -15,7 +15,7 @@ export default function FacultyLayout() {
       />
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Navbar onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)} />
-        <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto overflow-x-hidden">
+        <main className="flex-1 p-3 sm:p-4 md:p-6 pb-24 md:pb-6 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>
