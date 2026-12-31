@@ -506,18 +506,18 @@ export default function FacultyCurriculumManager() {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <div>
                 <span className="text-slate-400">Quy mô:</span>{' '}
                 <strong className="text-slate-800">{ctdt.tong_tin_chi_yeu_cau} Tín chỉ</strong>
-                <span className="text-slate-400 ml-1">({ctdt.so_hoc_phan || 0} môn)</span>
+                <span className="text-slate-400 ml-1 whitespace-nowrap">({ctdt.so_hoc_phan || 0} môn)</span>
               </div>
               <button
                 onClick={() => handleOpenDetail(ctdt)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white font-semibold text-indigo-600 transition-all cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white font-semibold text-indigo-600 transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>Xem & Cấu hình</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

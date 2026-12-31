@@ -847,15 +847,15 @@ export default function AccountSettingsPage() {
             onSubmit={handleChangePassword}
             className="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#1B4498]" />
+                <KeyRound className="w-4 h-4 text-[#1B4498] shrink-0" />
                 <span>Đổi mật khẩu tài khoản</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setShowOtpModal(true)}
-                className="text-xs font-bold text-[#1B4498] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#1B4498] hover:underline cursor-pointer whitespace-nowrap self-start sm:self-auto"
               >
                 Đổi qua mã OTP Email ➔
               </button>

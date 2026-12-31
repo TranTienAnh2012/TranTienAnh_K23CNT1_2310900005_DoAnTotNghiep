@@ -1197,13 +1197,13 @@ export default function ClassCheckin() {
         <div className="space-y-5">
           {/* Thanh chuyển Tab */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-            <div className="flex flex-nowrap overflow-x-auto items-center gap-2 w-full md:w-auto pb-0.5" role="tablist">
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-2 w-full md:w-auto" role="tablist">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'today'}
                 onClick={() => setActiveTab('today')}
-                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[40px] md:min-h-0 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${
                   activeTab === 'today'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -1225,7 +1225,7 @@ export default function ClassCheckin() {
                 role="tab"
                 aria-selected={activeTab === 'classes'}
                 onClick={() => setActiveTab('classes')}
-                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[40px] md:min-h-0 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${
                   activeTab === 'classes'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'
@@ -1250,7 +1250,7 @@ export default function ClassCheckin() {
                   setActiveTab('history');
                   loadHistory();
                 }}
-                className={`shrink-0 whitespace-nowrap min-h-[44px] md:min-h-0 px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-[40px] md:min-h-0 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${
                   activeTab === 'history'
                     ? 'bg-[#1B4498] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-[#1B4498]'

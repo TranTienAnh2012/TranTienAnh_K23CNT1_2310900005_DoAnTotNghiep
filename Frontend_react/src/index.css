@@ -434,7 +434,21 @@ body.sheet-open .rag-fab {
   display: none !important;
 }
 
-/* Màn hình cảm ứng nhỏ: tránh iOS tự phóng to khi chạm ô nhập liệu */
+/* Màn hình nhỏ (< 768px): chống tràn ngang cho select/input/textarea trong flex & tránh iOS zoom */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+  select {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+
 @media (max-width: 767px) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,

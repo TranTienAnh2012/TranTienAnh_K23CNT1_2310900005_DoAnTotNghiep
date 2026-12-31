@@ -149,11 +149,26 @@ export default function ProfilePage() {
                 {ROLE_LABELS[role] || role}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-mono font-semibold text-slate-700">Mã: {userCode}</span>
-              {profile.ten_khoa && <span>• {profile.ten_khoa}</span>}
-              {profile.ten_lop && <span>• Lớp {profile.ten_lop}</span>}
-              {profile.khoa_hoc && <span>• Khóa {profile.khoa_hoc}</span>}
+              {profile.ten_khoa && (
+                <>
+                  <span className="hidden sm:inline text-slate-300">•</span>
+                  <span>{profile.ten_khoa}</span>
+                </>
+              )}
+              {profile.ten_lop && (
+                <>
+                  <span className="hidden sm:inline text-slate-300">•</span>
+                  <span>Lớp {profile.ten_lop}</span>
+                </>
+              )}
+              {profile.khoa_hoc && (
+                <>
+                  <span className="hidden sm:inline text-slate-300">•</span>
+                  <span>Khóa {profile.khoa_hoc}</span>
+                </>
+              )}
             </p>
 
             {supportsFaceTest && (

@@ -174,13 +174,13 @@ export default function DataView({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 min-h-[36px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[36px]">
             <span className="text-[13px] text-slate-500 tabular-nums shrink-0">
               <b className="text-slate-800">{totalItems}</b> bản ghi
               {searchTerm ? ' khớp' : ''}
             </span>
             {actionNode && (
-              <div className="m-actions flex items-center gap-2 flex-wrap justify-end min-w-0">{actionNode}</div>
+              <div className="m-actions flex items-center gap-2 flex-wrap justify-end min-w-0 max-w-full">{actionNode}</div>
             )}
           </div>
 

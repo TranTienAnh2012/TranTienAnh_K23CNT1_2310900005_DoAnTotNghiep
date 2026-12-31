@@ -166,7 +166,7 @@ export default function FacultyStudentManager() {
                 )}
               </header>
 
-              <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+              <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(72px,30%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
                 <dt className="text-slate-500 leading-5">Lớp / Khóa</dt>
                 <dd className="text-slate-800 min-w-0 break-words leading-5">
                   <span className="font-semibold">{sv.ma_lop || '—'}</span>
@@ -175,7 +175,7 @@ export default function FacultyStudentManager() {
                 <dt className="text-slate-500 leading-5">CCCD</dt>
                 <dd className="text-slate-800 min-w-0 font-mono leading-5">{sv.so_cmnd_cccd || '—'}</dd>
                 <dt className="text-slate-500 leading-5">Email</dt>
-                <dd className="text-slate-800 min-w-0 break-all leading-5">{sv.email || '—'}</dd>
+                <dd className="text-slate-800 min-w-0 break-words leading-5">{sv.email || '—'}</dd>
                 <dt className="text-slate-500 leading-5">Điện thoại</dt>
                 <dd className="text-slate-800 min-w-0 leading-5">{sv.so_dien_thoai_ca_nhan || 'Chưa có SĐT'}</dd>
               </dl>

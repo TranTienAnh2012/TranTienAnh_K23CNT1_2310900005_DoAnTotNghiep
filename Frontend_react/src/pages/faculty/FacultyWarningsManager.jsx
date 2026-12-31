@@ -225,7 +225,7 @@ export default function FacultyWarningsManager() {
             <select
               value={filterFaculty}
               onChange={(e) => setFilterFaculty(e.target.value)}
-              className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+              className="w-full min-h-[44px] md:min-h-0 md:h-9 px-3 py-2 md:py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm md:text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
             >
               <option value="all">Tất cả Khoa ({faculties.length})</option>
               {faculties.map((f) => (
@@ -239,7 +239,7 @@ export default function FacultyWarningsManager() {
           <select
             value={filterCohort}
             onChange={(e) => setFilterCohort(e.target.value)}
-            className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            className="w-full min-h-[44px] md:min-h-0 md:h-9 px-3 py-2 md:py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm md:text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
           >
             <option value="all">Tất cả Khóa ({availableCohorts.length})</option>
             {availableCohorts.map((co) => (
@@ -252,7 +252,7 @@ export default function FacultyWarningsManager() {
           <select
             value={filterSemester}
             onChange={(e) => setFilterSemester(e.target.value)}
-            className="w-full h-11 md:h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
+            className="w-full min-h-[44px] md:min-h-0 md:h-9 px-3 py-2 md:py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm md:text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1B4498] cursor-pointer"
           >
             <option value="all">Tất cả Học kỳ ({semesters.length})</option>
             {semesters.map((s) => (

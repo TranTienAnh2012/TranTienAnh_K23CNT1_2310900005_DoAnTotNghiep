@@ -154,8 +154,8 @@ export function MobileRecordCard({ row, schema }) {
 
   return (
     <article className="m-card bg-white rounded-xl border border-slate-200 p-4">
-      <header className="flex items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-[170px] space-y-1">
           {schema.title && (
             <div className="text-[15px] font-bold text-slate-900 leading-snug break-words">
               {renderCell(schema.title, row)}
@@ -166,7 +166,7 @@ export function MobileRecordCard({ row, schema }) {
           )}
         </div>
         {schema.badges.length > 0 && (
-          <div className="flex flex-col items-end gap-1.5 shrink-0 max-w-[45%]">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-full">
             {schema.badges.map((col, i) => (
               <div key={i}>{renderCell(col, row)}</div>
             ))}
@@ -175,7 +175,7 @@ export function MobileRecordCard({ row, schema }) {
       </header>
 
       {visibleMeta.length > 0 && (
-        <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+        <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(72px,30%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
           {visibleMeta.map((col, i) => (
             <React.Fragment key={i}>
               <dt className="text-slate-500 leading-5">{col.mobileLabel || col.header}</dt>
@@ -208,7 +208,7 @@ export function MobileRecordCard({ row, schema }) {
               type="button"
               disabled={primaryItem.disabled}
               onClick={() => primaryItem.onClick?.(row)}
-              className={`flex-1 h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+              className={`flex-1 min-w-0 h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
                 primaryItem.tone === 'danger'
                   ? 'bg-rose-50 text-rose-700 active:bg-rose-100'
                   : 'bg-blue-50 text-[#1B4498] active:bg-blue-100'
@@ -277,7 +277,7 @@ export function MobileActionFooter({ row, items = [], className = '' }) {
         type="button"
         disabled={primaryItem.disabled}
         onClick={() => primaryItem.onClick?.(row)}
-        className={`flex-1 h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+        className={`flex-1 min-w-0 h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
           primaryItem.tone === 'danger'
             ? 'bg-rose-50 text-rose-700 active:bg-rose-100'
             : 'bg-blue-50 text-[#1B4498] active:bg-blue-100'

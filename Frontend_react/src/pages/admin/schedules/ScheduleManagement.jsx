@@ -1677,7 +1677,7 @@ export default function ScheduleManagement() {
 
             <div className="flex items-center gap-2.5 flex-wrap text-xs">
               {/* Lọc theo Khoa */}
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto min-w-0">
                 <Building2 size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedFacultyId}
@@ -1686,7 +1686,7 @@ export default function ScheduleManagement() {
                     setSelectedClassId('all');
                     setSelectedCourseId('all');
                   }}
-                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto min-w-0 truncate text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả các Khoa --</option>
                   {faculties.map((f) => (
@@ -1698,7 +1698,7 @@ export default function ScheduleManagement() {
               </div>
 
               {/* Lọc theo Khóa học (K23, K24, ...) */}
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto min-w-0">
                 <Layers size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedCohort}
@@ -1707,7 +1707,7 @@ export default function ScheduleManagement() {
                     setSelectedClassId('all');
                     setSelectedCourseId('all');
                   }}
-                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto min-w-0 truncate text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả các Khóa --</option>
                   {cohorts.map((co) => (
@@ -1719,7 +1719,7 @@ export default function ScheduleManagement() {
               </div>
 
               {/* Lọc theo Lớp sinh hoạt */}
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto min-w-0">
                 <Users size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedClassId}
@@ -1727,7 +1727,7 @@ export default function ScheduleManagement() {
                     setSelectedClassId(e.target.value);
                     setSelectedCourseId('all');
                   }}
-                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto min-w-0 truncate text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả các Lớp ({filteredClassesForFilter.length}) --</option>
                   {filteredClassesForFilter.map((c) => (
@@ -1739,7 +1739,7 @@ export default function ScheduleManagement() {
               </div>
 
               {/* Lọc theo LHP */}
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto min-w-0">
                 <BookOpenCheck size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedCourseId}
@@ -1751,7 +1751,7 @@ export default function ScheduleManagement() {
                       return prev;
                     });
                   }}
-                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:max-w-[200px] truncate text-base sm:text-xs"
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:max-w-[200px] min-w-0 truncate text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả LHP ({filteredCoursesForFilter.length}) --</option>
                   {filteredCoursesForFilter.map((c) => (
@@ -1763,12 +1763,12 @@ export default function ScheduleManagement() {
               </div>
 
               {/* Lọc theo Học kỳ */}
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 w-full sm:w-auto min-w-0">
                 <Calendar size={13} className="text-slate-400 shrink-0" />
                 <select
                   value={selectedSemesterId}
                   onChange={(e) => handleSemesterChange(e.target.value)}
-                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto text-base sm:text-xs"
+                  className="bg-transparent font-medium text-slate-700 focus:outline-none cursor-pointer w-full sm:w-auto min-w-0 truncate text-base sm:text-xs"
                 >
                   <option value="all">-- Tất cả Học kỳ --</option>
                   {semesters.map((s) => (
@@ -1878,12 +1878,12 @@ export default function ScheduleManagement() {
           </div>
 
           {/* THANH TABS CHỌN KHOA NHANH & LỌC THEO LỚP */}
-          <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-sm space-y-2.5">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1B4498] animate-pulse"></span>
+          <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-sm space-y-2.5 overflow-hidden">
+            <div className="flex items-center justify-between flex-wrap gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1B4498] animate-pulse shrink-0"></span>
                 <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Building2 size={15} className="text-[#1B4498]" />
+                  <Building2 size={15} className="text-[#1B4498] shrink-0" />
                   Chọn Khoa hiển thị lịch:
                 </span>
                 <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
@@ -1893,14 +1893,14 @@ export default function ScheduleManagement() {
 
               {/* Dropdown lọc nhanh Lớp nếu đã chọn Khoa cụ thể */}
               {selectedFacultyId !== 'all' && (
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
                   <span className="text-xs font-bold text-slate-600 flex items-center gap-1 shrink-0">
                     <Users size={13} className="text-indigo-600" /> Lớp:
                   </span>
                   <select
                     value={selectedClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
-                    className="flex-1 sm:flex-initial px-2.5 py-1 text-base sm:text-xs rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800 focus:outline-none cursor-pointer"
+                    className="flex-1 min-w-0 w-full sm:w-auto sm:flex-initial px-2.5 py-2 sm:py-1 text-sm sm:text-xs rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800 focus:outline-none cursor-pointer truncate"
                   >
                     <option value="all">-- Tất cả các Lớp của Khoa --</option>
                     {filteredClassesForFilter.map((cls) => (
@@ -1914,7 +1914,7 @@ export default function ScheduleManagement() {
             </div>
 
             {/* Danh sách các Pills Tab Khoa */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 max-w-full scrollbar-none">
               <button
                 type="button"
                 onClick={() => {

@@ -68,7 +68,7 @@ export default function Navbar({ onToggleMobileMenu }) {
           </button>
         )}
 
-        <h2 className="text-[13px] sm:text-base font-bold text-slate-800 tracking-tight truncate">
+        <h2 className="hidden min-[430px]:block text-[13px] sm:text-base font-bold text-slate-800 tracking-tight truncate">
           <span className="sm:hidden">SmartEdu</span>
           <span className="hidden sm:inline">SmartEdu Management</span>
         </h2>

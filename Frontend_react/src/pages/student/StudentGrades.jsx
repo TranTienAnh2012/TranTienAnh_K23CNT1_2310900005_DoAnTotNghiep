@@ -184,8 +184,8 @@ export default function StudentGrades() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
           {/* Hàng 1 */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC tích luỹ thang điểm 4:">
-              TBC tích luỹ thang 4:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="TBC tích luỹ thang điểm 4:">
+              TBC tích luỹ hệ 4:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-800 shadow-sm">
               {tbcTichLuyHe4}
@@ -193,7 +193,7 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp hạng học lực:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Xếp hạng học lực:">
               Xếp hạng học lực:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
@@ -202,8 +202,8 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC học tập thang 4:">
-              TBC học tập thang 4:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="TBC học tập thang 4:">
+              TBC học tập hệ 4:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-[#1B4498] shadow-sm">
               {tbcHocTapHe4}
@@ -211,8 +211,8 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp loại học tập thang 4:">
-              Xếp loại thang 4:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Xếp loại học tập thang 4:">
+              Xếp loại hệ 4:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
               {xepLoaiHe4}
@@ -220,7 +220,7 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số tín chỉ đã tích luỹ:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Số tín chỉ đã tích luỹ:">
               Tín chỉ tích luỹ:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 shadow-sm flex items-baseline justify-between gap-1">
@@ -231,8 +231,8 @@ export default function StudentGrades() {
 
           {/* Hàng 2 */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="TBC học tập thang 10:">
-              TBC học tập thang 10:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="TBC học tập thang 10:">
+              TBC học tập hệ 10:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-800 shadow-sm">
               {tbcHocTapHe10}
@@ -240,8 +240,8 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Xếp loại học tập thang 10:">
-              Xếp loại thang 10:
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Xếp loại học tập thang 10:">
+              Xếp loại hệ 10:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-700 shadow-sm truncate">
               {xepLoaiHe10}
@@ -249,7 +249,7 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn thi lại:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Số môn thi lại:">
               Số môn thi lại:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-rose-600 shadow-sm">
@@ -258,7 +258,7 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn học lại:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Số môn học lại:">
               Số môn học lại:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-amber-600 shadow-sm">
@@ -267,7 +267,7 @@ export default function StudentGrades() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 truncate" title="Số môn chờ điểm:">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 leading-tight" title="Số môn chờ điểm:">
               Số môn chờ điểm:
             </label>
             <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-500 shadow-sm">

@@ -187,7 +187,7 @@ export default function FacultyLeadsManager() {
                       {st.label}
                     </span>
                   </header>
-                  <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(84px,34%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
+                  <dl className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-[minmax(72px,30%)_1fr] gap-x-3 gap-y-2.5 text-[13px]">
                     <dt className="text-slate-500 leading-5">Điện thoại</dt>
                     <dd className="text-slate-800 min-w-0 break-words leading-5">
                       <a href={`tel:${lead.phone}`} className="font-mono font-semibold text-[#1B4498] inline-flex items-center gap-1">
@@ -198,7 +198,7 @@ export default function FacultyLeadsManager() {
                     {lead.email && (
                       <>
                         <dt className="text-slate-500 leading-5">Email</dt>
-                        <dd className="text-slate-800 min-w-0 break-all leading-5">{lead.email}</dd>
+                        <dd className="text-slate-800 min-w-0 break-words leading-5">{lead.email}</dd>
                       </>
                     )}
                     <dt className="text-slate-500 leading-5">Quan tâm</dt>

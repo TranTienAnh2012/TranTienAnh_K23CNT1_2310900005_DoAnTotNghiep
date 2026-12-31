@@ -573,74 +573,74 @@ export default function AccountManagement() {
       </div>
 
       {/* Thống kê Tổng quan (Stats Grid) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <KeyRound size={20} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <KeyRound size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Tổng tài khoản</div>
-            <div className="text-xl font-bold text-slate-800">{totalCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Tổng tài khoản</div>
+            <div className="text-lg sm:text-xl font-bold text-slate-800">{totalCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <Building2 size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <Building2 size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Giảng viên</div>
-            <div className="text-xl font-bold text-indigo-700">{teacherCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Giảng viên</div>
+            <div className="text-lg sm:text-xl font-bold text-indigo-700">{teacherCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-            <ShieldCheck size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+            <ShieldCheck size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Quản lý Khoa</div>
-            <div className="text-xl font-bold text-purple-700">{facultyManagerCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Quản lý Khoa</div>
+            <div className="text-lg sm:text-xl font-bold text-purple-700">{facultyManagerCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <GraduationCap size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <GraduationCap size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Sinh viên</div>
-            <div className="text-xl font-bold text-emerald-700">{studentCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Sinh viên</div>
+            <div className="text-lg sm:text-xl font-bold text-emerald-700">{studentCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <Shield size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <Shield size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Quản trị viên</div>
-            <div className="text-xl font-bold text-amber-700">{adminCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Quản trị viên</div>
+            <div className="text-lg sm:text-xl font-bold text-amber-700">{adminCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-            <ShieldCheck size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <ShieldCheck size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Đang hoạt động</div>
-            <div className="text-xl font-bold text-teal-700">{activeCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Đang hoạt động</div>
+            <div className="text-lg sm:text-xl font-bold text-teal-700">{activeCount}</div>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-            <ShieldAlert size={20} />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <ShieldAlert size={18} />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500 truncate">Bị khóa</div>
-            <div className="text-xl font-bold text-rose-600">{lockedCount}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight">Bị khóa</div>
+            <div className="text-lg sm:text-xl font-bold text-rose-600">{lockedCount}</div>
           </div>
         </div>
       </div>

@@ -333,10 +333,11 @@ export default function LoginPage({ portalRole = null }) {
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#1B4498] text-xs font-semibold text-[#1B4498] shadow-sm shrink-0 transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#1B4498] text-xs font-semibold text-[#1B4498] shadow-sm shrink-0 transition-colors"
           >
             <ArrowLeft size={14} className="text-[#E85A2A]" />
-            <span>Về trang chủ</span>
+            <span className="sm:hidden">Trang chủ</span>
+            <span className="hidden sm:inline">Về trang chủ</span>
           </Link>
         </div>
 
@@ -570,10 +571,10 @@ export default function LoginPage({ portalRole = null }) {
           </div>
 
           {/* Registration Help Footer */}
-          <div className="text-center text-xs text-slate-500 pt-4">
-            Chưa có tài khoản quản trị?
-            <a href="#" className="text-[#144893] hover:underline font-semibold ml-1">
-              Liên hệ Phòng Đào tạo (Đăng ký)
+          <div className="text-center text-xs text-slate-500 pt-4 leading-relaxed">
+            <span>Chưa có tài khoản?</span>{' '}
+            <a href="#" className="text-[#144893] hover:underline font-semibold inline-block">
+              Liên hệ Phòng Đào tạo <span className="whitespace-nowrap">(Đăng ký)</span>
             </a>
           </div>
         </div>

@@ -198,7 +198,7 @@ export default function ConsultationLeadsManagement() {
         </a>
       )
     },
-    { header: 'Email', mobile: 'meta', render: (lead) => <span className="break-all">{lead.email || '—'}</span> },
+    { header: 'Email', mobile: 'meta', render: (lead) => <span className="break-words">{lead.email || '—'}</span> },
     {
       header: 'Ngành / Khu vực',
       mobile: 'meta',

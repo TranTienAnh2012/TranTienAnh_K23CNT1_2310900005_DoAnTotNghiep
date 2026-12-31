@@ -102,13 +102,13 @@ export default function StudentCurriculum() {
 
       {/* Sub-header Cổng Sinh Viên: Dropdown Chuyên ngành & Thông tin Hệ/Khóa */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 min-h-[42px] rounded-lg border border-slate-200 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 bg-slate-50 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-200 w-full sm:w-auto min-w-0">
+            <span className="text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0">
               Chuyên Ngành Đào Tạo:
             </span>
             <select
-              className="text-base sm:text-xs font-bold text-[#1B4498] bg-transparent outline-none cursor-pointer flex-1 sm:flex-initial"
+              className="w-full sm:w-auto text-sm sm:text-xs font-bold text-[#1B4498] bg-transparent outline-none cursor-pointer sm:flex-initial min-w-0 truncate"
               defaultValue="Chinh"
             >
               <option value="Chinh">
@@ -117,11 +117,11 @@ export default function StudentCurriculum() {
             </select>
           </div>
 
-          <div className="text-xs text-slate-600 font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="text-xs text-slate-600 font-medium flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span>Hệ: <strong className="text-slate-800">{curriculum?.he_dao_tao || 'Đại học chính quy 25'}</strong></span>
-            <span className="text-slate-300">|</span>
+            <span className="hidden sm:inline text-slate-300">|</span>
             <span>Khóa: <strong className="text-slate-800">{curriculum?.khoa_tuyen_sinh || '2023'}</strong></span>
-            <span className="text-slate-300">|</span>
+            <span className="hidden sm:inline text-slate-300">|</span>
             <span>Chuyên Ngành: <strong className="text-slate-800">{curriculum?.ten_nganh || 'Công nghệ thông tin'}</strong></span>
           </div>
         </div>

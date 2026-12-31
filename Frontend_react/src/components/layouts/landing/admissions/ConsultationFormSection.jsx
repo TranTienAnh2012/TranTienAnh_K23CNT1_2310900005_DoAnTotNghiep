@@ -175,7 +175,7 @@ export default function ConsultationFormSection() {
                 {/* Role Selector */}
                 <div className="mb-5">
                   <label className="block text-xs font-semibold text-slate-700 mb-2">Bạn là: *</label>
-                  <div className="flex flex-wrap items-center gap-4 text-sm">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-4 text-sm">
                     <label className="inline-flex items-center gap-2 min-h-[40px] cursor-pointer">
                       <input
                         type="radio"
@@ -183,7 +183,7 @@ export default function ConsultationFormSection() {
                         value="student"
                         checked={formRole === 'student'}
                         onChange={(e) => setFormRole(e.target.value)}
-                        className="w-4 h-4 accent-[#1B4498] border border-slate-300"
+                        className="w-4 h-4 accent-[#1B4498] border border-slate-300 shrink-0"
                       />
                       <span className="text-xs sm:text-sm font-medium text-slate-700">Học sinh / Thí sinh</span>
                     </label>
@@ -194,7 +194,7 @@ export default function ConsultationFormSection() {
                         value="parent"
                         checked={formRole === 'parent'}
                         onChange={(e) => setFormRole(e.target.value)}
-                        className="w-4 h-4 accent-[#1B4498] border border-slate-300"
+                        className="w-4 h-4 accent-[#1B4498] border border-slate-300 shrink-0"
                       />
                       <span className="text-xs sm:text-sm font-medium text-slate-700">Phụ huynh học sinh</span>
                     </label>

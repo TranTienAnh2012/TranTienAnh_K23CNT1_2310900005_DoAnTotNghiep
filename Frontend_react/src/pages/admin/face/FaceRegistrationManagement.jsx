@@ -1434,28 +1434,30 @@ export default function FaceRegistrationManagement() {
       </div>
 
       {/* Tabs chọn Đối tượng: Sinh viên hoặc Giảng viên */}
-      <div className="flex flex-nowrap overflow-x-auto scrollbar-none border-b border-slate-200 gap-2">
+      <div className="grid grid-cols-2 sm:flex sm:flex-nowrap border-b border-slate-200 gap-1.5 sm:gap-2">
         <button
           onClick={() => handleTabChange('student')}
-          className={`flex items-center gap-2 py-3 px-4 sm:px-5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 px-2.5 sm:px-5 min-h-[44px] text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'student'
               ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <GraduationCap size={18} />
-          <span>Đăng ký Khuôn mặt Sinh viên ({students.length})</span>
+          <GraduationCap size={16} className="shrink-0" />
+          <span className="sm:hidden">Sinh viên ({students.length})</span>
+          <span className="hidden sm:inline">Đăng ký Khuôn mặt Sinh viên ({students.length})</span>
         </button>
         <button
           onClick={() => handleTabChange('teacher')}
-          className={`flex items-center gap-2 py-3 px-4 sm:px-5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 px-2.5 sm:px-5 min-h-[44px] text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'teacher'
               ? 'border-[#1B4498] text-[#1B4498] bg-blue-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Users size={18} />
-          <span>Đăng ký Khuôn mặt Giảng viên ({teachers.length})</span>
+          <Users size={16} className="shrink-0" />
+          <span className="sm:hidden">Giảng viên ({teachers.length})</span>
+          <span className="hidden sm:inline">Đăng ký Khuôn mặt Giảng viên ({teachers.length})</span>
         </button>
       </div>
 
@@ -1631,16 +1633,16 @@ export default function FaceRegistrationManagement() {
                           {person.ho_ten ? person.ho_ten.charAt(0).toUpperCase() : 'U'}
                         </div>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="font-semibold text-xs sm:text-sm text-slate-800 truncate">
                           {person.ho_ten}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate flex items-center gap-2">
+                        <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
                           <span className="text-blue-600 font-mono font-medium">
                             {person.ma_sv || person.ma_gv}
                           </span>
                           <span>•</span>
-                          <span>{person.ten_lop || person.ten_khoa || 'N/A'}</span>
+                          <span className="truncate">{person.ten_lop || person.ten_khoa || 'N/A'}</span>
                         </div>
                       </div>
                     </div>

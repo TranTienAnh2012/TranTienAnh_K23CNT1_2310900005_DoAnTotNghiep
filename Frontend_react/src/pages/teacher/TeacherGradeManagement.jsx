@@ -857,11 +857,13 @@ export default function TeacherGradeManagement() {
                   {renderStatusBadge(courseDetail.trang_thai_nhap_diem)}
                 </div>
 
-                <div className="flex items-center gap-3 sm:gap-4 text-xs text-slate-500 mt-2 flex-wrap">
-                  <span>Học kỳ: <strong className="text-slate-700">{courseDetail.ten_hoc_ky || `Học kỳ ${courseDetail.hoc_ky || ''}`} ({courseDetail.nam_hoc})</strong></span>
-                  <span>•</span>
+                <div className="flex items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 mt-2 flex-wrap">
+                  <span>
+                    <strong className="text-slate-700">{courseDetail.ten_hoc_ky || `Học kỳ ${courseDetail.hoc_ky || ''}`} ({courseDetail.nam_hoc})</strong>
+                  </span>
+                  <span className="hidden sm:inline">•</span>
                   <span>Số tín chỉ: <strong className="text-slate-700">{courseDetail.so_tin_chi}</strong></span>
-                  <span>•</span>
+                  <span className="hidden sm:inline">•</span>
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#1B4498]/10 text-[#1B4498] font-medium">
                     Tỷ lệ điểm: CC {Math.round(courseDetail.ty_le_chuyen_can * 100)}% + GK {Math.round(courseDetail.ty_le_giua_ky * 100)}% + CK {Math.round(courseDetail.ty_le_cuoi_ky * 100)}%
                   </span>

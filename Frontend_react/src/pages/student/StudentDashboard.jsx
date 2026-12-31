@@ -82,7 +82,7 @@ export default function StudentDashboard() {
                 )}
                 {profile.ten_khoa && (
                   <>
-                    <span className="opacity-40">•</span>
+                    <span className="hidden sm:inline opacity-40">•</span>
                     <span>Khoa: <strong className="text-slate-800">{profile.ten_khoa}</strong></span>
                   </>
                 )}

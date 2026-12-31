@@ -325,27 +325,29 @@ export default function FacultyGradeManagement() {
           />
         </div>
 
-        <div className="flex items-center flex-nowrap gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto min-w-0">
           <span className="text-xs text-slate-500 shrink-0 font-medium">Trạng thái:</span>
-          {[
-            { key: 'all', label: `Tất cả (${summaryStats.total})` },
-            { key: 'ChoKhoaDuyet', label: `Chờ duyệt (${summaryStats.choDuyet})` },
-            { key: 'KhoaDaDuyet', label: 'Khoa đã duyệt' },
-            { key: 'DangNhap', label: 'Đang nhập' },
-            { key: 'DaCongBo', label: 'Đã công bố' }
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setFilterStatus(tab.key)}
-              className={`min-h-[44px] md:min-h-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-medium shrink-0 transition cursor-pointer ${
-                filterStatus === tab.key
-                  ? 'bg-[#1B4498] text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 w-full md:w-auto">
+            {[
+              { key: 'all', label: `Tất cả (${summaryStats.total})` },
+              { key: 'ChoKhoaDuyet', label: `Chờ duyệt (${summaryStats.choDuyet})` },
+              { key: 'KhoaDaDuyet', label: 'Khoa đã duyệt' },
+              { key: 'DangNhap', label: 'Đang nhập' },
+              { key: 'DaCongBo', label: 'Đã công bố' }
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setFilterStatus(tab.key)}
+                className={`min-h-[40px] md:min-h-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-medium shrink-0 transition cursor-pointer ${
+                  filterStatus === tab.key
+                    ? 'bg-[#1B4498] text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

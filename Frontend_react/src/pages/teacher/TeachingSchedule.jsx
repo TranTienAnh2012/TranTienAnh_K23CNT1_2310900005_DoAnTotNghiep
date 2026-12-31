@@ -786,12 +786,12 @@ export default function TeachingSchedule() {
         </div>
 
         {/* Cụm hành động bên phải: Chọn Học kỳ + Segmented Controls + Nút Mở Camera Điểm Danh Ngay */}
-        <div className="flex items-center flex-wrap gap-2.5 sm:gap-3">
+        <div className="flex items-center flex-wrap gap-2.5 sm:gap-3 w-full lg:w-auto min-w-0">
           {semesters.length > 0 && (
             <select
               value={selectedSemesterId}
               onChange={(e) => handleSemesterChange(e.target.value)}
-              className="px-3 py-2 min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold focus:outline-none focus:border-[#1B4498] cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2 min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold focus:outline-none focus:border-[#1B4498] cursor-pointer truncate"
             >
               <option value="all">Tất cả học kỳ</option>
               {semesters.map((hk) => (
@@ -802,11 +802,11 @@ export default function TeachingSchedule() {
             </select>
           )}
           {/* Nhóm switch tab: Tất cả | Lưới Giờ | Thẻ Danh Sách */}
-          <div className="flex flex-wrap items-center p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto">
+          <div className="flex flex-nowrap items-center p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto overflow-x-auto scrollbar-none">
             <button
               type="button"
               onClick={() => setViewMode('all')}
-              className={`flex-1 sm:flex-none px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none whitespace-nowrap shrink-0 px-2.5 sm:px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'all'
                   ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -817,26 +817,28 @@ export default function TeachingSchedule() {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <CalendarDays size={14} className="shrink-0" />
-              <span>Bảng Lịch Tuần</span>
+              <span className="sm:hidden">Lịch tuần</span>
+              <span className="hidden sm:inline">Bảng Lịch Tuần</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[44px] md:min-h-0 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'cards'
                   ? 'bg-white text-[#1B4498] shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <LayoutGrid size={14} className="shrink-0" />
-              <span>Thẻ Danh Sách</span>
+              <span className="sm:hidden">Danh sách</span>
+              <span className="hidden sm:inline">Thẻ Danh Sách</span>
             </button>
           </div>
 
@@ -880,38 +882,41 @@ export default function TeachingSchedule() {
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 overflow-hidden">
           {/* Thanh điều hướng tuần trên cùng */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setWeekOffset((prev) => prev - 1)}
-                className="px-3.5 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm hover:border-slate-300 active:scale-95 cursor-pointer flex items-center gap-1"
+                className="px-2 sm:px-3.5 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm hover:border-slate-300 active:scale-95 cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
                 title="Xem tuần trước"
               >
-                <ChevronLeft size={14} />
-                <span>Tuần trước</span>
+                <ChevronLeft size={14} className="shrink-0" />
+                <span className="sm:hidden">Trước</span>
+                <span className="hidden sm:inline">Tuần trước</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setWeekOffset(0)}
-                className={`px-4 py-1.5 min-h-[44px] md:min-h-0 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer ${
+                className={`px-2 sm:px-4 py-1.5 min-h-[44px] md:min-h-0 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap ${
                   weekOffset === 0
                     ? 'bg-[#1B4498] text-white font-extrabold'
                     : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:border-slate-300'
                 }`}
                 title="Quay lại tuần hiện tại"
               >
-                Tuần hiện tại
+                <span className="sm:hidden">Hiện tại</span>
+                <span className="hidden sm:inline">Tuần hiện tại</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setWeekOffset((prev) => prev + 1)}
-                className="px-3.5 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm hover:border-slate-300 active:scale-95 cursor-pointer flex items-center gap-1"
+                className="px-2 sm:px-3.5 py-1.5 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm hover:border-slate-300 active:scale-95 cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
                 title="Xem tuần tiếp theo"
               >
-                <span>Tuần tiếp theo</span>
-                <ChevronRight size={14} />
+                <span className="sm:hidden">Tuần sau</span>
+                <span className="hidden sm:inline">Tuần tiếp theo</span>
+                <ChevronRight size={14} className="shrink-0" />
               </button>
             </div>
 

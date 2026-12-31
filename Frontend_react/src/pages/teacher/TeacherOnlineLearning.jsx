@@ -713,12 +713,12 @@ export default function TeacherOnlineLearning() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">Lọc theo Lớp HP:</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full md:w-auto min-w-0">
+          <span className="text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0">Lọc theo Lớp HP:</span>
           <select
             value={selectedCourseId}
             onChange={(e) => handleCourseFilterChange(e.target.value)}
-            className="w-full md:w-72 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498]"
+            className="w-full md:w-72 min-h-[44px] md:min-h-0 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B4498]/20 focus:border-[#1B4498]"
           >
             <option value="">-- Tất cả lớp học phần phụ trách ({courses.length}) --</option>
             {courses.map((c) => (
@@ -796,7 +796,7 @@ export default function TeacherOnlineLearning() {
 
                       {a.mo_ta && <p className="text-sm text-slate-600 mt-2 line-clamp-2">{a.mo_ta}</p>}
 
-                      <div className="grid grid-cols-4 gap-2 mt-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
                         <div className="rounded-xl bg-slate-50 p-2.5 text-center">
                           <div className="text-[11px] text-slate-500">Câu hỏi</div>
                           <div className="text-sm font-bold text-slate-800">{a.so_cau_hoi} câu</div>

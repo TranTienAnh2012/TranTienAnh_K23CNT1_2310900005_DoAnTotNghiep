@@ -550,7 +550,7 @@ export default function TestimonialsManagement() {
                       setFormData({ ...formData, avatar_url: e.target.value });
                     }}
                     placeholder="/images/landing/avatar-huong.jpg hoặc https://..."
-                    className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base sm:text-xs"
+                    className="flex-1 min-w-0 w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base sm:text-xs"
                   />
                   {activePreviewUrl && (
                     <img
